@@ -194,7 +194,9 @@ export function buildDragStartData (actor, event) {
         type: 'Action Dice',
         actorId,
         data: {
-          die: actor.system.attributes.actionDice.value || '1d20'
+          // The stored die, not one an Active Effect has shifted: the macro
+          // writes it back as the base value
+          die: actor._source?.system?.attributes?.actionDice?.value || actor.system.attributes.actionDice.value || '1d20'
         }
       }
       break

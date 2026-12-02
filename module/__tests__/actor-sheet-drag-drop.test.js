@@ -193,6 +193,13 @@ describe('buildDragStartData', () => {
       expect(buildDragStartData(makeActor(), event)).toEqual({ type: 'Action Dice', actorId: 'actor-1', data: { die: '1d24' } })
     })
 
+    test('prefers the stored die over one an Active Effect has shifted', () => {
+      const actor = makeActor()
+      actor._source = { system: { attributes: { actionDice: { value: '1d20' } } } }
+      const event = makeEvent({ dataset: { drag: 'true', dragAction: 'actionDice' } })
+      expect(buildDragStartData(actor, event).data.die).toBe('1d20')
+    })
+
     test('defaults to 1d20 when unset', () => {
       const actor = makeActor()
       actor.system.attributes.actionDice.value = ''

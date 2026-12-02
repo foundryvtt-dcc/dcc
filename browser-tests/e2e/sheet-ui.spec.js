@@ -673,9 +673,14 @@ test.describe('DCC Sheet UI', () => {
           const macro = new Macro({ type: 'script', ..._createDCCActionDiceMacro(observed.actionDice) })
           await actor.update({ 'system.attributes.actionDice.value': '1d20' })
           // The macro does not await the update it starts
-          const updated = new Promise(resolve => Hooks.once('updateActor', resolve))
+          let hookId
+          const updated = new Promise(resolve => {
+            hookId = Hooks.on('updateActor', doc => { if (doc.id === actor.id) resolve() })
+          })
           await macro.execute()
-          await updated
+          // Give up after 5s so a broken macro fails the assertion, not the test timeout
+          await Promise.race([updated, new Promise(resolve => setTimeout(resolve, 5000))])
+          Hooks.off('updateActor', hookId)
           observed.actionDieAfterMacro = actor.system.attributes.actionDice.value
         } finally {
           if (actor) await actor.delete().catch(() => {})
