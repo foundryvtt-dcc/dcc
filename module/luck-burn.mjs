@@ -228,27 +228,41 @@ async function burnLuckOnCard (message, actor, { flavor, source, title, cardKey,
   // `burn` is only set once the Luck was actually spent
   if (!roll || !burn) return
 
-  // A second burn on the same card builds on the earlier ones
-  const earlier = (game.messages?.contents ?? [])
-    .filter(m => m.getFlag?.('dcc', 'luckBurnFor') === message.id)
-    .reduce((sum, m) => sum + (Number(m.getFlag('dcc', 'luckBurnBonus')) || 0), 0)
-  const before = (Number(message.rolls[0].total) || 0) + earlier
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<p>${game.i18n.format(cardKey, {
-      ...cardData,
-      name: foundry.utils.escapeHTML(actor.name),
-      roll: foundry.utils.escapeHTML(flavor || message.rolls[0].formula),
-      points: burn.points,
-      bonus: `+${burn.bonus}`,
-      before,
-      after: before + burn.bonus
-    })}</p>`,
-    // The card shows the roll's flavor and total, so it stays as private as the roll
-    whisper: message.whisper,
-    blind: message.blind,
-    flags: { dcc: { RollType: 'LuckBurn', luckBurnFor: message.id, luckBurnBonus: burn.bonus } }
-  })
+  // The Luck is spent from here on and no other card records it, so a failure
+  // must say so: the generic "adjust Luck manually" would deduct it twice (#1116)
+  try {
+    // A second burn on the same card builds on the earlier ones
+    const earlier = (game.messages?.contents ?? [])
+      .filter(m => m.getFlag?.('dcc', 'luckBurnFor') === message.id)
+      .reduce((sum, m) => sum + (Number(m.getFlag('dcc', 'luckBurnBonus')) || 0), 0)
+    const before = (Number(message.rolls[0].total) || 0) + earlier
+    const card = await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor }),
+      content: `<p>${game.i18n.format(cardKey, {
+        ...cardData,
+        name: foundry.utils.escapeHTML(actor.name),
+        roll: foundry.utils.escapeHTML(flavor || message.rolls[0].formula),
+        points: burn.points,
+        bonus: `+${burn.bonus}`,
+        before,
+        after: before + burn.bonus
+      })}</p>`,
+      // The card shows the roll's flavor and total, so it stays as private as the roll
+      whisper: message.whisper,
+      blind: message.blind,
+      flags: { dcc: { RollType: 'LuckBurn', luckBurnFor: message.id, luckBurnBonus: burn.bonus } }
+    })
+    // A preCreateChatMessage hook can cancel the card without rejecting
+    if (!card) throw new Error('the follow-up card was not created')
+  } catch (err) {
+    console.error('[DCC] luck burn card failed after the Luck was spent', { actor: actor.name, ...burn, err })
+    // The only record of the spend, so it stays up; core escapes the name
+    ui.notifications.error('DCC.LuckBurnCardFailed', {
+      format: { name: actor.name, points: String(burn.points), bonus: `+${burn.bonus}` },
+      permanent: true,
+      console: false
+    })
+  }
 }
 
 /**
@@ -292,14 +306,15 @@ export async function burnLuckForAlly (message) {
       buttons: burners.map(actor => ({ action: actor.id, label: actor.name, callback: () => actor.id })),
       rejectClose: false
     })
-    burner = burners.find(actor => actor.id === id)
+    // Either actor can be deleted, or the burner run out of Luck, while the chooser is open
+    burner = luckBurnAllyBurners(message).find(actor => actor.id === id)
   }
-  if (!burner) return
   const ally = luckBurnCardRoller(message)
+  if (!burner || !ally) return
   const flavor = plainFlavor(message)
   await burnLuckOnCard(message, burner, {
     flavor,
-    source: flavor ? `${ally.name}: ${flavor}` : ally.name,
+    source: flavor ? game.i18n.format('DCC.LuckBurnForAllySource', { ally: ally.name, roll: flavor }) : ally.name,
     title: game.i18n.format('DCC.LuckBurnForAllyTitle', { name: burner.name, ally: ally.name }),
     cardKey: 'DCC.LuckBurnForAlly',
     cardData: { ally: foundry.utils.escapeHTML(ally.name) }
