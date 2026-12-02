@@ -17,6 +17,7 @@ import { expect, test, describe, vi } from 'vitest'
 import '../__mocks__/foundry.js'
 import { RollCancelledError } from '../roll-cancellation.mjs'
 import {
+  dialogDiceLines,
   dialogModifierLines,
   parseRollIntoDieAndModifier,
   promptRollModifierDialog
@@ -87,7 +88,7 @@ describe('parseRollIntoDieAndModifier', () => {
       ]
     }
     const result = parseRollIntoDieAndModifier(roll)
-    expect(result).toEqual({ actionDie: '1d20', modifierTotal: 7, luckBurn: 5 })
+    expect(result).toEqual({ actionDie: '1d20', modifierTotal: 7, luckBurn: 5, extraDice: [] })
     expect(dialogModifierLines(result, 'Reflex Save').map(line => [line.origin.id, line.value]))
       .toEqual([['dialog-modifier', 2], ['luck-burn', 5]])
   })
@@ -96,13 +97,33 @@ describe('parseRollIntoDieAndModifier', () => {
     expect(parseRollIntoDieAndModifier({ terms: [] })).toEqual({
       actionDie: null,
       modifierTotal: 0,
-      luckBurn: 0
+      luckBurn: 0,
+      extraDice: []
     })
     expect(parseRollIntoDieAndModifier({})).toEqual({
       actionDie: null,
       modifierTotal: 0,
-      luckBurn: 0
+      luckBurn: 0,
+      extraDice: []
     })
+  })
+
+  test('keeps dice after the action die as add-dice lines (#1153)', () => {
+    const roll = {
+      terms: [
+        { class: 'Die', formula: '1d20' },
+        { class: 'OperatorTerm', operator: '+' },
+        { class: 'Die', formula: '1d4' },
+        { class: 'OperatorTerm', operator: '-' },
+        { class: 'Die', formula: '1d6' },
+        { class: 'OperatorTerm', operator: '+' },
+        { class: 'NumericTerm', number: 2 }
+      ]
+    }
+    const result = parseRollIntoDieAndModifier(roll)
+    expect(result.extraDice).toEqual([{ sign: 1, dice: '1d4' }, { sign: -1, dice: '1d6' }])
+    expect(result.modifierTotal).toBe(2)
+    expect(dialogDiceLines(result, 'Sneak').map(line => [line.kind, line.dice])).toEqual([['add-dice', '1d4']])
   })
 
   test('falls back to number/faces when term has no formula field', () => {

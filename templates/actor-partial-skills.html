@@ -35,8 +35,7 @@
                 "DCC.AbilityAglShort"}}{{else if (eq skill.system.ability "sta")}}{{localize
                 "DCC.AbilityStaShort"}}{{else if (eq skill.system.ability "per")}}{{localize
                 "DCC.AbilityPerShort"}}{{else if (eq skill.system.ability "int")}}{{localize
-                "DCC.AbilityIntShort"}}{{else if (eq skill.system.ability "lck")}}{{localize "DCC.AbilityLckShort"}}{{/if}} {{numberFormat
-              skill.system.value decimals=0 sign=true}}
+                "DCC.AbilityIntShort"}}{{else if (eq skill.system.ability "lck")}}{{localize "DCC.AbilityLckShort"}}{{/if}} {{skillValueFormat skill.system.value}}
             {{else if skill.system.ability}}
               {{#if (eq skill.system.ability "str")}}{{localize "DCC.AbilityStrShort"}}{{else if (eq skill.system.ability "agl")}}{{localize
                 "DCC.AbilityAglShort"}}{{else if (eq skill.system.ability "sta")}}{{localize
@@ -44,7 +43,7 @@
                 "DCC.AbilityPerShort"}}{{else if (eq skill.system.ability "int")}}{{localize
                 "DCC.AbilityIntShort"}}{{else if (eq skill.system.ability "lck")}}{{localize "DCC.AbilityLckShort"}}{{/if}}
             {{else if skill.system.value}}
-              {{numberFormat skill.system.value decimals=0 sign=true}}
+              {{skillValueFormat skill.system.value}}
             {{else unless skill.system.config.useLevel}}
               --
             {{/if}}

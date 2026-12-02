@@ -1038,6 +1038,7 @@
   "DCC.SpellCheckNoOwnedItemWarning": "Zauberwurf nicht möglich: der Zauber gehört dir nicht.",
   "DCC.SpellCheckNonSpellWarning": "Zauberwurf nicht möglich: Der Gegenstand ist kein Zauber.",
   "DCC.SkillCheckUnknownSkillWarning": "Fertigkeitsprobe nicht möglich: unbekannte Fertigkeit: {skill}",
+  "DCC.SkillValueNegativeDiceWarning": "{skill}: Abgezogene Würfel ({dice}) werden im Fertigkeitsmodifikator nicht unterstützt und wurden beim Wurf weggelassen.",
   "DCC.SpellCheckOtherMod": "Sonstiger Modifikator",
   "DCC.SpellCheckOtherModHint": "Modifikator für Zauberwürfe, der nicht von Attributen oder Stufe stammt und in die automatische Berechnung einbezogen werden soll",
   "DCC.SpellCheckAbility": "Zauberwurf-Attribut",

@@ -6,8 +6,9 @@ import { spellCheckSucceeded } from '../spell-check-success.mjs'
 import { disapprovalIncreasesOnFailure } from '../adapter/disapproval-traits.mjs'
 import { actorToCharacter } from '../adapter/character-accessors.mjs'
 import { renderSkillCheck, actionDiceLineHtml } from '../adapter/chat-renderer.mjs'
-import { dialogModifierLines, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
+import { dialogDiceLines, dialogModifierLines, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
+import { parseSkillValue } from '../skill-value.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
 import { logDispatch, withRollErrorBoundary } from '../adapter/debug.mjs'
 import { applyForceCritToFoundryRoll } from './force-crit.mjs'
@@ -254,6 +255,9 @@ export const RollsSkillMixin = (Base) => class extends Base {
     const character = actorToCharacter(this)
     const definition = this._buildSkillDefinition(skillId, resolved)
     let modifiers = this._buildSkillCheckModifiers(skillId, resolved)
+    // Subtracted dice in a skill modifier (`-1d4`) can't be expressed as a
+    // lib `add-dice` term, so they're reported rather than rolled (#1153)
+    let skippedDice = skill.value !== undefined ? parseSkillValue(skill.value).negativeDice : []
 
     // Multiple action dice (Phase 3) — when enabled and this actor is in
     // combat, plan the next eligible action-die slot for this check and
@@ -289,7 +293,9 @@ export const RollsSkillMixin = (Base) => class extends Base {
       // total already includes ability mod (legacy compound term was
       // `skill.value + abilityMod`).
       if (definition.roll.ability) delete definition.roll.ability
-      modifiers = dialogModifierLines(prompt, options.title || game.i18n.localize('DCC.RollModifierTitle'))
+      const dialogLabel = options.title || game.i18n.localize('DCC.RollModifierTitle')
+      modifiers = [...dialogDiceLines(prompt, dialogLabel), ...dialogModifierLines(prompt, dialogLabel)]
+      skippedDice = (prompt.extraDice ?? []).filter(entry => entry.sign < 0).map(entry => entry.dice)
       const flatTotal = prompt.modifierTotal
       // Capture the dialog choice in the dispatch log so the e2e
       // assertion can verify the prompt actually fired.
@@ -299,6 +305,13 @@ export const RollsSkillMixin = (Base) => class extends Base {
         actionDie: prompt.actionDie,
         modifierTotal: flatTotal
       })
+    }
+
+    if (skippedDice.length) {
+      ui.notifications.warn(game.i18n.format('DCC.SkillValueNegativeDiceWarning', {
+        skill: game.i18n.localize(skill.label),
+        dice: skippedDice.map(d => `-${d}`).join(', ')
+      }))
     }
 
     // Pass 1: lib builds the formula (no evaluation).
@@ -312,10 +325,18 @@ export const RollsSkillMixin = (Base) => class extends Base {
 
     const natural = foundryRoll.dice?.[0]?.total ?? foundryRoll.total
 
-    // Pass 2: lib classifies against the rolled natural.
+    // Pass 2: lib classifies against the rolled natural. The lib asks the
+    // roller for the action die first, then each `add-dice` term in
+    // formula order, so hand back Foundry's dice in the same order and
+    // the lib total matches the Roll's.
+    let diceIndex = 0
     const result = libRollCheck(definition, character, {
       mode: 'evaluate',
-      roller: () => natural,
+      roller: () => {
+        const total = diceIndex === 0 ? natural : (foundryRoll.dice?.[diceIndex]?.total ?? 0)
+        diceIndex++
+        return total
+      },
       modifiers
     })
 
@@ -701,11 +722,25 @@ export const RollsSkillMixin = (Base) => class extends Base {
     const skillLabel = game.i18n.localize(skill.label)
 
     if (skill.value !== undefined) {
-      const valueNum = parseInt(String(skill.value), 10) || 0
-      // Legacy folded ability mod into the same Compound term as skill
-      // value. The lib adds ability mod on its own from roll.ability,
-      // so we emit just skill.value here — total arithmetic matches.
-      if (valueNum !== 0 || abilityMod === 0) {
+      // A skill item's modifier may carry dice (`+1d4`, `1d4+1`, #1153).
+      // Each die becomes a lib `add-dice` term; the numbers stay one flat
+      // `add`. Legacy folded ability mod into the same Compound term as
+      // skill value. The lib adds ability mod on its own from
+      // roll.ability, so we emit just skill.value here — total arithmetic
+      // matches.
+      const { flat: valueNum, dice } = parseSkillValue(skill.value)
+      for (const term of dice) {
+        modifiers.push({
+          kind: 'add-dice',
+          dice: term,
+          origin: {
+            category: 'other',
+            id: 'skill-value-dice',
+            label: skillLabel
+          }
+        })
+      }
+      if (valueNum !== 0 || (abilityMod === 0 && dice.length === 0)) {
         modifiers.push({
           kind: 'add',
           value: valueNum,

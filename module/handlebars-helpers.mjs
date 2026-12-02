@@ -1,5 +1,7 @@
 /* global Handlebars, game */
 
+import { formatSkillValue } from './skill-value.mjs'
+
 /**
  * Handlebars helpers for DCC templates.
  *
@@ -57,4 +59,5 @@ export function registerDCCHandlebarsHelpers () {
   Handlebars.registerHelper('distanceFormat', distanceFormat)
   Handlebars.registerHelper('dccPackExists', dccPackExists)
   Handlebars.registerHelper('actionDieLabel', actionDieLabel)
+  Handlebars.registerHelper('skillValueFormat', formatSkillValue)
 }

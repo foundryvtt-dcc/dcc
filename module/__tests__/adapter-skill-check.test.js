@@ -136,6 +136,35 @@ test('adapter path handles a skill item (useDie, useValue, useAbility, useLevel)
   global.itemTypesMock.mockReset()
 })
 
+test('skill item modifier with a die rolls the die instead of a flat +1 (#1153)', async () => {
+  rollToMessageMock.mockClear()
+
+  const skillItem = new DCCItem({
+    name: 'diceModSkill',
+    type: 'skill',
+    system: {
+      config: { useAbility: false, useDie: true, useLevel: false, useValue: true },
+      die: '1d20',
+      value: '+1d4+1'
+    }
+  })
+  global.itemTypesMock.mockReturnValue({
+    skill: { find: vi.fn().mockReturnValue(skillItem) }
+  })
+
+  await actor.rollSkillCheck('diceModSkill')
+
+  const [messageData] = rollToMessageMock.mock.calls[0]
+  const libResult = messageData.flags['dcc.libResult']
+  expect(libResult.formula).toBe('1d20+1d4+1')
+  const valueMods = libResult.modifiers
+    .filter((m) => m.origin?.id?.startsWith('skill-value'))
+    .map((m) => [m.kind, m.dice ?? m.value])
+  expect(valueMods).toEqual([['add-dice', '1d4'], ['add', 1]])
+
+  global.itemTypesMock.mockReset()
+})
+
 test('description-only skill item routes to the adapter and posts the description card', async () => {
   // Legacy-decom step 4: the `!resolved.hasDie` description-only gate
   // now routes through `_emitSkillDescriptionViaAdapter` (was legacy).

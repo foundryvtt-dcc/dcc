@@ -80,6 +80,7 @@ import { spellburnTermFromDescriptor } from '../spellburn.mjs'
  *   actionDie: string | null,
  *   modifierTotal: number,
  *   luckBurn: number,
+ *   extraDice: Array<{sign: number, dice: string}>,
  *   formula: string,
  *   roll: Roll,
  *   spellburn: {str: number, agl: number, sta: number, adjustHP: boolean} | null,
@@ -172,6 +173,7 @@ export async function promptRollModifierDialog (terms, options = {}) {
     actionDie: parsed.actionDie,
     modifierTotal,
     luckBurn: parsed.luckBurn,
+    extraDice: parsed.extraDice,
     formula: roll.formula,
     roll,
     spellburn: spellburnResult,
@@ -203,14 +205,20 @@ export function parseRollIntoDieAndModifier (roll) {
   let actionDie = null
   let modifierTotal = 0
   let luckBurn = 0
+  // Dice after the action die (e.g. a skill's `+1d4`, #1153), each with
+  // the sign of the operator before it
+  const extraDice = []
   let sign = 1
   // The dialog flavors its flattened Luck Burn as `+N[Luck Burn …]`
   const luckBurnLabel = game.i18n?.localize?.('DCC.RollModifierLuckBurnTerm')
 
   for (const term of roll.terms ?? []) {
     if (matches(term, Die, 'Die')) {
+      const formula = term.formula ?? `${term.number ?? 1}d${term.faces ?? 20}`
       if (!actionDie) {
-        actionDie = term.formula ?? `${term.number ?? 1}d${term.faces ?? 20}`
+        actionDie = formula
+      } else {
+        extraDice.push({ sign, dice: formula })
       }
       sign = 1
       continue
@@ -232,7 +240,23 @@ export function parseRollIntoDieAndModifier (roll) {
     sign = 1
   }
 
-  return { actionDie, modifierTotal, luckBurn }
+  return { actionDie, modifierTotal, luckBurn, extraDice }
+}
+
+/**
+ * Lib `add-dice` lines for the extra dice a dialog roll carried after
+ * its action die (#1153). Only added dice are returned: the lib's
+ * `add-dice` can't subtract, so callers report `sign: -1` entries
+ * themselves rather than roll them as a bonus.
+ *
+ * @param {{extraDice: (Array<{sign: number, dice: string}>|undefined)}} prompt
+ * @param {string} label  Label for the dice lines
+ * @returns {Array<Object>} lib `RollModifier` entries
+ */
+export function dialogDiceLines (prompt, label) {
+  return (prompt.extraDice ?? [])
+    .filter(entry => entry.sign > 0)
+    .map(entry => ({ kind: 'add-dice', dice: entry.dice, origin: { category: 'other', id: 'dialog-dice', label } }))
 }
 
 /**
