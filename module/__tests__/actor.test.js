@@ -576,6 +576,17 @@ test('roll luck die', async () => {
   )
 })
 
+test('setActionDice updates the action die for Action Dice macros (#1121)', async () => {
+  actorUpdateMock.mockClear()
+
+  await actor.setActionDice(' 1d16 ')
+  expect(actorUpdateMock).toHaveBeenCalledWith({ 'system.attributes.actionDice.value': '1d16' })
+
+  actorUpdateMock.mockClear()
+  await actor.setActionDice('')
+  expect(actorUpdateMock).not.toHaveBeenCalled()
+})
+
 test('roll spell check routes naked check via adapter (Phase 3 session 25 / D4 naked)', async () => {
   dccRollCreateRollMock.mockClear()
   collectionFindMock.mockReset()

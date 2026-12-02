@@ -137,7 +137,8 @@
         </div>
       </div>
       {{else}}
-      <label for="system.attributes.actionDice.value" title="{{localize 'DCC.ActionDiceSheetHint'}}">{{localize "DCC.ActionDie"}}</label>
+      <label for="system.attributes.actionDice.value" title="{{localize 'DCC.ActionDiceSheetHint'}}"
+             data-drag="true" data-drag-action="actionDice">{{localize "DCC.ActionDie"}}</label>
       <input id="system.attributes.actionDice.value" name="system.attributes.actionDice.value"
              size="3"
              value="{{system.attributes.actionDice.value}}"

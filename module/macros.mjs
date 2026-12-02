@@ -211,7 +211,7 @@ export function _createDCCActionDiceMacro (data) {
   // Create the macro command
   return {
     name: game.i18n.format('DCC.ActionDiceMacroName', { die }),
-    command: `const _actor = game.dcc.getMacroActor(${macroActorArgs(data)}); if (_actor) { _actor.setActionDice('${die}') }`,
+    command: `const _actor = game.dcc.getMacroActor(${macroActorArgs(data)}); if (_actor) { _actor.setActionDice(${JSON.stringify(String(die))}) }`,
     img: EntityImages.imageForMacro(game.dcc.DiceChain.getPrimaryDie(die), 'defaultDice')
   }
 }

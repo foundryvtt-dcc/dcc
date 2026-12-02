@@ -83,7 +83,7 @@
           {{/each}}
         </div>
         {{else}}
-        <label for="system.attributes.actionDice.value">{{localize "DCC.ActionDice"}}</label>
+        <label for="system.attributes.actionDice.value" data-drag="true" data-drag-action="actionDice">{{localize "DCC.ActionDice"}}</label>
         <input id="system.attributes.actionDice.value" name="system.attributes.actionDice.value"
                size="3"
                value="{{system.attributes.actionDice.value}}"
