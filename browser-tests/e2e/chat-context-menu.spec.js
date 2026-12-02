@@ -201,26 +201,30 @@ test.describe('Chat card Apply Damage / Apply Healing context menu', () => {
     }
   })
 
-  test('Burn Luck for Ally spends the halfling\'s Luck at +2 and posts the ally\'s new total (#1063)', async ({ page }) => {
-    const setup = await page.evaluate(async () => {
-      const halfling = await Actor.create({
-        name: 'DCC ChatCtx Ally Halfling',
-        type: 'Player',
-        system: { abilities: { lck: { value: 10, max: 10 } }, details: { sheetClass: 'Halfling' } },
-        flags: { core: { sheetClass: 'dcc.DCCActorSheetHalfling' } }
-      })
-      const ally = await Actor.create({ name: 'DCC ChatCtx Ally', type: 'Player', system: { abilities: { lck: { value: 10, max: 10 } } } })
-      const before = new Set(game.messages.contents.map(m => m.id))
-      await ally.rollSavingThrow('ref')
-      const deadline = Date.now() + 5000
-      let message
-      while (!message && Date.now() < deadline) {
-        message = game.messages.contents.find(m => !before.has(m.id) && m.getFlag('dcc', 'RollType') === 'SavingThrow')
-        if (!message) await new Promise(resolve => setTimeout(resolve, 100))
-      }
-      return { halflingId: halfling.id, allyId: ally.id, messageId: message?.id, total: message?.rolls[0]?.total }
-    })
+  test('Burn Luck for Ally spends the chosen halfling\'s Luck at +2 and posts the ally\'s new total (#1063)', async ({ page }) => {
+    const prefix = 'DCC ChatCtx Ally'
     try {
+      // Two halflings, so the chooser always opens (as it would with a leftover one)
+      const setup = await page.evaluate(async (prefix) => {
+        const halflingData = name => ({
+          name,
+          type: 'Player',
+          system: { abilities: { lck: { value: 10, max: 10 } }, details: { sheetClass: 'Halfling' } },
+          flags: { core: { sheetClass: 'dcc.DCCActorSheetHalfling' } }
+        })
+        const other = await Actor.create(halflingData(`${prefix} Other ${'with a very long name '.repeat(6)}`))
+        const halfling = await Actor.create(halflingData(`${prefix} Halfling <b>bold</b>`))
+        const ally = await Actor.create({ name: `${prefix} Roller`, type: 'Player', system: { abilities: { lck: { value: 10, max: 10 } } } })
+        const before = new Set(game.messages.contents.map(m => m.id))
+        await ally.rollSavingThrow('ref')
+        const deadline = Date.now() + 5000
+        let message
+        while (!message && Date.now() < deadline) {
+          message = game.messages.contents.find(m => !before.has(m.id) && m.getFlag('dcc', 'RollType') === 'SavingThrow')
+          if (!message) await new Promise(resolve => setTimeout(resolve, 100))
+        }
+        return { halflingId: halfling.id, otherId: other.id, allyId: ally.id, messageId: message?.id, total: message?.rolls[0]?.total }
+      }, prefix)
       expect(setup.messageId).toBeTruthy()
       const card = await revealCard(page, setup.messageId)
       await card.click({ button: 'right' })
@@ -231,6 +235,14 @@ test.describe('Chat card Apply Damage / Apply Healing context menu', () => {
         item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }))
       })
 
+      // The chooser stays within its width cap however long a name is (#1117)
+      const choice = page.locator(`.dialog.dcc-chooser button[data-action="${setup.halflingId}"]`)
+      await expect(choice).toBeVisible()
+      expect(await choice.evaluate(button =>
+        button.closest('.dcc-chooser').offsetWidth <= 30 * parseFloat(getComputedStyle(document.documentElement).fontSize) + 1
+      )).toBe(true)
+      await choice.evaluate(button => button.click())
+
       await page.waitForSelector('.dcc-roll-modifier button[data-action="modifyLuckBurn"]', { timeout: 10000 })
       await page.evaluate(() => {
         document.querySelector('.dcc-roll-modifier button[data-action="modifyLuckBurn"][data-mod="+1"]').click()
@@ -240,18 +252,22 @@ test.describe('Chat card Apply Damage / Apply Healing context menu', () => {
       await expect.poll(() =>
         page.evaluate((id) => game.actors.get(id).system.abilities.lck.value, setup.halflingId)
       ).toBe(9)
-      expect(await page.evaluate((id) => game.actors.get(id).system.abilities.lck.value, setup.allyId)).toBe(10)
-      await expect.poll(() => page.evaluate((id) =>
+      expect(await page.evaluate(({ otherId, allyId }) =>
+        [otherId, allyId].map(id => game.actors.get(id).system.abilities.lck.value), setup)).toEqual([10, 10])
+      const followUp = () => page.evaluate((id) =>
         game.messages.contents.find(m => m.getFlag('dcc', 'luckBurnFor') === id)?.content ?? '', setup.messageId)
-      ).toContain(`to ${setup.total + 2}`)
+      await expect.poll(followUp).toContain(`to ${setup.total + 2}`)
+      // The burner's name reaches the card escaped
+      expect(await followUp()).toContain('&lt;b&gt;bold&lt;/b&gt;')
     } finally {
-      await page.evaluate(async ({ halflingId, allyId, messageId }) => {
-        for (const m of game.messages.contents.filter(m => m.id === messageId || m.getFlag('dcc', 'luckBurnFor') === messageId)) {
-          await m.delete()
-        }
-        await game.actors.get(halflingId)?.delete()
-        await game.actors.get(allyId)?.delete()
-      }, setup)
+      await page.evaluate(async (prefix) => {
+        const actors = game.actors.filter(a => a.name.startsWith(prefix))
+        const actorIds = new Set(actors.map(a => a.id))
+        const rollIds = new Set(game.messages.filter(m => actorIds.has(m.speaker?.actor)).map(m => m.id))
+        const messages = game.messages.filter(m => rollIds.has(m.id) || rollIds.has(m.getFlag('dcc', 'luckBurnFor')))
+        await ChatMessage.deleteDocuments(messages.map(m => m.id))
+        await Actor.deleteDocuments(actors.map(a => a.id))
+      }, prefix)
     }
   })
 

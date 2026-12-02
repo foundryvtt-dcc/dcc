@@ -1,4 +1,4 @@
-/* global ChatMessage, foundry, game */
+/* global ChatMessage, foundry, game, uiNotificationsErrorMock */
 /**
  * Luck burn in the Roll Modifier dialog (#963): the helper in
  * module/luck-burn.mjs and the dialog's LuckBurn term.
@@ -178,6 +178,32 @@ describe('burning Luck after the roll', () => {
       { name: 'Burner', roll: 'Fortitude Save', points: 2, bonus: '+4', before: 13, after: 17 })
     format.mockRestore()
   })
+
+  test('a failed follow-up card reports the Luck as already spent instead of rejecting (#1116)', async () => {
+    const actor = { ...makeActor('halfling'), isOwner: true }
+    ChatMessage.getSpeakerActor = vi.fn(() => actor)
+    game.dcc.DCCRoll = {
+      createRoll: vi.fn(async ([term]) => {
+        term.points = 2
+        term.bonus = 4
+        term.callback('+4', term)
+        await term.pending
+        return {}
+      })
+    }
+    ChatMessage.create = vi.fn().mockRejectedValue(new Error('no card'))
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const format = vi.spyOn(game.i18n, 'format')
+    uiNotificationsErrorMock.mockClear()
+
+    // Rejecting would reach the caller's "adjust Luck manually" message
+    await expect(globalThis.__luckBurn.burnLuckAfterRoll(card(actor, { RollType: 'SavingThrow' }))).resolves.toBeUndefined()
+    expect(logAbilityChange).toHaveBeenCalledTimes(1)
+    expect(format).toHaveBeenCalledWith('DCC.LuckBurnCardFailed', { name: 'Burner', points: 2, bonus: '+4' })
+    expect(uiNotificationsErrorMock).toHaveBeenCalledTimes(1)
+    format.mockRestore()
+    consoleError.mockRestore()
+  })
 })
 
 describe('burning Luck for an ally (#1063)', () => {
@@ -254,8 +280,9 @@ describe('burning Luck for an ally (#1063)', () => {
   })
 
   test('spends the burner\'s Luck at their rate and posts the ally\'s new total as the burner', async () => {
-    const ally = pc('Mira', 'warrior')
-    const halfling = pc('Bilbo', 'halfling')
+    // Names with markup reach the card escaped
+    const ally = pc('Mira', 'warrior', { name: 'Mira <b>' })
+    const halfling = pc('Bilbo', 'halfling', { name: 'Bilbo & Co' })
     game.actors = { contents: [ally, halfling] }
     ChatMessage.getSpeakerActor = vi.fn(() => ally)
     stubDialog(1, 2)
@@ -266,10 +293,11 @@ describe('burning Luck for an ally (#1063)', () => {
 
     expect(logAbilityChange).toHaveBeenCalledTimes(1)
     expect(logAbilityChange).toHaveBeenCalledWith(halfling,
-      { ability: 'lck', change: -1, type: 'luckSpend', source: 'Mira: Reflex Save' }, { announce: false })
+      { ability: 'lck', change: -1, type: 'luckSpend', source: 'LuckBurnForAllySource' }, { announce: false })
+    expect(format).toHaveBeenCalledWith('DCC.LuckBurnForAllySource', { ally: 'Mira <b>', roll: 'Reflex Save' })
     expect(getSpeaker).toHaveBeenCalledWith({ actor: halfling })
     expect(format).toHaveBeenCalledWith('DCC.LuckBurnForAlly',
-      { ally: 'Mira', name: 'Bilbo', roll: 'Reflex Save', points: 1, bonus: '+2', before: 11, after: 13 })
+      { ally: 'Mira &lt;b&gt;', name: 'Bilbo &amp; Co', roll: 'Reflex Save', points: 1, bonus: '+2', before: 11, after: 13 })
     expect(ChatMessage.create.mock.calls[0][0].flags.dcc).toEqual({ RollType: 'LuckBurn', luckBurnFor: 'msg1', luckBurnBonus: 2 })
     format.mockRestore()
     getSpeaker.mockRestore()
@@ -292,6 +320,23 @@ describe('burning Luck for an ally (#1063)', () => {
 
     vi.mocked(logAbilityChange).mockClear()
     await globalThis.__luckBurn.burnLuckForAlly(card(ally, { RollType: 'SavingThrow' }))
+    expect(logAbilityChange).not.toHaveBeenCalled()
+  })
+
+  test('spends nothing if the ally is deleted while the chooser is open (#1116)', async () => {
+    const ally = pc('Mira', 'warrior')
+    game.actors = { contents: [ally, pc('Bilbo', 'halfling'), pc('Rosie', 'halfling')] }
+    ChatMessage.getSpeakerActor = vi.fn(() => ally)
+    stubDialog(1, 2)
+    foundry.applications.api.DialogV2 = {
+      wait: vi.fn(async () => {
+        ChatMessage.getSpeakerActor = vi.fn(() => undefined)
+        return 'Rosie'
+      })
+    }
+
+    await globalThis.__luckBurn.burnLuckForAlly(card(ally, { RollType: 'SavingThrow' }))
+    expect(game.dcc.DCCRoll.createRoll).not.toHaveBeenCalled()
     expect(logAbilityChange).not.toHaveBeenCalled()
   })
 })

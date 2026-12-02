@@ -874,22 +874,24 @@ test.describe('Chat card text color', () => {
         speaker: { alias: 'Rosamund Underhill-Proudfoot of the Southern Farthing' },
         content: '<p>Long sender</p>'
       })
-      await ui.sidebar.changeTab('chat', 'primary')
-      const deadline = Date.now() + 5000
-      let header
-      while (!header && Date.now() < deadline) {
-        header = document.querySelector(`#chat ol.chat-log [data-message-id="${message.id}"] .message-header`)
-        if (!header) await new Promise(resolve => setTimeout(resolve, 50))
+      try {
+        await ui.sidebar.changeTab('chat', 'primary')
+        const deadline = Date.now() + 5000
+        let header
+        while (!header && Date.now() < deadline) {
+          header = document.querySelector(`#chat ol.chat-log [data-message-id="${message.id}"] .message-header`)
+          if (!header) await new Promise(resolve => setTimeout(resolve, 50))
+        }
+        const box = selector => header.querySelector(selector).getBoundingClientRect()
+        const [card, sender, metadata] = [header.getBoundingClientRect(), box('.message-sender'), box('.message-metadata')]
+        return {
+          senderInsideCard: sender.right <= card.right + 0.5,
+          wrapped: sender.height > metadata.height,
+          timestampBesideName: metadata.top < sender.bottom && metadata.left >= sender.right - 0.5
+        }
+      } finally {
+        await message.delete()
       }
-      const box = selector => header.querySelector(selector).getBoundingClientRect()
-      const [card, sender, metadata] = [header.getBoundingClientRect(), box('.message-sender'), box('.message-metadata')]
-      const measured = {
-        senderInsideCard: sender.right <= card.right + 0.5,
-        wrapped: sender.height > metadata.height,
-        timestampBesideName: metadata.top < sender.bottom && metadata.left >= sender.right - 0.5
-      }
-      await message.delete()
-      return measured
     })
 
     expect(result).toEqual({ senderInsideCard: true, wrapped: true, timestampBesideName: true })
