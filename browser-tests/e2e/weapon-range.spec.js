@@ -130,8 +130,10 @@ test.describe('Missile weapon range penalties', () => {
         { name: 'Tgt', actorId: npc.id, x: tx, y: ty, width: 1, height: 1, disposition: -1 },
         { name: 'Ally', actorId: ally.id, x: tx + gs, y: ty, width: 1, height: 1, disposition: 1 }
       ])
-      const targetDoc = created[0]
-      const allyDoc = created[1]
+      // Look the tokens up by name: the created array does not reliably
+      // follow the order of the data passed in (#1115).
+      const targetDoc = created.find(d => d.name === 'Tgt')
+      const allyDoc = created.find(d => d.name === 'Ally')
       // Wait for BOTH placeables on the canvas — the ally must be rendered for
       // getAlliesInMeleeWithTarget to find it, and under a loaded shared
       // session it can lag behind the target (flaked termCount to 2).

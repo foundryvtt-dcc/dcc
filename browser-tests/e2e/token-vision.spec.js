@@ -49,10 +49,14 @@ async function setupTokens (page) {
       const controller = await makeActor('DCC TokenVision Controller')
       const companion = await makeActor('DCC TokenVision Companion')
 
-      const [controllerToken, companionToken] = await scene.createEmbeddedDocuments('Token', [
+      const tokens = await scene.createEmbeddedDocuments('Token', [
         { name: 'Controller', actorId: controller.id, actorLink: true, x: 500, y: 500, sight: { enabled: true } },
         { name: 'Companion', actorId: companion.id, actorLink: true, x: 2500, y: 2500, sight: { enabled: true } }
       ])
+      // Keyed by name: the created array does not reliably follow the order
+      // of the data passed in (#1115).
+      const controllerToken = tokens.find(t => t.name === 'Controller')
+      const companionToken = tokens.find(t => t.name === 'Companion')
       const deadline = Date.now() + 3000
       while (Date.now() < deadline && !(game.canvas.tokens.get(controllerToken.id) && game.canvas.tokens.get(companionToken.id))) {
         await new Promise(resolve => setTimeout(resolve, 50))
