@@ -80,6 +80,7 @@ import { spellburnTermFromDescriptor } from '../spellburn.mjs'
  *   actionDie: string | null,
  *   modifierTotal: number,
  *   luckBurn: number,
+ *   extraDice: Array<{sign: number, dice: string}>,
  *   formula: string,
  *   roll: Roll,
  *   spellburn: {str: number, agl: number, sta: number, adjustHP: boolean} | null,
@@ -172,6 +173,7 @@ export async function promptRollModifierDialog (terms, options = {}) {
     actionDie: parsed.actionDie,
     modifierTotal,
     luckBurn: parsed.luckBurn,
+    extraDice: parsed.extraDice,
     formula: roll.formula,
     roll,
     spellburn: spellburnResult,
@@ -203,14 +205,21 @@ export function parseRollIntoDieAndModifier (roll) {
   let actionDie = null
   let modifierTotal = 0
   let luckBurn = 0
+  // Dice after the action die (e.g. a skill's `+1d4`, #1153), each with
+  // the sign of the operator before it
+  const extraDice = []
   let sign = 1
   // The dialog flavors its flattened Luck Burn as `+N[Luck Burn …]`
   const luckBurnLabel = game.i18n?.localize?.('DCC.RollModifierLuckBurnTerm')
 
   for (const term of roll.terms ?? []) {
     if (matches(term, Die, 'Die')) {
+      const formula = term.formula ?? `${term.number ?? 1}d${term.faces ?? 20}`
       if (!actionDie) {
-        actionDie = term.formula ?? `${term.number ?? 1}d${term.faces ?? 20}`
+        actionDie = formula
+      } else {
+        // `expression` drops the flavor (`1d4[Sneak]`) the formula carries
+        extraDice.push({ sign, dice: term.expression ?? formula })
       }
       sign = 1
       continue
@@ -232,7 +241,42 @@ export function parseRollIntoDieAndModifier (roll) {
     sign = 1
   }
 
-  return { actionDie, modifierTotal, luckBurn }
+  return { actionDie, modifierTotal, luckBurn, extraDice }
+}
+
+/**
+ * Lib `add-dice` lines for the extra dice a dialog roll carried after
+ * its action die (#1153). A subtracted die keeps its sign (`-1d4`).
+ *
+ * @param {{extraDice: (Array<{sign: number, dice: string}>|undefined)}} prompt
+ * @param {string} label  Label for the dice lines
+ * @returns {Array<Object>} lib `RollModifier` entries
+ */
+export function dialogDiceLines (prompt, label) {
+  return (prompt.extraDice ?? []).map(entry => ({
+    kind: 'add-dice',
+    dice: entry.sign < 0 ? `-${entry.dice}` : entry.dice,
+    origin: { category: 'other', id: 'dialog-dice', label }
+  }))
+}
+
+/**
+ * A pass-2 lib roller that replays an evaluated Foundry roll. The lib asks
+ * for the action die first, then each `add-dice` term in formula order, so
+ * handing back Foundry's dice in the same order keeps the lib total equal
+ * to the Roll's (#1153).
+ *
+ * @param {Roll} foundryRoll  The evaluated pass-1 roll
+ * @param {number} natural    The action die's natural result
+ * @returns {function(): number}
+ */
+export function foundryDiceRoller (foundryRoll, natural) {
+  let index = 0
+  return () => {
+    const total = index === 0 ? natural : (foundryRoll.dice?.[index]?.total ?? 0)
+    index++
+    return total
+  }
 }
 
 /**

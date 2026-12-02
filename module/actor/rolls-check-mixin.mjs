@@ -11,7 +11,7 @@ import {
 import { actorToCharacter, foundrySaveIdToLib } from '../adapter/character-accessors.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
 import { renderAbilityCheck, renderAbilityCheckRollUnder, renderMoraleCheck, renderSavingThrow } from '../adapter/chat-renderer.mjs'
-import { dialogModifierLines, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
+import { dialogDiceLines, dialogModifierLines, foundryDiceRoller, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
 import { logDispatch, withRollErrorBoundary, withRollErrorBoundarySync } from '../adapter/debug.mjs'
 import { planActionDie, spendPlannedActionDie, formatActionDiceChatLine } from '../action-dice-tracker.mjs'
@@ -311,7 +311,12 @@ export const RollsCheckMixin = (Base) => class extends Base {
       roll: { die: libDie }
     }
 
-    const modifiers = dialogModifierLines(prompt, options.title || flavor)
+    // Extra dice typed into the dialog (`+1d4`, `-1d4`) roll as lib
+    // `add-dice` lines (#1153)
+    const modifiers = [
+      ...dialogDiceLines(prompt, options.title || flavor),
+      ...dialogModifierLines(prompt, options.title || flavor)
+    ]
 
     logDispatch('rollAbilityCheck', 'adapter', {
       abilityId,
@@ -326,10 +331,11 @@ export const RollsCheckMixin = (Base) => class extends Base {
     await foundryRoll.evaluate()
     const natural = foundryRoll.dice?.[0]?.total ?? foundryRoll.total
 
-    // Pass 2: lib classifies against the rolled natural.
+    // Pass 2: lib classifies against the rolled natural, replaying any
+    // extra dice so the lib total matches the Roll's.
     const result = libRollCheck(definition, character, {
       mode: 'evaluate',
-      roller: () => natural,
+      roller: foundryDiceRoller(foundryRoll, natural),
       modifiers
     })
 
@@ -876,7 +882,12 @@ export const RollsCheckMixin = (Base) => class extends Base {
       roll: { die: libDie }
     }
 
-    const modifiers = dialogModifierLines(prompt, options.title || flavor)
+    // Extra dice typed into the dialog (`+1d4`, `-1d4`) roll as lib
+    // `add-dice` lines (#1153)
+    const modifiers = [
+      ...dialogDiceLines(prompt, options.title || flavor),
+      ...dialogModifierLines(prompt, options.title || flavor)
+    ]
 
     logDispatch('rollSavingThrow', 'adapter', {
       saveId,
@@ -891,10 +902,11 @@ export const RollsCheckMixin = (Base) => class extends Base {
     await foundryRoll.evaluate()
     const natural = foundryRoll.dice?.[0]?.total ?? foundryRoll.total
 
-    // Pass 2: lib classifies against the rolled natural.
+    // Pass 2: lib classifies against the rolled natural, replaying any
+    // extra dice so the lib total matches the Roll's.
     const result = libRollCheck(definition, character, {
       mode: 'evaluate',
-      roller: () => natural,
+      roller: foundryDiceRoller(foundryRoll, natural),
       modifiers
     })
 

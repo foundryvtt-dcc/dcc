@@ -6,8 +6,9 @@ import { spellCheckSucceeded } from '../spell-check-success.mjs'
 import { disapprovalIncreasesOnFailure } from '../adapter/disapproval-traits.mjs'
 import { actorToCharacter } from '../adapter/character-accessors.mjs'
 import { renderSkillCheck, actionDiceLineHtml } from '../adapter/chat-renderer.mjs'
-import { dialogModifierLines, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
+import { dialogDiceLines, dialogModifierLines, foundryDiceRoller, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
+import { parseSkillValue, skillValueFormula } from '../skill-value.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
 import { logDispatch, withRollErrorBoundary } from '../adapter/debug.mjs'
 import { applyForceCritToFoundryRoll } from './force-crit.mjs'
@@ -289,7 +290,8 @@ export const RollsSkillMixin = (Base) => class extends Base {
       // total already includes ability mod (legacy compound term was
       // `skill.value + abilityMod`).
       if (definition.roll.ability) delete definition.roll.ability
-      modifiers = dialogModifierLines(prompt, options.title || game.i18n.localize('DCC.RollModifierTitle'))
+      const dialogLabel = options.title || game.i18n.localize('DCC.RollModifierTitle')
+      modifiers = [...dialogDiceLines(prompt, dialogLabel), ...dialogModifierLines(prompt, dialogLabel)]
       const flatTotal = prompt.modifierTotal
       // Capture the dialog choice in the dispatch log so the e2e
       // assertion can verify the prompt actually fired.
@@ -312,10 +314,11 @@ export const RollsSkillMixin = (Base) => class extends Base {
 
     const natural = foundryRoll.dice?.[0]?.total ?? foundryRoll.total
 
-    // Pass 2: lib classifies against the rolled natural.
+    // Pass 2: lib classifies against the rolled natural, replaying any
+    // extra dice so the lib total matches the Roll's.
     const result = libRollCheck(definition, character, {
       mode: 'evaluate',
-      roller: () => natural,
+      roller: foundryDiceRoller(foundryRoll, natural),
       modifiers
     })
 
@@ -701,11 +704,25 @@ export const RollsSkillMixin = (Base) => class extends Base {
     const skillLabel = game.i18n.localize(skill.label)
 
     if (skill.value !== undefined) {
-      const valueNum = parseInt(String(skill.value), 10) || 0
-      // Legacy folded ability mod into the same Compound term as skill
-      // value. The lib adds ability mod on its own from roll.ability,
-      // so we emit just skill.value here — total arithmetic matches.
-      if (valueNum !== 0 || abilityMod === 0) {
+      // A skill item's modifier may carry dice (`+1d4`, `1d4+1`, #1153).
+      // Each die becomes a lib `add-dice` term; the numbers stay one flat
+      // `add`. Legacy folded ability mod into the same Compound term as
+      // skill value. The lib adds ability mod on its own from
+      // roll.ability, so we emit just skill.value here — total arithmetic
+      // matches.
+      const { flat: valueNum, dice } = parseSkillValue(skill.value)
+      for (const term of dice) {
+        modifiers.push({
+          kind: 'add-dice',
+          dice: term,
+          origin: {
+            category: 'other',
+            id: 'skill-value-dice',
+            label: skillLabel
+          }
+        })
+      }
+      if (valueNum !== 0 || (abilityMod === 0 && dice.length === 0)) {
         modifiers.push({
           kind: 'add',
           value: valueNum,
@@ -873,7 +890,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
       // (`otherMod`, see #714) into the same Compound term so the dialog
       // total matches the non-dialog modifier list.
       const otherMod = parseInt(String(skill.otherMod ?? 0), 10) || 0
-      const parts = [skill.value.toString()]
+      const parts = [skillValueFormula(skill.value)]
       if (abilityMod !== 0) parts.push(`${abilityMod}`)
       if (otherMod !== 0) parts.push(`${otherMod}`)
       terms.push({

@@ -199,6 +199,27 @@ test('adapter path opens RollModifierDialog when showModifierDialog is true', as
   expect(dialogMod.value).toBe(3)
 })
 
+test('dialog path rolls a die typed into the dialog instead of dropping it (#1153)', async () => {
+  rollToMessageMock.mockClear()
+  global.dccRollCreateRollMock.mockClear()
+  global.dccRollCreateRollMock.mockImplementationOnce(() => ({
+    formula: '1d20+1d4+3',
+    terms: [
+      { class: 'Die', formula: '1d20', number: 1, faces: 20 },
+      { class: 'OperatorTerm', operator: '+' },
+      { class: 'Die', formula: '1d4', number: 1, faces: 4 },
+      { class: 'OperatorTerm', operator: '+' },
+      { class: 'NumericTerm', number: 3 }
+    ]
+  }))
+
+  await actor.rollAbilityCheck('lck', { showModifierDialog: true })
+
+  const libResult = rollToMessageMock.mock.calls[0][0].flags['dcc.libResult']
+  expect(libResult.formula).toBe('1d20+1d4+3')
+  expect(libResult.modifiers.find(m => m.kind === 'add-dice')?.dice).toBe('1d4')
+})
+
 test('dialog path uses the effective-derived mod, not a raw-value re-derivation (#801)', async () => {
   rollToMessageMock.mockClear()
   global.dccRollCreateRollMock.mockClear()

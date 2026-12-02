@@ -187,7 +187,7 @@ function modifierToDisplayRow (mod) {
         return value === null ? null : { label, value }
       }
       case 'add-dice':
-        return mod.dice ? { label, value: `+${mod.dice}` } : null
+        return mod.dice ? { label, value: /^[+-]/.test(mod.dice) ? mod.dice : `+${mod.dice}` } : null
       default:
         return null
     }

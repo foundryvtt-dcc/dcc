@@ -152,10 +152,12 @@ describe('buildModifierBreakdownHtml', () => {
   test('renders `display` modifiers (informational, no applied flag) and `add-dice` as a dice term', () => {
     const html = buildModifierBreakdownHtml([
       { kind: 'display', value: 0, origin: { label: 'Armor Check Penalty' } },
-      { kind: 'add-dice', dice: '1d3', origin: { label: 'Mighty Deed' }, applied: true }
+      { kind: 'add-dice', dice: '1d3', origin: { label: 'Mighty Deed' }, applied: true },
+      { kind: 'add-dice', dice: '-1d4', origin: { label: 'Cursed' }, applied: true }
     ])
     expect(html).toContain('<span class="dcc-modifier-label">Armor Check Penalty</span><span class="dcc-modifier-value">+0</span>')
     expect(html).toContain('<span class="dcc-modifier-label">Mighty Deed</span><span class="dcc-modifier-value">+1d3</span>')
+    expect(html).toContain('<span class="dcc-modifier-label">Cursed</span><span class="dcc-modifier-value">-1d4</span>')
   })
 
   test('skips die-reshaping kinds (set-die / bump-die / multiply / threat-shift)', () => {

@@ -118,11 +118,11 @@ describe('registerDCCHandlebarsHelpers', () => {
     globalThis.Handlebars = originalHandlebars
   })
 
-  test('registers add / stringify / distanceFormat / dccPackExists / actionDieLabel by name', () => {
+  test('registers add / stringify / distanceFormat / dccPackExists / actionDieLabel / skillValueFormat by name', () => {
     registerDCCHandlebarsHelpers()
 
     const registered = Object.fromEntries(globalThis.Handlebars.registerHelper.mock.calls)
-    expect(Object.keys(registered).sort()).toEqual(['actionDieLabel', 'add', 'dccPackExists', 'distanceFormat', 'stringify'])
+    expect(Object.keys(registered).sort()).toEqual(['actionDieLabel', 'add', 'dccPackExists', 'distanceFormat', 'skillValueFormat', 'stringify'])
     expect(registered.add).toBe(add)
     expect(registered.stringify).toBe(stringify)
     expect(registered.distanceFormat).toBe(distanceFormat)

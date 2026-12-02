@@ -136,6 +136,95 @@ test('adapter path handles a skill item (useDie, useValue, useAbility, useLevel)
   global.itemTypesMock.mockReset()
 })
 
+test('skill item modifier with a die rolls the die instead of a flat +1 (#1153)', async () => {
+  rollToMessageMock.mockClear()
+
+  const skillItem = new DCCItem({
+    name: 'diceModSkill',
+    type: 'skill',
+    system: {
+      config: { useAbility: false, useDie: true, useLevel: false, useValue: true },
+      die: '1d20',
+      value: '+1d4+1'
+    }
+  })
+  global.itemTypesMock.mockReturnValue({
+    skill: { find: vi.fn().mockReturnValue(skillItem) }
+  })
+
+  await actor.rollSkillCheck('diceModSkill')
+
+  const [messageData] = rollToMessageMock.mock.calls[0]
+  const libResult = messageData.flags['dcc.libResult']
+  expect(libResult.formula).toBe('1d20+1d4+1')
+  const valueMods = libResult.modifiers
+    .filter((m) => m.origin?.id?.startsWith('skill-value'))
+    .map((m) => [m.kind, m.dice ?? m.value])
+  expect(valueMods).toEqual([['add-dice', '1d4'], ['add', 1]])
+
+  global.itemTypesMock.mockReset()
+})
+
+test('a dice skill modifier adds the rolled die to the lib total (#1153)', async () => {
+  rollToMessageMock.mockClear()
+  const skillItem = new DCCItem({
+    name: 'diceTotalSkill',
+    type: 'skill',
+    system: {
+      config: { useAbility: false, useDie: true, useLevel: false, useValue: true },
+      die: '1d20',
+      value: '+1d4+1'
+    }
+  })
+  global.itemTypesMock.mockReturnValue({ skill: { find: vi.fn().mockReturnValue(skillItem) } })
+  const RealRoll = global.Roll
+  global.Roll = class extends RealRoll {
+    total = 15
+    dice = [{ results: [11], total: 11, options: {} }, { results: [3], total: 3, options: {} }]
+  }
+
+  try {
+    await actor.rollSkillCheck('diceTotalSkill')
+  } finally {
+    global.Roll = RealRoll
+    global.itemTypesMock.mockReset()
+  }
+
+  const libResult = rollToMessageMock.mock.calls[0][0].flags['dcc.libResult']
+  expect(libResult.natural).toBe(11)
+  expect(libResult.total).toBe(15)
+})
+
+test('a subtracted die in a skill modifier is subtracted from the total (#1153)', async () => {
+  rollToMessageMock.mockClear()
+  const skillItem = new DCCItem({
+    name: 'minusDiceSkill',
+    type: 'skill',
+    system: {
+      config: { useAbility: false, useDie: true, useLevel: false, useValue: true },
+      die: '1d20',
+      value: '+2-1d4'
+    }
+  })
+  global.itemTypesMock.mockReturnValue({ skill: { find: vi.fn().mockReturnValue(skillItem) } })
+  const RealRoll = global.Roll
+  global.Roll = class extends RealRoll {
+    total = 10
+    dice = [{ results: [11], total: 11, options: {} }, { results: [3], total: 3, options: {} }]
+  }
+
+  try {
+    await actor.rollSkillCheck('minusDiceSkill')
+  } finally {
+    global.Roll = RealRoll
+    global.itemTypesMock.mockReset()
+  }
+
+  const libResult = rollToMessageMock.mock.calls[0][0].flags['dcc.libResult']
+  expect(libResult.formula).toBe('1d20-1d4+2')
+  expect(libResult.total).toBe(10)
+})
+
 test('description-only skill item routes to the adapter and posts the description card', async () => {
   // Legacy-decom step 4: the `!resolved.hasDie` description-only gate
   // now routes through `_emitSkillDescriptionViaAdapter` (was legacy).

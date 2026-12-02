@@ -38,7 +38,7 @@
         {{#if system.config.useValue}}
           <label>{{localize "DCC.SkillValue"}}</label>
           <input name="system.value"
-                 value="{{#if system.value}}{{numberFormat system.value decimals=0 sign=true}}{{/if}}"
+                 value="{{#if system.value}}{{skillValueFormat system.value}}{{/if}}"
                  data-dtype="String"/>
         {{/if}}
         {{#if (eq system.config.castingMode "wizard")}}

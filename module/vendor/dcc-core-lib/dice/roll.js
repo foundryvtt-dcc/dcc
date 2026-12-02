@@ -140,18 +140,22 @@ export function parseFormula(formula) {
     const original = formula;
     const normalized = formula.replace(/\s+/g, "");
     // Find all dice expressions
-    const diceMatches = [...normalized.matchAll(/(\d+)d(\d+)/g)];
+    const diceMatches = [...normalized.matchAll(/(-?)(\d+)d(\d+)/g)];
     const allDice = [];
     for (const match of diceMatches) {
-        const count = match[1];
-        const faces = match[2];
+        const sign = match[1];
+        const count = match[2];
+        const faces = match[3];
         if (count !== undefined && faces !== undefined) {
-            allDice.push({
+            const expression = {
                 count: parseInt(count, 10),
                 faces: parseInt(faces, 10),
                 suffix: "",
-                original: match[0],
-            });
+                original: `${count}d${faces}`,
+            };
+            if (sign === "-")
+                expression.negative = true;
+            allDice.push(expression);
         }
     }
     // Find all numeric modifiers (not part of dice)
@@ -222,7 +226,7 @@ export function evaluateRoll(formula, options = {}) {
         // Roll additional dice
         for (const addDice of parsed.additionalDice) {
             const addResult = rollDice(addDice.count, addDice.faces, options.roller);
-            total += addResult.total;
+            total += addDice.negative ? -addResult.total : addResult.total;
         }
         // Add modifiers
         total += parsed.totalModifier;
@@ -271,7 +275,7 @@ export async function evaluateRollAsync(formula, options) {
         }
         for (const addDice of parsed.additionalDice) {
             const addResult = await rollDiceAsync(addDice.count, addDice.faces, options.roller);
-            total += addResult.total;
+            total += addDice.negative ? -addResult.total : addResult.total;
         }
         total += parsed.totalModifier;
         result.natural = natural;
@@ -452,10 +456,11 @@ export function selectDie(baseDie, modifiers) {
  */
 export function buildFormulaFromModifiers(die, modifiers) {
     let formula = `1${die}`;
-    // Add-dice modifiers contribute "+NdM" to the formula
+    // Add-dice modifiers contribute "+NdM" (or "-NdM") to the formula
     for (const mod of modifiers) {
         if (mod.kind === 'add-dice') {
-            formula += `+${mod.dice}`;
+            const dice = mod.dice.trim();
+            formula += dice.startsWith('-') || dice.startsWith('+') ? dice : `+${dice}`;
         }
     }
     // Sum all additive modifier values into a single trailing number
