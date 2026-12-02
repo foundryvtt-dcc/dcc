@@ -392,6 +392,17 @@ class DCCActor extends RollsSkillMixin(RollsCheckMixin(RollsWeaponMixin(RollsSpe
   }
 
   /**
+   * Set the action die. Action Dice hotbar macros call this, so the name and
+   * signature are part of the macro surface (#1121).
+   * @param {string} die  The die expression, e.g. "1d16"
+   * @returns {Promise<DCCActor|undefined>}
+   */
+  async setActionDice (die) {
+    if (typeof die !== 'string' || !die.trim()) return
+    return this.update({ 'system.attributes.actionDice.value': die.trim() })
+  }
+
+  /**
    * Roll the Luck Die
    */
   async rollLuckDie (options = {}) {

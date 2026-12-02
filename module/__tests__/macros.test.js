@@ -243,7 +243,7 @@ describe('_createDCCActionDiceMacro', () => {
   test('builds an action-dice macro', () => {
     const macro = _createDCCActionDiceMacro({ type: 'Action Dice', actorId: 'A9', data: { die: '1d20' } })
     expect(macro.name).toBe('fmt:DCC.ActionDiceMacroName:{"die":"1d20"}')
-    expect(macro.command).toContain("setActionDice('1d20')")
+    expect(macro.command).toContain('setActionDice("1d20")')
     expect(macro.img).toBe('defaultDice.svg')
   })
 })

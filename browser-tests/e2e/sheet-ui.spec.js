@@ -660,6 +660,23 @@ test.describe('DCC Sheet UI', () => {
           observed.weapon = fire({ drag: 'true', dragAction: 'weapon', itemId: weapon.id }, ['backstab-button'])
           observed.spellItem = fire({ drag: 'true', dragAction: 'item', itemId: spell.id })
           observed.nonDraggable = fire({ dragAction: 'initiative' })
+
+          // #1121: the Action Die label is the drag source for Action Dice
+          // macros, and the macro it makes sets the die when run.
+          await sheet.render(true)
+          const label = sheet.element.querySelector('label[for="system.attributes.actionDice.value"]')
+          observed.actionDiceLabel = label ? { ...label.dataset } : null
+          await sheet.close()
+          await actor.update({ 'system.attributes.actionDice.value': '1d16' })
+          observed.actionDice = fire({ drag: 'true', dragAction: 'actionDice' })
+          const { _createDCCActionDiceMacro } = await import('../../../../../../../../systems/dcc/module/macros.mjs')
+          const macro = new Macro({ type: 'script', ..._createDCCActionDiceMacro(observed.actionDice) })
+          await actor.update({ 'system.attributes.actionDice.value': '1d20' })
+          // The macro does not await the update it starts
+          const updated = new Promise(resolve => Hooks.once('updateActor', resolve))
+          await macro.execute()
+          await updated
+          observed.actionDieAfterMacro = actor.system.attributes.actionDice.value
         } finally {
           if (actor) await actor.delete().catch(() => {})
         }
@@ -674,6 +691,9 @@ test.describe('DCC Sheet UI', () => {
       expect(result.spellItem.uuid).toBeTruthy()
       // A non-draggable element writes nothing to the drag event.
       expect(result.nonDraggable).toBeNull()
+      expect(result.actionDiceLabel).toMatchObject({ drag: 'true', dragAction: 'actionDice' })
+      expect(result.actionDice).toMatchObject({ type: 'Action Dice', actorId: result.actorId, data: { die: '1d16' } })
+      expect(result.actionDieAfterMacro).toBe('1d16')
     })
   })
 

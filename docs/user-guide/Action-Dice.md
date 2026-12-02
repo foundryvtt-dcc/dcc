@@ -9,6 +9,14 @@ To roll with a different Action Die (e.g. 1d16), Command or Ctrl Click the die i
 
 ![Action Dice Roll Dialog](images/action_dice_roll_dialog.png)
 
+## Action die macro
+
+Drag the **Action Die** label from the sheet to the macro bar to make a macro
+that sets the action die to its current value. For example, set the die to
+`1d16`, drag the label, set it back to `1d20` and drag again: you now have two
+buttons to switch between them. The label isn't draggable while the sheet
+shows multiple action dice chips.
+
 ## Per-weapon action die
 
 A single weapon can roll a different die than the rest of the sheet. Click the
