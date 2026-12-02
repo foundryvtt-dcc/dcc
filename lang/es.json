@@ -1038,7 +1038,6 @@
   "DCC.SpellCheckNoOwnedItemWarning": "No puedes tirar un chequeo de hechizo con un hechizo que no posees",
   "DCC.SpellCheckNonSpellWarning": "No puedes tirar un chequeo de hechizo con un objeto que no es un hechizo",
   "DCC.SkillCheckUnknownSkillWarning": "No puedes tirar un chequeo de habilidad para una habilidad desconocida: {skill}",
-  "DCC.NegativeDiceSkippedWarning": "{source}: restar dados ({dice}) aún no está permitido, así que se omitió de esta tirada.",
   "DCC.SpellCheckOtherMod": "Otro modific.",
   "DCC.SpellCheckOtherModHint": "Modificador a chequeos de hechizo que no proviene de atributo o nivel y debe incluirse en el cálculo automático",
   "DCC.SpellCheckAbility": "Atributo de Chequeo de Hechizo",

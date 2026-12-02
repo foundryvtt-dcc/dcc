@@ -6,7 +6,7 @@ import { spellCheckSucceeded } from '../spell-check-success.mjs'
 import { disapprovalIncreasesOnFailure } from '../adapter/disapproval-traits.mjs'
 import { actorToCharacter } from '../adapter/character-accessors.mjs'
 import { renderSkillCheck, actionDiceLineHtml } from '../adapter/chat-renderer.mjs'
-import { dialogDiceLines, dialogModifierLines, dialogSkippedDice, foundryDiceRoller, promptRollModifierDialog, warnSkippedDice } from '../adapter/roll-dialog.mjs'
+import { dialogDiceLines, dialogModifierLines, foundryDiceRoller, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
 import { parseSkillValue, skillValueFormula } from '../skill-value.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
@@ -255,9 +255,6 @@ export const RollsSkillMixin = (Base) => class extends Base {
     const character = actorToCharacter(this)
     const definition = this._buildSkillDefinition(skillId, resolved)
     let modifiers = this._buildSkillCheckModifiers(skillId, resolved)
-    // Subtracted dice in a skill modifier (`-1d4`) can't be expressed as a
-    // lib `add-dice` term, so they're reported rather than rolled (#1153)
-    let skippedDice = skill.value !== undefined ? parseSkillValue(skill.value).negativeDice : []
 
     // Multiple action dice (Phase 3) — when enabled and this actor is in
     // combat, plan the next eligible action-die slot for this check and
@@ -295,7 +292,6 @@ export const RollsSkillMixin = (Base) => class extends Base {
       if (definition.roll.ability) delete definition.roll.ability
       const dialogLabel = options.title || game.i18n.localize('DCC.RollModifierTitle')
       modifiers = [...dialogDiceLines(prompt, dialogLabel), ...dialogModifierLines(prompt, dialogLabel)]
-      skippedDice = dialogSkippedDice(prompt)
       const flatTotal = prompt.modifierTotal
       // Capture the dialog choice in the dispatch log so the e2e
       // assertion can verify the prompt actually fired.
@@ -306,8 +302,6 @@ export const RollsSkillMixin = (Base) => class extends Base {
         modifierTotal: flatTotal
       })
     }
-
-    warnSkippedDice(options.title || game.i18n.localize(skill.label), skippedDice)
 
     // Pass 1: lib builds the formula (no evaluation).
     const plan = libRollCheck(definition, character, {

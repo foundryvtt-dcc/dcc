@@ -246,29 +246,18 @@ export function parseRollIntoDieAndModifier (roll) {
 
 /**
  * Lib `add-dice` lines for the extra dice a dialog roll carried after
- * its action die (#1153). Only added dice are returned: the lib's
- * `add-dice` can't subtract, so callers report `sign: -1` entries
- * themselves rather than roll them as a bonus.
+ * its action die (#1153). A subtracted die keeps its sign (`-1d4`).
  *
  * @param {{extraDice: (Array<{sign: number, dice: string}>|undefined)}} prompt
  * @param {string} label  Label for the dice lines
  * @returns {Array<Object>} lib `RollModifier` entries
  */
 export function dialogDiceLines (prompt, label) {
-  return (prompt.extraDice ?? [])
-    .filter(entry => entry.sign > 0)
-    .map(entry => ({ kind: 'add-dice', dice: entry.dice, origin: { category: 'other', id: 'dialog-dice', label } }))
-}
-
-/**
- * The subtracted extra dice of a dialog roll (`-1d4`), which
- * `dialogDiceLines` leaves out. Callers warn about them (#1153).
- *
- * @param {{extraDice: (Array<{sign: number, dice: string}>|undefined)}} prompt
- * @returns {string[]} dice expressions without their sign, e.g. `['1d4']`
- */
-export function dialogSkippedDice (prompt) {
-  return (prompt.extraDice ?? []).filter(entry => entry.sign < 0).map(entry => entry.dice)
+  return (prompt.extraDice ?? []).map(entry => ({
+    kind: 'add-dice',
+    dice: entry.sign < 0 ? `-${entry.dice}` : entry.dice,
+    origin: { category: 'other', id: 'dialog-dice', label }
+  }))
 }
 
 /**
@@ -288,22 +277,6 @@ export function foundryDiceRoller (foundryRoll, natural) {
     index++
     return total
   }
-}
-
-/**
- * Warn that subtracted dice were left out of a roll. The lib's `add-dice`
- * can only add, so a `-1d4` is reported rather than rolled as a bonus
- * (#1153).
- *
- * @param {string} source   What was rolled, e.g. the skill or save name
- * @param {string[]} dice   Unsigned dice expressions
- */
-export function warnSkippedDice (source, dice) {
-  if (!dice?.length) return
-  ui.notifications.warn(game.i18n.format('DCC.NegativeDiceSkippedWarning', {
-    source,
-    dice: dice.map(d => `-${d}`).join(', ')
-  }))
 }
 
 /**

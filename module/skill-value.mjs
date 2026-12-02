@@ -20,16 +20,16 @@ const DICE_VALUE = /^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/i
  *
  * A value with no dice keeps the historical `parseInt` reading, so
  * existing skills roll exactly as before. A value with dice is read term
- * by term: numbers sum into `flat`, positive dice go to `dice`, and
- * subtracted dice go to `negativeDice` (the lib's `add-dice` modifier
- * can only add, so callers report those instead of rolling them wrong).
+ * by term: numbers sum into `flat`, and dice go to `dice` in order, a
+ * subtracted die keeping its sign (`['1d4', '-1d6']`) for the lib's
+ * `add-dice` modifier.
  *
  * @param {string|number|null|undefined} value
- * @returns {{flat: number, dice: string[], negativeDice: string[]}}
+ * @returns {{flat: number, dice: string[]}}
  */
 export function parseSkillValue (value) {
   const text = String(value ?? '').replace(/\s+/g, '')
-  const result = { flat: 0, dice: [], negativeDice: [] }
+  const result = { flat: 0, dice: [] }
 
   if (!/d/i.test(text) || !DICE_VALUE.test(text)) {
     result.flat = parseInt(text, 10) || 0
@@ -39,11 +39,7 @@ export function parseSkillValue (value) {
   for (const [, sign, term] of text.matchAll(/([+-]?)(\d*d\d+|\d+)/gi)) {
     if (DICE_TERM.test(term)) {
       const dice = /^d/i.test(term) ? `1${term.toLowerCase()}` : term.toLowerCase()
-      if (sign === '-') {
-        result.negativeDice.push(dice)
-      } else {
-        result.dice.push(dice)
-      }
+      result.dice.push(sign === '-' ? `-${dice}` : dice)
     } else {
       result.flat += (sign === '-' ? -1 : 1) * parseInt(term, 10)
     }
@@ -60,9 +56,9 @@ export function parseSkillValue (value) {
  * @returns {string}
  */
 export function skillValueFormula (value) {
-  const { flat, dice, negativeDice } = parseSkillValue(value)
-  if (!dice.length && !negativeDice.length) return String(value)
-  const parts = [...dice.map(d => `+${d}`), ...negativeDice.map(d => `-${d}`)]
+  const { flat, dice } = parseSkillValue(value)
+  if (!dice.length) return String(value)
+  const parts = dice.map(d => d.startsWith('-') ? d : `+${d}`)
   if (flat !== 0) parts.push(flat > 0 ? `+${flat}` : `${flat}`)
   return parts.join('')
 }

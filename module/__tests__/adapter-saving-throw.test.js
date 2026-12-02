@@ -1,4 +1,4 @@
-/* global rollToMessageMock, ChatMessage, game */
+/* global rollToMessageMock, ChatMessage */
 /**
  * Adapter round-trip test — Phase 1 (saving throw).
  *
@@ -160,10 +160,8 @@ test('adapter path opens RollModifierDialog when showModifierDialog is true', as
   expect(dialogMod.value).toBe(5)
 })
 
-test('dialog path warns about a subtracted die typed into the dialog (#1153)', async () => {
+test('dialog path subtracts a die typed into the dialog (#1153)', async () => {
   rollToMessageMock.mockClear()
-  global.uiNotificationsWarnMock.mockClear()
-  const formatSpy = vi.spyOn(game.i18n, 'format')
   global.dccRollCreateRollMock.mockImplementationOnce(() => ({
     formula: '1d20-1d4+2',
     terms: [
@@ -177,10 +175,7 @@ test('dialog path warns about a subtracted die typed into the dialog (#1153)', a
 
   await actor.rollSavingThrow('wil', { showModifierDialog: true })
 
-  expect(global.uiNotificationsWarnMock).toHaveBeenCalledTimes(1)
-  expect(formatSpy).toHaveBeenCalledWith('DCC.NegativeDiceSkippedWarning', expect.objectContaining({ dice: '-1d4' }))
-  formatSpy.mockRestore()
-  expect(rollToMessageMock.mock.calls[0][0].flags['dcc.libResult'].formula).toBe('1d20+2')
+  expect(rollToMessageMock.mock.calls[0][0].flags['dcc.libResult'].formula).toBe('1d20-1d4+2')
 })
 
 test('adapter dialog path still renders the DC success / failure suffix', async () => {

@@ -19,7 +19,6 @@ import { RollCancelledError } from '../roll-cancellation.mjs'
 import {
   dialogDiceLines,
   dialogModifierLines,
-  dialogSkippedDice,
   foundryDiceRoller,
   parseRollIntoDieAndModifier,
   promptRollModifierDialog
@@ -125,8 +124,8 @@ describe('parseRollIntoDieAndModifier', () => {
     const result = parseRollIntoDieAndModifier(roll)
     expect(result.extraDice).toEqual([{ sign: 1, dice: '1d4' }, { sign: -1, dice: '1d6' }])
     expect(result.modifierTotal).toBe(2)
-    expect(dialogDiceLines(result, 'Sneak').map(line => [line.kind, line.dice])).toEqual([['add-dice', '1d4']])
-    expect(dialogSkippedDice(result)).toEqual(['1d6'])
+    expect(dialogDiceLines(result, 'Sneak').map(line => [line.kind, line.dice]))
+      .toEqual([['add-dice', '1d4'], ['add-dice', '-1d6']])
   })
 
   test('foundryDiceRoller replays the natural, then each extra die in order', () => {

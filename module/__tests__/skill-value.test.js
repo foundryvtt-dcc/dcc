@@ -3,14 +3,14 @@ import { formatSkillValue, parseSkillValue, skillValueFormula } from '../skill-v
 
 describe('parseSkillValue (#1153)', () => {
   test('flat values keep the parseInt reading', () => {
-    expect(parseSkillValue('+2')).toEqual({ flat: 2, dice: [], negativeDice: [] })
-    expect(parseSkillValue(-1)).toEqual({ flat: -1, dice: [], negativeDice: [] })
-    expect(parseSkillValue('')).toEqual({ flat: 0, dice: [], negativeDice: [] })
+    expect(parseSkillValue('+2')).toEqual({ flat: 2, dice: [] })
+    expect(parseSkillValue(-1)).toEqual({ flat: -1, dice: [] })
+    expect(parseSkillValue('')).toEqual({ flat: 0, dice: [] })
   })
 
   test('free text keeps the flat parseInt reading instead of gaining dice', () => {
-    expect(parseSkillValue('+4 (d6 vs undead)')).toEqual({ flat: 4, dice: [], negativeDice: [] })
-    expect(parseSkillValue('1d6x')).toEqual({ flat: 1, dice: [], negativeDice: [] })
+    expect(parseSkillValue('+4 (d6 vs undead)')).toEqual({ flat: 4, dice: [] })
+    expect(parseSkillValue('1d6x')).toEqual({ flat: 1, dice: [] })
   })
 
   test('a long digit run with a stray d is read in linear time', () => {
@@ -22,10 +22,11 @@ describe('parseSkillValue (#1153)', () => {
   test('the dialog formula matches the roll reading', () => {
     expect(skillValueFormula(3)).toBe('3')
     expect(skillValueFormula('D4 + 2')).toBe('+1d4+2')
+    expect(skillValueFormula('2-1d4')).toBe('-1d4+2')
   })
 
-  test('splits dice from numbers and keeps subtracted dice apart', () => {
-    expect(parseSkillValue('d4 + 1d6 - 1d3 - 2')).toEqual({ flat: -2, dice: ['1d4', '1d6'], negativeDice: ['1d3'] })
+  test('splits dice from numbers and keeps a subtracted die signed', () => {
+    expect(parseSkillValue('d4 + 1d6 - 1d3 - 2')).toEqual({ flat: -2, dice: ['1d4', '1d6', '-1d3'] })
   })
 })
 

@@ -195,10 +195,8 @@ test('a dice skill modifier adds the rolled die to the lib total (#1153)', async
   expect(libResult.total).toBe(15)
 })
 
-test('a subtracted die in a skill modifier warns and is left out (#1153)', async () => {
+test('a subtracted die in a skill modifier is subtracted from the total (#1153)', async () => {
   rollToMessageMock.mockClear()
-  global.uiNotificationsWarnMock.mockClear()
-  const formatSpy = vi.spyOn(game.i18n, 'format')
   const skillItem = new DCCItem({
     name: 'minusDiceSkill',
     type: 'skill',
@@ -209,14 +207,22 @@ test('a subtracted die in a skill modifier warns and is left out (#1153)', async
     }
   })
   global.itemTypesMock.mockReturnValue({ skill: { find: vi.fn().mockReturnValue(skillItem) } })
+  const RealRoll = global.Roll
+  global.Roll = class extends RealRoll {
+    total = 10
+    dice = [{ results: [11], total: 11, options: {} }, { results: [3], total: 3, options: {} }]
+  }
 
-  await actor.rollSkillCheck('minusDiceSkill')
-  global.itemTypesMock.mockReset()
+  try {
+    await actor.rollSkillCheck('minusDiceSkill')
+  } finally {
+    global.Roll = RealRoll
+    global.itemTypesMock.mockReset()
+  }
 
-  expect(global.uiNotificationsWarnMock).toHaveBeenCalledTimes(1)
-  expect(formatSpy).toHaveBeenCalledWith('DCC.NegativeDiceSkippedWarning', expect.objectContaining({ dice: '-1d4' }))
-  formatSpy.mockRestore()
-  expect(rollToMessageMock.mock.calls[0][0].flags['dcc.libResult'].formula).toBe('1d20+2')
+  const libResult = rollToMessageMock.mock.calls[0][0].flags['dcc.libResult']
+  expect(libResult.formula).toBe('1d20-1d4+2')
+  expect(libResult.total).toBe(10)
 })
 
 test('description-only skill item routes to the adapter and posts the description card', async () => {
