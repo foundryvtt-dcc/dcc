@@ -236,7 +236,7 @@ async function burnLuckOnCard (message, actor, { flavor, source, title, cardKey,
       .filter(m => m.getFlag?.('dcc', 'luckBurnFor') === message.id)
       .reduce((sum, m) => sum + (Number(m.getFlag('dcc', 'luckBurnBonus')) || 0), 0)
     const before = (Number(message.rolls[0].total) || 0) + earlier
-    await ChatMessage.create({
+    const card = await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       content: `<p>${game.i18n.format(cardKey, {
         ...cardData,
@@ -252,13 +252,16 @@ async function burnLuckOnCard (message, actor, { flavor, source, title, cardKey,
       blind: message.blind,
       flags: { dcc: { RollType: 'LuckBurn', luckBurnFor: message.id, luckBurnBonus: burn.bonus } }
     })
+    // A preCreateChatMessage hook can cancel the card without rejecting
+    if (!card) throw new Error('the follow-up card was not created')
   } catch (err) {
     console.error('[DCC] luck burn card failed after the Luck was spent', { actor: actor.name, ...burn, err })
-    ui.notifications.error(game.i18n.format('DCC.LuckBurnCardFailed', {
-      name: actor.name,
-      points: burn.points,
-      bonus: `+${burn.bonus}`
-    }))
+    // The only record of the spend, so it stays up; core escapes the name
+    ui.notifications.error('DCC.LuckBurnCardFailed', {
+      format: { name: actor.name, points: String(burn.points), bonus: `+${burn.bonus}` },
+      permanent: true,
+      console: false
+    })
   }
 }
 
@@ -303,9 +306,9 @@ export async function burnLuckForAlly (message) {
       buttons: burners.map(actor => ({ action: actor.id, label: actor.name, callback: () => actor.id })),
       rejectClose: false
     })
-    burner = burners.find(actor => actor.id === id)
+    // Either actor can be deleted, or the burner run out of Luck, while the chooser is open
+    burner = luckBurnAllyBurners(message).find(actor => actor.id === id)
   }
-  // The ally can be deleted while the chooser is open
   const ally = luckBurnCardRoller(message)
   if (!burner || !ally) return
   const flavor = plainFlavor(message)

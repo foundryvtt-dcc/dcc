@@ -261,6 +261,10 @@ test.describe('Chat card Apply Damage / Apply Healing context menu', () => {
       expect(await followUp()).toContain('&lt;b&gt;bold&lt;/b&gt;')
     } finally {
       await page.evaluate(async (prefix) => {
+        // A failure mid-flow must not leave a dialog for later specs to find (#958)
+        for (const app of foundry.applications.instances.values()) {
+          if (app.element?.matches('.dcc-chooser, .dcc-roll-modifier')) await app.close()
+        }
         const actors = game.actors.filter(a => a.name.startsWith(prefix))
         const actorIds = new Set(actors.map(a => a.id))
         const rollIds = new Set(game.messages.filter(m => actorIds.has(m.speaker?.actor)).map(m => m.id))

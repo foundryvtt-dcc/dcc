@@ -141,7 +141,7 @@ describe('burning Luck after the roll', () => {
   })
 
   beforeEach(() => {
-    ChatMessage.create = vi.fn()
+    ChatMessage.create = vi.fn(async data => data)
   })
 
   test('is offered on an owned PC check card, not on other cards or unowned actors', () => {
@@ -191,17 +191,19 @@ describe('burning Luck after the roll', () => {
         return {}
       })
     }
-    ChatMessage.create = vi.fn().mockRejectedValue(new Error('no card'))
+    // A rejected create, then one a preCreate hook cancelled (resolves undefined)
+    ChatMessage.create = vi.fn().mockRejectedValueOnce(new Error('no card')).mockResolvedValueOnce(undefined)
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const format = vi.spyOn(game.i18n, 'format')
     uiNotificationsErrorMock.mockClear()
 
-    // Rejecting would reach the caller's "adjust Luck manually" message
-    await expect(globalThis.__luckBurn.burnLuckAfterRoll(card(actor, { RollType: 'SavingThrow' }))).resolves.toBeUndefined()
-    expect(logAbilityChange).toHaveBeenCalledTimes(1)
-    expect(format).toHaveBeenCalledWith('DCC.LuckBurnCardFailed', { name: 'Burner', points: 2, bonus: '+4' })
-    expect(uiNotificationsErrorMock).toHaveBeenCalledTimes(1)
-    format.mockRestore()
+    for (const calls of [1, 2]) {
+      // Rejecting would reach the caller's "adjust Luck manually" message
+      await expect(globalThis.__luckBurn.burnLuckAfterRoll(card(actor, { RollType: 'SavingThrow' }))).resolves.toBeUndefined()
+      expect(uiNotificationsErrorMock).toHaveBeenCalledTimes(calls)
+    }
+    expect(logAbilityChange).toHaveBeenCalledTimes(2)
+    expect(uiNotificationsErrorMock).toHaveBeenLastCalledWith('DCC.LuckBurnCardFailed',
+      { format: { name: 'Burner', points: '2', bonus: '+4' }, permanent: true, console: false })
     consoleError.mockRestore()
   })
 })
@@ -230,7 +232,7 @@ describe('burning Luck for an ally (#1063)', () => {
   }
 
   beforeEach(() => {
-    ChatMessage.create = vi.fn()
+    ChatMessage.create = vi.fn(async data => data)
   })
 
   test('offers only owned PCs with the trait and Luck left, never the roller, and only on PC cards', () => {
