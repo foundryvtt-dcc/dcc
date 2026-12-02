@@ -8,6 +8,10 @@
  */
 
 const DICE_TERM = /^\d*d\d+$/i
+// A whole value made only of signed numbers and plain dice (`+1d4-1`).
+// Anything else, such as `+4 (d6 vs undead)` or `1d6x`, keeps the
+// historical flat `parseInt` reading rather than gaining stray dice.
+const DICE_VALUE = /^([+-]?(\d*d\d+|\d+))+$/i
 
 /**
  * Split a skill modifier into its flat part and its dice terms.
@@ -25,7 +29,7 @@ export function parseSkillValue (value) {
   const text = String(value ?? '').replace(/\s+/g, '')
   const result = { flat: 0, dice: [], negativeDice: [] }
 
-  if (!/\d*d\d+/i.test(text)) {
+  if (!/d/i.test(text) || !DICE_VALUE.test(text)) {
     result.flat = parseInt(text, 10) || 0
     return result
   }
@@ -43,6 +47,22 @@ export function parseSkillValue (value) {
     }
   }
   return result
+}
+
+/**
+ * The roll-dialog formula for a skill modifier. A plain value is passed
+ * through unchanged; a dice value is rebuilt from `parseSkillValue` so the
+ * dialog reads it exactly as the non-dialog roll does (`d4+2` → `+1d4+2`).
+ *
+ * @param {string|number} value
+ * @returns {string}
+ */
+export function skillValueFormula (value) {
+  const { flat, dice, negativeDice } = parseSkillValue(value)
+  if (!dice.length && !negativeDice.length) return String(value)
+  const parts = [...dice.map(d => `+${d}`), ...negativeDice.map(d => `-${d}`)]
+  if (flat !== 0) parts.push(flat > 0 ? `+${flat}` : `${flat}`)
+  return parts.join('')
 }
 
 /**

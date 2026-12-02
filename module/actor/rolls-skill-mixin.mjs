@@ -8,7 +8,7 @@ import { actorToCharacter } from '../adapter/character-accessors.mjs'
 import { renderSkillCheck, actionDiceLineHtml } from '../adapter/chat-renderer.mjs'
 import { dialogDiceLines, dialogModifierLines, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
-import { parseSkillValue } from '../skill-value.mjs'
+import { parseSkillValue, skillValueFormula } from '../skill-value.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
 import { logDispatch, withRollErrorBoundary } from '../adapter/debug.mjs'
 import { applyForceCritToFoundryRoll } from './force-crit.mjs'
@@ -908,7 +908,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
       // (`otherMod`, see #714) into the same Compound term so the dialog
       // total matches the non-dialog modifier list.
       const otherMod = parseInt(String(skill.otherMod ?? 0), 10) || 0
-      const parts = [skill.value.toString()]
+      const parts = [skillValueFormula(skill.value)]
       if (abilityMod !== 0) parts.push(`${abilityMod}`)
       if (otherMod !== 0) parts.push(`${otherMod}`)
       terms.push({

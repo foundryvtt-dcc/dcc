@@ -218,7 +218,8 @@ export function parseRollIntoDieAndModifier (roll) {
       if (!actionDie) {
         actionDie = formula
       } else {
-        extraDice.push({ sign, dice: formula })
+        // `expression` drops the flavor (`1d4[Sneak]`) the formula carries
+        extraDice.push({ sign, dice: term.expression ?? formula })
       }
       sign = 1
       continue
