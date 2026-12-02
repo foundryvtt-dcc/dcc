@@ -6,7 +6,7 @@ import { spellCheckSucceeded } from '../spell-check-success.mjs'
 import { disapprovalIncreasesOnFailure } from '../adapter/disapproval-traits.mjs'
 import { actorToCharacter } from '../adapter/character-accessors.mjs'
 import { renderSkillCheck, actionDiceLineHtml } from '../adapter/chat-renderer.mjs'
-import { dialogDiceLines, dialogModifierLines, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
+import { dialogDiceLines, dialogModifierLines, dialogSkippedDice, foundryDiceRoller, promptRollModifierDialog, warnSkippedDice } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
 import { parseSkillValue, skillValueFormula } from '../skill-value.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
@@ -295,7 +295,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
       if (definition.roll.ability) delete definition.roll.ability
       const dialogLabel = options.title || game.i18n.localize('DCC.RollModifierTitle')
       modifiers = [...dialogDiceLines(prompt, dialogLabel), ...dialogModifierLines(prompt, dialogLabel)]
-      skippedDice = (prompt.extraDice ?? []).filter(entry => entry.sign < 0).map(entry => entry.dice)
+      skippedDice = dialogSkippedDice(prompt)
       const flatTotal = prompt.modifierTotal
       // Capture the dialog choice in the dispatch log so the e2e
       // assertion can verify the prompt actually fired.
@@ -307,12 +307,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
       })
     }
 
-    if (skippedDice.length) {
-      ui.notifications.warn(game.i18n.format('DCC.SkillValueNegativeDiceWarning', {
-        skill: game.i18n.localize(skill.label),
-        dice: skippedDice.map(d => `-${d}`).join(', ')
-      }))
-    }
+    warnSkippedDice(options.title || game.i18n.localize(skill.label), skippedDice)
 
     // Pass 1: lib builds the formula (no evaluation).
     const plan = libRollCheck(definition, character, {
@@ -325,18 +320,11 @@ export const RollsSkillMixin = (Base) => class extends Base {
 
     const natural = foundryRoll.dice?.[0]?.total ?? foundryRoll.total
 
-    // Pass 2: lib classifies against the rolled natural. The lib asks the
-    // roller for the action die first, then each `add-dice` term in
-    // formula order, so hand back Foundry's dice in the same order and
-    // the lib total matches the Roll's.
-    let diceIndex = 0
+    // Pass 2: lib classifies against the rolled natural, replaying any
+    // extra dice so the lib total matches the Roll's.
     const result = libRollCheck(definition, character, {
       mode: 'evaluate',
-      roller: () => {
-        const total = diceIndex === 0 ? natural : (foundryRoll.dice?.[diceIndex]?.total ?? 0)
-        diceIndex++
-        return total
-      },
+      roller: foundryDiceRoller(foundryRoll, natural),
       modifiers
     })
 

@@ -11,7 +11,9 @@ const DICE_TERM = /^\d*d\d+$/i
 // A whole value made only of signed numbers and plain dice (`+1d4-1`).
 // Anything else, such as `+4 (d6 vs undead)` or `1d6x`, keeps the
 // historical flat `parseInt` reading rather than gaining stray dice.
-const DICE_VALUE = /^([+-]?(\d*d\d+|\d+))+$/i
+// Terms are sign-separated so the match can't backtrack exponentially
+// on a long digit run (`+1111…1d`).
+const DICE_VALUE = /^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/i
 
 /**
  * Split a skill modifier into its flat part and its dice terms.

@@ -13,6 +13,12 @@ describe('parseSkillValue (#1153)', () => {
     expect(parseSkillValue('1d6x')).toEqual({ flat: 1, dice: [], negativeDice: [] })
   })
 
+  test('a long digit run with a stray d is read in linear time', () => {
+    const start = performance.now()
+    expect(parseSkillValue(`+${'1'.repeat(40)}d`).dice).toEqual([])
+    expect(performance.now() - start).toBeLessThan(100)
+  })
+
   test('the dialog formula matches the roll reading', () => {
     expect(skillValueFormula(3)).toBe('3')
     expect(skillValueFormula('D4 + 2')).toBe('+1d4+2')

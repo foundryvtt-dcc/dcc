@@ -261,6 +261,52 @@ export function dialogDiceLines (prompt, label) {
 }
 
 /**
+ * The subtracted extra dice of a dialog roll (`-1d4`), which
+ * `dialogDiceLines` leaves out. Callers warn about them (#1153).
+ *
+ * @param {{extraDice: (Array<{sign: number, dice: string}>|undefined)}} prompt
+ * @returns {string[]} dice expressions without their sign, e.g. `['1d4']`
+ */
+export function dialogSkippedDice (prompt) {
+  return (prompt.extraDice ?? []).filter(entry => entry.sign < 0).map(entry => entry.dice)
+}
+
+/**
+ * A pass-2 lib roller that replays an evaluated Foundry roll. The lib asks
+ * for the action die first, then each `add-dice` term in formula order, so
+ * handing back Foundry's dice in the same order keeps the lib total equal
+ * to the Roll's (#1153).
+ *
+ * @param {Roll} foundryRoll  The evaluated pass-1 roll
+ * @param {number} natural    The action die's natural result
+ * @returns {function(): number}
+ */
+export function foundryDiceRoller (foundryRoll, natural) {
+  let index = 0
+  return () => {
+    const total = index === 0 ? natural : (foundryRoll.dice?.[index]?.total ?? 0)
+    index++
+    return total
+  }
+}
+
+/**
+ * Warn that subtracted dice were left out of a roll. The lib's `add-dice`
+ * can only add, so a `-1d4` is reported rather than rolled as a bonus
+ * (#1153).
+ *
+ * @param {string} source   What was rolled, e.g. the skill or save name
+ * @param {string[]} dice   Unsigned dice expressions
+ */
+export function warnSkippedDice (source, dice) {
+  if (!dice?.length) return
+  ui.notifications.warn(game.i18n.format('DCC.NegativeDiceSkippedWarning', {
+    source,
+    dice: dice.map(d => `-${d}`).join(', ')
+  }))
+}
+
+/**
  * The lib modifier lines for a dialog result: the flat total as one
  * `dialog-modifier` line, with any Luck Burn split out as its own
  * `luck-burn` line so the roll card shows what the burn bought.
