@@ -224,6 +224,7 @@ function renderPartyTokenHUD (hud, html) {
       let chosen = candidates[0]
       if (candidates.length > 1) {
         const id = await foundry.applications.api.DialogV2.wait({
+          classes: ['dcc-chooser'],
           window: { title: game.i18n.localize('DCC.PartyTokenChooseParty') },
           content: `<p>${game.i18n.localize('DCC.PartyTokenChoosePartyHint')}</p>`,
           buttons: candidates.map(candidate => ({ action: candidate.id, label: candidate.name, callback: () => candidate.id })),

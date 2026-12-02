@@ -561,20 +561,26 @@
   }
 }
 
-/* Burn Luck for Ally chooser: one full-width row per actor, so a long name
- * wraps inside its button and a GM with many halflings gets a scrolling list
- * rather than a squeezed row (#1063). */
-.dialog.dcc-luck-burn-chooser .form-footer {
-  align-items: stretch;
-  flex-flow: column nowrap;
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 2px;
+/* Pick-one choosers (Burn Luck for Ally, party token gather): one full-width
+ * row per candidate, so a long name wraps inside its button and a long list
+ * scrolls rather than squeezing into one row (#1063, #1117). The width cap
+ * keeps the auto-sized dialog from growing as wide as its longest name. */
+.dialog.dcc-chooser {
+  max-width: min(30rem, 100vw);
 
-  button {
-    flex: none;
-    height: auto;
-    min-height: var(--button-size, 2em);
-    padding-block: 0.25rem;
+  .form-footer {
+    align-items: stretch;
+    flex-flow: column nowrap;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 2px;
+
+    button {
+      flex: none;
+      height: auto;
+      min-height: var(--button-size, 2em);
+      overflow-wrap: anywhere;
+      padding-block: 0.25rem;
+    }
   }
 }

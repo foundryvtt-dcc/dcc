@@ -252,7 +252,7 @@ test('member token HUD gathers the controlled members through the party chooser'
   const ids = await createSwapFixture(page)
   try {
     const other = await page.evaluate(async ids => {
-      const other = await Actor.create({ name: 'PARTY TOKEN UI Other', type: 'Party', flags: { dcc: { partyMembers: ids.members.map(id => ({ id })) } } })
+      const other = await Actor.create({ name: `PARTY TOKEN UI Other ${'with a very long name '.repeat(6)}`, type: 'Party', flags: { dcc: { partyMembers: ids.members.map(id => ({ id })) } } })
       await game.actors.get(ids.party).sheet.close()
       return other.id
     }, ids)
@@ -269,6 +269,12 @@ test('member token HUD gathers the controlled members through the party chooser'
     await click(page, hudSwap)
     const dialog = page.locator('.dialog').filter({ hasText: 'Which party should gather' })
     await expect(dialog).toBeVisible()
+    // One row per party, and the long name wraps inside its button (#1117)
+    const buttons = await dialog.locator('.form-footer button').evaluateAll(buttons => buttons.map(button => ({
+      left: button.offsetLeft,
+      overflows: button.scrollHeight > button.clientHeight + 1 || button.scrollWidth > button.clientWidth + 1
+    })))
+    expect(buttons).toEqual([{ left: buttons[0].left, overflows: false }, { left: buttons[0].left, overflows: false }])
     await dialog.locator(`[data-action="${ids.party}"]`).evaluate(element => element.click())
     // The snapshot is saved before the member tokens are deleted: wait for both,
     // or the cleanup's token delete races the end of the gather
