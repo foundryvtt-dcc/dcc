@@ -3,8 +3,8 @@ const { expect, createSessionTest, openActorSheet, significantConsoleErrors } = 
 
 /**
  * Party Sheet E2E tests: Roll Party Initiative (#789), the party actor
- * portrait (#1019), item drops onto member rows (#1023), and the missing
- * Effects tab (#1022).
+ * portrait (#1019), item drops onto member rows (#1023), the missing
+ * Effects tab (#1022), and Award XP (#970).
  *
  * Drives the party sheet DOM → data-action path for the party-header
  * Roll Initiative button:
@@ -447,5 +447,42 @@ test.describe('Party Sheet — no Effects tab (#1022)', () => {
     }, partyId)
     expect(result.effects).toBe(0)
     expect(result.notice).toContain(await page.evaluate(() => game.i18n.localize('DCC.PartyNoEffectsHint')))
+  })
+})
+
+test.describe('Party Sheet — Award XP (#970)', () => {
+  test.beforeEach(async ({ page }) => {
+    await cleanProbeState(page)
+    consoleErrors.length = 0
+  })
+
+  test.afterEach(async ({ page }) => {
+    await cleanProbeState(page)
+    const errors = significantConsoleErrors(consoleErrors)
+    expect(errors, `Console errors detected: ${errors.join('\n')}`).toHaveLength(0)
+  })
+
+  test('awards XP to every member and their sheet offers the level-up', async ({ page }) => {
+    const { aliceId, bobId } = await createParty(page)
+    await openActorSheet(page, 'PARTY Test Party')
+
+    // In-page clicks: notification overlays can cover the header buttons
+    await page.evaluate(() => document.querySelector('.dcc.actor.party [data-action="awardXP"]').click())
+    const amount = page.locator('dialog.application input[name="xp"]')
+    await expect(amount).toBeVisible()
+    // 0-level characters reach level 1 at this threshold
+    const threshold = await page.evaluate(id => game.actors.get(id).system.details.xp.next, aliceId)
+    await amount.fill(String(threshold))
+    await page.evaluate(() => document.querySelector('dialog.application button[data-action="ok"]').click())
+
+    await expect.poll(() => page.evaluate(
+      ids => ids.map(id => game.actors.get(id).system.details.xp.value), [aliceId, bobId]
+    )).toEqual([threshold, threshold])
+
+    // Rendered in-page: the party sheet and the award notice cover the sidebar
+    await page.evaluate(id => game.actors.get(id).sheet.render(true), aliceId)
+    const xpField = page.locator('.dcc.sheet.actor:not(.party) .xp-field')
+    await expect(xpField.locator('.xp-next')).toHaveText(`/ ${threshold}`)
+    await expect(xpField.locator('.xp-level-up[data-action="levelChange"]')).toBeVisible()
   })
 })

@@ -384,12 +384,36 @@
     display: grid;
     grid-column-end: span 4;
     grid-template-rows: minmax(20px, auto) minmax(20px, auto);
-    grid-template-columns: minmax(160px, auto) minmax(113px, auto) minmax(170px, auto);
+    /* The middle column holds "XP / next-level threshold" and the level-up button (#970) */
+    grid-template-columns: minmax(135px, auto) minmax(158px, auto) minmax(177px, auto);
     text-align: left;
 
     label {
       font-size: 13px;
       margin-right: 3px;
+    }
+
+    /* XP total, next-level threshold and the ready-to-level button (#970) */
+    .xp-field {
+      align-items: baseline;
+      display: flex;
+      gap: 3px;
+
+      input {
+        flex: 1 1 4ch;
+        min-width: 4ch;
+      }
+
+      .xp-next {
+        flex: 0 0 auto;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .xp-level-up {
+        color: var(--system-accent-color);
+        flex: 0 0 auto;
+      }
     }
   }
 

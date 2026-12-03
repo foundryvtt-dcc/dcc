@@ -1215,6 +1215,8 @@
   "DCC.available": "verfügbar",
   "DCC.2w-off-hand": "2w-nebenhand",
   "DCC.2w-primary": "2w-haupthand",
+  "DCC.ExperienceNextLevelTooltip": "Benötigte EP für die nächste Stufe",
+  "DCC.ExperienceReadyToLevel": "Genug EP für die nächste Stufe. Klicke, um die Stufe zu ändern.",
   "DCC.LayOnHandsHeal": "{target} heilen: {relation}, {formula}",
   "DCC.LayOnHandsHealAs": "Heilen als {relation}: {formula}",
   "DCC.LayOnHandsHealCapped": "{target} heilen: {relation}, {raw} Würfel, begrenzt auf {hd} TW, {formula}",
@@ -1285,5 +1287,10 @@
   "DCC.SubdualDamageTotalHint": "Bisher erlittener Betäubungsschaden. Er senkt die Trefferpunkte nicht; erreicht er sie, bricht die Kreatur bewusstlos zusammen. Auf 0 setzen, um ihn zu löschen.",
   "DCC.TakeSubdualDamage": "Erleidet {damage} Betäubungsschaden.",
   "DCC.HealSubdualDamage": "Erholt sich von {damage} Betäubungsschaden ({subdual} verbleibend).",
+  "DCC.PartyAwardXP": "EP vergeben",
+  "DCC.PartyAwardXPAmount": "EP für jeden Charakter",
+  "DCC.PartyAwardXPDone": "{xp} EP vergeben an {names}.",
+  "DCC.PartyAwardXPHint": "Jedem Spielercharakter der Gruppe die gleiche Menge EP geben",
+  "DCC.PartyAwardXPNone": "Keine Spielercharaktere in der Gruppe, die EP erhalten könnten.",
   "DCC.TakeSubdualDamageKnockedOut": "Erleidet {damage} Betäubungsschaden und bricht bewusstlos zusammen ({subdual} Betäubungsschaden, {hp} TP)."
 }

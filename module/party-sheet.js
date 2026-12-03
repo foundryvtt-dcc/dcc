@@ -2,6 +2,7 @@
 
 import { abilityScoreLogEnabled, recoverLuckOvernight } from './ability-score-log.js'
 import DCCActorSheet from './actor-sheet.js'
+import { awardXP } from './actor/xp-progress.mjs'
 import { handlePartyItemDrop } from './actor-sheet/drop.mjs'
 import HitPointsConfig from './hit-points-config.js'
 import { togglePartyTokens } from './party-token.mjs'
@@ -39,6 +40,7 @@ class DCCPartySheet extends DCCActorSheet {
       rollPartyInitiative: this.#rollPartyInitiative,
       togglePartyTokens: this.#togglePartyTokens,
       nightsRest: this.#nightsRest,
+      awardXP: this.#awardXP,
       adjustHitPoints: this.#adjustHitPoints
     },
     dragDrop: [{
@@ -140,6 +142,39 @@ class DCCPartySheet extends DCCActorSheet {
 
   static async #nightsRest () {
     return this.nightsRest()
+  }
+
+  /**
+   * GM "Award XP" (#970): ask for an amount and add it to every player
+   * character in the party
+   * @this {DCCPartySheet}
+   * @returns {Promise<Array<Object>>} The actors that received the award
+   */
+  static async #awardXP () {
+    if (!game.user.isGM) return []
+    const label = game.i18n.localize('DCC.PartyAwardXPAmount')
+    const amount = await foundry.applications.api.DialogV2.prompt({
+      window: { title: game.i18n.localize('DCC.PartyAwardXP') },
+      content: `<div class="form-group"><label for="party-award-xp">${label}</label>` +
+        '<input id="party-award-xp" type="number" name="xp" step="1" value="1" autofocus></div>',
+      ok: {
+        label: game.i18n.localize('DCC.PartyAwardXP'),
+        callback: (event, button) => button.form.elements.xp.valueAsNumber
+      },
+      rejectClose: false
+    })
+    if (!amount) return []
+    const awarded = await awardXP(this.members.map(member => game.actors.get(member.id)), amount)
+    if (awarded.length) {
+      const list = game.i18n.getListFormatter({ type: 'conjunction' })
+      ui.notifications.info(game.i18n.format('DCC.PartyAwardXPDone', {
+        xp: amount,
+        names: list.format(awarded.map(actor => actor.name))
+      }))
+    } else {
+      ui.notifications.info(game.i18n.localize('DCC.PartyAwardXPNone'))
+    }
+    return awarded
   }
 
   /**

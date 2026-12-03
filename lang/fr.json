@@ -1201,6 +1201,8 @@
   "DCC.available": "Disponible",
   "DCC.2w-off-hand": "2a-main-gauche",
   "DCC.2w-primary": "2a-main-droite",
+  "DCC.ExperienceNextLevelTooltip": "PX nécessaires pour atteindre le niveau suivant",
+  "DCC.ExperienceReadyToLevel": "Assez de PX pour le niveau suivant. Cliquez pour changer de niveau.",
   "DCC.LayOnHandsHeal": "Soigner {target} : {relation}, {formula}",
   "DCC.LayOnHandsHealAs": "Soigner en {relation} : {formula}",
   "DCC.LayOnHandsHealCapped": "Soigner {target} : {relation}, {raw} dés limités à {hd} DV, {formula}",
@@ -1285,5 +1287,10 @@
   "DCC.SubdualDamageTotalHint": "Dégâts non-létaux subis jusqu'ici. Ils ne réduisent pas les points de vie ; quand ils les atteignent, la créature s'effondre inconsciente. Mettez 0 pour les effacer.",
   "DCC.TakeSubdualDamage": "Subit {damage} dégâts non-létaux.",
   "DCC.HealSubdualDamage": "Récupère {damage} dégâts non-létaux ({subdual} restants).",
+  "DCC.PartyAwardXP": "Attribuer des PX",
+  "DCC.PartyAwardXPAmount": "PX pour chaque personnage",
+  "DCC.PartyAwardXPDone": "{xp} PX attribués à {names}.",
+  "DCC.PartyAwardXPHint": "Ajoute le même nombre de PX à chaque personnage joueur du groupe",
+  "DCC.PartyAwardXPNone": "Aucun personnage joueur dans le groupe à qui attribuer des PX.",
   "DCC.TakeSubdualDamageKnockedOut": "Subit {damage} dégâts non-létaux et s'effondre inconscient ({subdual} dégâts non-létaux, {hp} PV)."
 }

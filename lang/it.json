@@ -1215,6 +1215,8 @@
   "DCC.available": "disponibile",
   "DCC.2w-off-hand": "2w-mano-sinistra",
   "DCC.2w-primary": "2w-mano-destra",
+  "DCC.ExperienceNextLevelTooltip": "PE necessari per raggiungere il livello successivo",
+  "DCC.ExperienceReadyToLevel": "PE sufficienti per il livello successivo. Clicca per cambiare livello.",
   "DCC.LayOnHandsHeal": "Cura {target}: {relation}, {formula}",
   "DCC.LayOnHandsHealAs": "Cura come {relation}: {formula}",
   "DCC.LayOnHandsHealCapped": "Cura {target}: {relation}, {raw} dadi limitati a {hd} DV, {formula}",
@@ -1285,5 +1287,10 @@
   "DCC.SubdualDamageTotalHint": "Danni non letali subiti finora. Non riducono i punti ferita; quando li raggiungono, la creatura crolla priva di sensi. Imposta 0 per azzerarli.",
   "DCC.TakeSubdualDamage": "Subisce {damage} danni non letali.",
   "DCC.HealSubdualDamage": "Recupera {damage} danni non letali ({subdual} rimanenti).",
+  "DCC.PartyAwardXP": "Assegna PE",
+  "DCC.PartyAwardXPAmount": "PE per ogni personaggio",
+  "DCC.PartyAwardXPDone": "Assegnati {xp} PE a {names}.",
+  "DCC.PartyAwardXPHint": "Aggiunge la stessa quantità di PE a ogni personaggio giocante del gruppo",
+  "DCC.PartyAwardXPNone": "Nessun personaggio giocante nel gruppo a cui assegnare PE.",
   "DCC.TakeSubdualDamageKnockedOut": "Subisce {damage} danni non letali e crolla privo di sensi ({subdual} danni non letali, {hp} PF)."
 }
