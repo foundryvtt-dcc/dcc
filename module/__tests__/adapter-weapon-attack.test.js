@@ -247,6 +247,30 @@ test('adapter path with backstab sets isBackstab + class:backstab RollBonus', as
   expect(backstabEntry.source).toEqual({ type: 'class', id: 'thief' })
 })
 
+test('lucky weapon adds a class:lucky-weapon RollBonus for the chosen weapon only (#971)', async () => {
+  const original = gameSettingsGetMock.getMockImplementation()
+  gameSettingsGetMock.mockImplementation((module, key) => key === 'automateLuckyWeapon' ? true : original?.(module, key))
+  // noinspection JSCheckFunctionSignatures
+  const actor = new DCCActor()
+  actor.type = 'Player'
+  actor.system.details.xp = { value: 0 }
+  actor.system.details.sheetClass = 'Warrior'
+  actor.system.class.luckyWeapon = 'Longsword'
+  actor.system.class.luckyWeaponMod = '+2'
+
+  try {
+    const lucky = await actor.rollToHit(makeSimpleWeapon(), {})
+    expect(lucky.libResult.bonuses?.find(b => b.id === 'class:lucky-weapon')?.effect).toEqual({ type: 'modifier', value: 2 })
+
+    const dagger = makeSimpleWeapon()
+    dagger.name = 'dagger'
+    const other = await actor.rollToHit(dagger, {})
+    expect(other.libResult.bonuses?.find(b => b.id === 'class:lucky-weapon')).toBeUndefined()
+  } finally {
+    gameSettingsGetMock.mockImplementation(original)
+  }
+})
+
 test('backstab auto-crit is a crit but not a natural crit (no Fleeting Luck)', async () => {
   const restore = withAutomate(true)
   // noinspection JSCheckFunctionSignatures

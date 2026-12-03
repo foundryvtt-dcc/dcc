@@ -2,6 +2,8 @@
 
 Dwaves, Elves, and Halflings have Infravision, allowing them to see in the dark. Dwarves and Elves can see in the dark up to 60'. Halflings can see in the dark up to 30'. This is pretty easy to set up in Foundry, assuming your scenes are following the default lighting setup.
 
+Selecting the Dwarf, Elf or Halfling sheet for the first time sets this up on the character's prototype token for you: vision enabled, the class's range, and the Darkvision vision mode. A prototype token that already has a vision range is left alone, and tokens already placed on a scene are not changed, so adjust those by hand as described below.
+
 Foundry's [token guide](https://foundryvtt.com/article/tokens/) should be your main reference, but here are some quick config options.
 
 Open the character sheet for the character you want to grant Infravision to. Click **Prototype Token,** then **Vision**.

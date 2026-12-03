@@ -20,6 +20,7 @@ import { buildCriticalInput, buildFumbleInput } from '../adapter/crit-fumble-inp
 import { logDispatch, warnIfDivergent, withRollErrorBoundary } from '../adapter/debug.mjs'
 import { isRollCancellation, rollOrNullOnCancel } from '../roll-cancellation.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
+import { luckyWeaponBonus } from '../lucky-weapon.mjs'
 import { buildDamageBreakdown } from './damage-breakdown.mjs'
 import { planActionDie, slotRollFormula, spendPlannedActionDie, formatActionDiceChatLine, noEligibleActionDieWarning, twoWeaponRoleForWeapon, actionDicePresetsFromPlan, reconcilePlannedActionDie } from '../action-dice-tracker.mjs'
 import DiceChain from '../dice-chain.js'
@@ -624,6 +625,17 @@ export const RollsWeaponMixin = (Base) => class extends Base {
       })
     }
 
+    // Lucky weapon (#971): the 1st-level Luck modifier with the chosen
+    // kind of weapon, surfaced to the lib below like the backstab bonus
+    const luckyBonus = luckyWeaponBonus(this, weapon)
+    if (luckyBonus !== 0) {
+      terms.push({
+        type: 'Modifier',
+        label: game.i18n.localize('DCC.LuckyWeapon'),
+        formula: luckyBonus
+      })
+    }
+
     if (this.isNPC) {
       const isMelee = weapon.system?.melee !== false
       const attackAdjustment = isMelee
@@ -739,6 +751,15 @@ export const RollsWeaponMixin = (Base) => class extends Base {
           effect: { type: 'modifier', value: backstabBonus }
         })
       }
+    }
+    if (luckyBonus !== 0) {
+      bonuses.push({
+        id: 'class:lucky-weapon',
+        label: game.i18n.localize('DCC.LuckyWeapon'),
+        source: { type: 'class', id: this.classId },
+        category: 'inherent',
+        effect: { type: 'modifier', value: luckyBonus }
+      })
     }
     const hookBonuses = hookTermsToBonuses(hookAddedTerms)
     if (hookBonuses.length > 0) bonuses.push(...hookBonuses)

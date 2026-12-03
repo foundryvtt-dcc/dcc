@@ -66,7 +66,7 @@ describe('registerClassTraits', () => {
 describe('getClassTraits / getClassTrait', () => {
   test('returns the registered traits, or {} for an unknown or missing class', () => {
     expect(getClassTraits('halfling')).toEqual(BUILT_IN_CLASS_TRAITS.halfling)
-    expect(getClassTraits('warrior')).toEqual({})
+    expect(getClassTraits('wizard')).toEqual({})
     expect(getClassTraits(null)).toEqual({})
   })
 
