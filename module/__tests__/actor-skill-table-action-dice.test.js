@@ -17,6 +17,7 @@
 import { expect, test, vi } from 'vitest'
 import '../__mocks__/foundry.js'
 import DCCActor from '../actor'
+import DCCItem from '../item'
 import { planActionDie, reconcilePlannedActionDie, spendPlannedActionDie, actionDicePresetsFromPlan } from '../action-dice-tracker.mjs'
 
 // Mock the actor-level-change module
@@ -279,4 +280,24 @@ test('slot presets replace the config-derived presets on the dialog die term', a
 
   spellResult.restore()
   game.dcc.getSkillTable.mockResolvedValue(null)
+})
+
+test('an untrained skill item keeps its d10 on a later action-die slot (#969)', async () => {
+  rollToMessageMock.mockClear()
+  const skillItem = new DCCItem({
+    name: 'Animal Handling',
+    type: 'skill',
+    system: { config: { useAbility: true, useDie: true }, ability: 'per', die: '1d20', trained: false, description: { value: '' } }
+  })
+  global.itemTypesMock.mockReturnValue({ skill: { find: vi.fn().mockReturnValue(skillItem) } })
+  planActionDie.mockReturnValueOnce(slot2Plan())
+
+  // noinspection JSCheckFunctionSignatures
+  await new DCCActor().rollSkillCheck('Animal Handling')
+
+  const [messageData] = rollToMessageMock.mock.calls[0]
+  expect(messageData.flags['dcc.libResult'].die).toBe('d10')
+  expect(spendPlannedActionDie).toHaveBeenCalled()
+
+  global.itemTypesMock.mockReset()
 })

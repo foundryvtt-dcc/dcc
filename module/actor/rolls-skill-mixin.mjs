@@ -274,7 +274,9 @@ export const RollsSkillMixin = (Base) => class extends Base {
     // behavior. Only an *extra* die (slot index > 0) overrides the check's
     // die, so the first action of the round stays byte-identical to today.
     const actionDicePlan = planActionDie(this, 'check')
-    if (actionDicePlan?.choice && actionDicePlan.choice.index > 0) {
+    // An untrained skill keeps its d10 on a later slot (#969); the slot is
+    // still spent.
+    if (!resolved.untrained && actionDicePlan?.choice && actionDicePlan.choice.index > 0) {
       definition.roll.die = actionDicePlan.choice.slot.die
     }
 
@@ -495,7 +497,8 @@ export const RollsSkillMixin = (Base) => class extends Base {
     // smaller die (#873), on which a natural 20 is unrollable — mirror the
     // faces-aware detection in processSpellCheck / the lib's castSpell.
     const dieFaces = roll.dice[0]?.faces || 20
-    let crit = naturalRoll === dieFaces && this.type === 'Player'
+    // An untrained d10 (#969) never crits: its top face is not a natural 20.
+    let crit = naturalRoll === dieFaces && this.type === 'Player' && !resolved.untrained
     const actorLevel = parseInt(this.system.details?.level?.value || 0, 10) || 0
 
     // Casting mode + disapproval auto-failure, resolved BEFORE the table

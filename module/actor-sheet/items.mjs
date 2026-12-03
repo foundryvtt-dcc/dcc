@@ -182,7 +182,9 @@ export async function prepareItems (actor, {
       // so NPC skills no longer display "--" while still rolling the
       // action die. A pure description-only skill shows nothing.
       const skillConfig = i.system.config || {}
-      const rolls = skillConfig.useDie ? !!i.system.die : (skillConfig.useValue || skillConfig.useAbility || skillConfig.useLevel)
+      // Same test `_resolveSkill` uses to decide whether the skill rolls.
+      const rolls = (skillConfig.useDie && !!i.system.die?.trim()) || skillConfig.useValue ||
+        (skillConfig.useAbility && !!i.system.ability?.trim()) || skillConfig.useLevel
       if (rolls && i.system.trained === false) {
         // An untrained skill rolls 1d10 whatever its die (#969).
         i.displayDie = `${UNTRAINED_SKILL_DIE} (${i18n.localize('DCC.untrained')})`
