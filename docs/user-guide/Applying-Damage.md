@@ -40,3 +40,5 @@ Open **Adjust Hit Points** from the sheet's window menu (or click a member's HP 
 - **Bed Rest**: 2 hit points per day of complete bed rest.
 
 Healing never raises hit points above the maximum. It also reduces any subdual damage by the same amount. Ability score damage also heals with rest; record that recovery in the Ability Score Change Log.
+
+**Night's Rest** in the sheet's window menu (or on the party sheet) does a full night in one step: one night of natural healing plus lost spells, disapproval and logged ability score loss. See [Party Sheet](Party-Sheet.md#nights-rest).

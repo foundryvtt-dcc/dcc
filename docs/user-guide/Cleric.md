@@ -15,7 +15,7 @@ The Cleric tab has the cleric-specific skills, such as Lay on Hands, Divine Aid,
 
 ![Cleric Tab Skills](images/cleric_tab_skills.png)
 
-As your cleric accrues disapproval from failed spells, the disapproval number on this tab will go up. You can adjust or reset it manually.
+As your cleric accrues disapproval from failed spells, the disapproval number on this tab will go up. You can adjust or reset it manually, and **Night's Rest** (in the sheet's window menu or on the party sheet) resets it to 1.
 
 If your cleric's deity has their own disapproval table that you have created, you can choose that here.
 

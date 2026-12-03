@@ -1,4 +1,4 @@
-/* global CONFIG, game, foundry */
+/* global CONFIG, game, foundry, ui */
 
 import AbilityScoreConfig from './ability-score-config.js'
 import { AbilityScoreLogDialog, abilityScoreLogEnabled } from './ability-score-log.js'
@@ -17,6 +17,7 @@ import { findDataset, buildDragStartData } from './actor-sheet/drag-drop.mjs'
 import { handleContainerDrop, dropActiveEffect } from './actor-sheet/drop.mjs'
 import { removeActiveEffectOverrides } from './utilities.js'
 import { setupResponsiveTabs } from './responsive-tabs.mjs'
+import { promptNightsRest, restOvernight } from './rest.mjs'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
 // eslint-disable-next-line no-unused-vars
@@ -46,6 +47,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       configureActor: this.#configureActor,
       editAbilityScore: this.#editAbilityScore,
       viewAbilityLog: this.#viewAbilityLog,
+      nightsRest: this.#nightsRest,
       configureMeleeMissileBonus: this.#configureMeleeMissileBonus,
       configureSavingThrows: this.#configureSavingThrows,
       editLayOnHandsManifestation: this.#editLayOnHandsManifestation,
@@ -106,6 +108,12 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           icon: 'fas fa-heart-pulse',
           label: 'DCC.AdjustHitPoints',
           ownership: 'OWNER'
+        },
+        {
+          action: 'nightsRest',
+          icon: 'fas fa-moon',
+          label: 'DCC.NightsRest',
+          ownership: 'OWNER'
         }
       ]
     }
@@ -113,7 +121,11 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** @inheritDoc */
   _getHeaderControls () {
-    const controls = super._getHeaderControls()
+    let controls = super._getHeaderControls()
+    // Night's Rest is for player characters (#967)
+    if (this.options.document.type !== 'Player') {
+      controls = controls.filter(c => c.action !== 'nightsRest')
+    }
     // The ability score log is gated by a world setting and PC-only for now
     if (!abilityScoreLogEnabled() || this.options.document.type !== 'Player') {
       return controls.filter(c => c.action !== 'viewAbilityLog')
@@ -704,6 +716,30 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         left: this.position.left + 60
       }
     }).render(true)
+  }
+
+  /**
+   * Rest this character for a night (#967)
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @param {HTMLElement} target   The capturing HTML element which defined a [data-action]
+   * @returns {Promise<void>}
+   **/
+  static async #nightsRest (event, target) {
+    event.preventDefault()
+    const actor = this.options.document
+    const choice = await promptNightsRest(game.i18n.format('DCC.NightsRestPrompt', { name: foundry.utils.escapeHTML(actor.name) }))
+    if (!choice) return
+    try {
+      const result = await restOvernight(actor, choice)
+      if (result && !result.changed) {
+        ui.notifications.info(game.i18n.format('DCC.NightsRestNothing', { name: actor.name }))
+      }
+    } catch (error) {
+      // The rest is several updates; say so if it stopped part-way
+      console.error(`[DCC] Night's Rest failed for ${actor.name}`, error)
+      ui.notifications.error(game.i18n.format('DCC.PartyNightsRestFailed', { names: actor.name }))
+    }
   }
 
   /**

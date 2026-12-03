@@ -3,8 +3,8 @@ const { expect, createSessionTest, openActorSheet, significantConsoleErrors } = 
 
 /**
  * Party Sheet E2E tests: Roll Party Initiative (#789), the party actor
- * portrait (#1019), item drops onto member rows (#1023), the missing
- * Effects tab (#1022), and Award XP (#970).
+ * portrait (#1019), item drops onto member rows (#1023), Night's Rest
+ * (#967), the missing Effects tab (#1022), and Award XP (#970).
  *
  * Drives the party sheet DOM → data-action path for the party-header
  * Roll Initiative button:
@@ -400,6 +400,43 @@ test.describe('Party Sheet — Item Drops', () => {
 
     expect(highlighted).toBe(true)
     expect(afterDrop).toBe(false)
+  })
+})
+
+test.describe("Party Sheet — Night's Rest (#967)", () => {
+  test.beforeEach(async ({ page }) => {
+    await cleanProbeState(page)
+    consoleErrors.length = 0
+  })
+
+  test.afterEach(async ({ page }) => {
+    await cleanProbeState(page)
+    const errors = significantConsoleErrors(consoleErrors)
+    expect(errors, `Console errors detected: ${errors.join('\n')}`).toHaveLength(0)
+  })
+
+  test('restores lost spells and resets disapproval for the members, with one summary card each', async ({ page }) => {
+    const { aliceId } = await createParty(page)
+    await page.evaluate(async (id) => {
+      const alice = game.actors.get(id)
+      await alice.update({ 'system.details.sheetClass': 'Cleric', 'system.class.disapproval': 3 })
+      await alice.createEmbeddedDocuments('Item', [{ name: 'PARTY Lost Spell', type: 'spell', system: { lost: true } }])
+    }, aliceId)
+    await openActorSheet(page, 'PARTY Test Party')
+
+    // In-page clicks: notification overlays can cover the header buttons
+    await page.evaluate(() => document.querySelector('.dcc.actor.party [data-action="nightsRest"]').click())
+    await expect(page.locator('dialog.application input[name="naturalHealing"]')).toBeChecked()
+    await page.evaluate(() => document.querySelector('dialog.application button[data-action="ok"]').click())
+
+    await expect.poll(() => page.evaluate(id => {
+      const alice = game.actors.get(id)
+      return {
+        disapproval: alice.system.class.disapproval,
+        lost: alice.items.getName('PARTY Lost Spell').system.lost,
+        cards: game.messages.filter(m => m.speaker.actor === id && m.getFlag('dcc', 'isNightsRest')).length
+      }
+    }, aliceId)).toEqual({ disapproval: 1, lost: false, cards: 1 })
   })
 })
 
