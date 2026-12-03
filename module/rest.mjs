@@ -82,6 +82,11 @@ export async function restOvernight (actor, { naturalHealing = true, announce = 
       if (luck.status === 'recovered') result.luck = luck.restored
     }
 
+    // The summary goes first so the healing card reads as part of the rest
+    const summarised = Boolean(result.spells.length || result.disapproval ||
+      Object.keys(result.abilities).length || result.luck)
+    if (announce && summarised) await announceRest(actor, result)
+
     if (naturalHealing) {
       const hp = actor.system.attributes.hp
       const before = Number(hp.value) || 0
@@ -94,9 +99,7 @@ export async function restOvernight (actor, { naturalHealing = true, announce = 
       }
     }
 
-    result.changed = Boolean(result.spells.length || result.disapproval ||
-      Object.keys(result.abilities).length || result.luck || result.hp || result.subdual)
-    if (announce && result.changed) await announceRest(actor, result)
+    result.changed = Boolean(summarised || result.hp || result.subdual)
     return result
   } finally {
     restingActors.delete(actor.id)
@@ -140,7 +143,7 @@ async function announceRest (actor, result) {
     user: game.user.id,
     speaker: ChatMessage.getSpeaker({ actor }),
     style: CONST.CHAT_MESSAGE_STYLES.EMOTE,
-    content: `<div class="dcc ability-change-card nights-rest-card"><div class="headline">${headline}</div><ul>` +
+    content: `<div class="dcc ability-change-card nights-rest-card"><div class="headline"><i class="fas fa-moon" inert></i> ${headline}</div><ul>` +
       lines.map(line => `<li>${line}</li>`).join('') + '</ul></div>',
     flags: { 'dcc.isNightsRest': true }
   })
