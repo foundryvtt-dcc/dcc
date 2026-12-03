@@ -1217,6 +1217,8 @@
   "DCC.available": "dostępny",
   "DCC.2w-off-hand": "2b-lewa-ręka",
   "DCC.2w-primary": "2b-prawa-ręka",
+  "DCC.ExperienceNextLevelTooltip": "PD potrzebne do osiągnięcia następnego poziomu",
+  "DCC.ExperienceReadyToLevel": "Wystarczająco PD na następny poziom. Kliknij, aby zmienić poziom.",
   "DCC.LayOnHandsHeal": "Ulecz {target}: {relation}, {formula}",
   "DCC.LayOnHandsHealAs": "Ulecz jako {relation}: {formula}",
   "DCC.LayOnHandsHealCapped": "Ulecz {target}: {relation}, {raw} kości ograniczone do {hd} KW, {formula}",
@@ -1287,5 +1289,10 @@
   "DCC.SubdualDamageTotalHint": "Dotychczasowe obrażenia nieprowadzące do śmierci. Nie zmniejszają punktów wytrzymałości; gdy je osiągną, istota pada nieprzytomna. Ustaw 0, aby je wyzerować.",
   "DCC.TakeSubdualDamage": "Otrzymuje {damage} obrażeń nieprowadzących do śmierci.",
   "DCC.HealSubdualDamage": "Odzyskuje {damage} obrażeń nieprowadzących do śmierci (pozostało {subdual}).",
+  "DCC.PartyAwardXP": "Przyznaj PD",
+  "DCC.PartyAwardXPAmount": "PD dla każdej postaci",
+  "DCC.PartyAwardXPDone": "Przyznano {xp} PD: {names}.",
+  "DCC.PartyAwardXPHint": "Dodaje tę samą liczbę PD każdej postaci gracza w drużynie",
+  "DCC.PartyAwardXPNone": "W drużynie nie ma postaci graczy, którym można przyznać PD.",
   "DCC.TakeSubdualDamageKnockedOut": "Otrzymuje {damage} obrażeń nieprowadzących do śmierci i pada nieprzytomny ({subdual} takich obrażeń, {hp} PW)."
 }

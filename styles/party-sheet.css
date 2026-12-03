@@ -31,7 +31,8 @@
   }
 
   .party-token-action,
-  .party-nights-rest {
+  .party-nights-rest,
+  .party-award-xp {
     flex: 0 1 auto;
     width: auto;
     height: auto;

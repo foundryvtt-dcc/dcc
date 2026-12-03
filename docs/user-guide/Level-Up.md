@@ -2,6 +2,14 @@
 
 You can level up and down your character if you have the DCC Core Book module installed in your world.
 
+## Experience and the next level
+
+Next to the Experience field, the character sheet shows the XP total needed for the next level, for example `35 / 50`. Once the character has enough XP, an arrow button appears beside it. Click the arrow to open the level-up dialog described below. Nothing changes until you apply the new level there, and a character at level 10 shows no threshold.
+
+The judge can give the whole party XP at once from the [Party Sheet](Party-Sheet.md).
+
+## Changing level
+
 Just click on the "Level" label next to the level of your PC:
 
 ![Level Label Click](images/level_label_click.png)

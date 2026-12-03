@@ -35,9 +35,20 @@
 
       <div class="grid-tpl-max-auto">
         <label for="system.details.xp.value">{{localize "DCC.Experience"}}</label>
-        <input id="system.details.xp.value" name="system.details.xp.value"
-               value="{{numberFormat system.details.xp.value decimals=0 sign=false}}"
-               placeholder="0" maxlength="40" data-dtype="Number" size="3">
+        <div class="xp-field">
+          <input id="system.details.xp.value" name="system.details.xp.value"
+                 value="{{numberFormat system.details.xp.value decimals=0 sign=false}}"
+                 placeholder="0" maxlength="40" data-dtype="Number" size="3">
+          {{#if system.details.xp.next}}
+            <span class="xp-next" data-tooltip="{{localize 'DCC.ExperienceNextLevelTooltip'}}">/ {{system.details.xp.next}}</span>
+          {{/if}}
+          {{#if system.details.xp.ready}}
+            <a class="xp-level-up" data-action="levelChange" role="button"
+               data-tooltip="{{localize 'DCC.ExperienceReadyToLevel'}}" aria-label="{{localize 'DCC.ExperienceReadyToLevel'}}">
+              <i class="fas fa-circle-up" aria-hidden="true"></i>
+            </a>
+          {{/if}}
+        </div>
       </div>
 
 

@@ -1217,6 +1217,8 @@
   "DCC.available": "disponible",
   "DCC.2w-off-hand": "2a-mano-torpe",
   "DCC.2w-primary": "2a-mano-hábil",
+  "DCC.ExperienceNextLevelTooltip": "PX necesarios para alcanzar el siguiente nivel",
+  "DCC.ExperienceReadyToLevel": "PX suficientes para el siguiente nivel. Haz clic para cambiar de nivel.",
   "DCC.LayOnHandsHeal": "Curar a {target}: {relation}, {formula}",
   "DCC.LayOnHandsHealAs": "Curar como {relation}: {formula}",
   "DCC.LayOnHandsHealCapped": "Curar a {target}: {relation}, {raw} dados limitados a {hd} DG, {formula}",
@@ -1287,5 +1289,10 @@
   "DCC.SubdualDamageTotalHint": "Daño no letal recibido hasta ahora. No reduce los puntos de golpe; cuando los alcanza, la criatura cae inconsciente. Ponlo a 0 para borrarlo.",
   "DCC.TakeSubdualDamage": "Recibe {damage} de daño no letal.",
   "DCC.HealSubdualDamage": "Se recupera de {damage} de daño no letal (quedan {subdual}).",
+  "DCC.PartyAwardXP": "Otorgar PX",
+  "DCC.PartyAwardXPAmount": "PX para cada personaje",
+  "DCC.PartyAwardXPDone": "Se otorgaron {xp} PX a {names}.",
+  "DCC.PartyAwardXPHint": "Añade la misma cantidad de PX a cada personaje jugador del grupo",
+  "DCC.PartyAwardXPNone": "No hay personajes jugadores en el grupo a los que otorgar PX.",
   "DCC.TakeSubdualDamageKnockedOut": "Recibe {damage} de daño no letal y cae inconsciente ({subdual} de daño no letal, {hp} PG)."
 }
