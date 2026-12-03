@@ -1,10 +1,11 @@
 /* global game, foundry, ui, canvas */
 
-import { abilityScoreLogEnabled, recoverLuckOvernight } from './ability-score-log.js'
+import { abilityScoreLogEnabled } from './ability-score-log.js'
 import DCCActorSheet from './actor-sheet.js'
 import { handlePartyItemDrop } from './actor-sheet/drop.mjs'
 import HitPointsConfig from './hit-points-config.js'
 import { togglePartyTokens } from './party-token.mjs'
+import { promptNightsRest, restOvernight } from './rest.mjs'
 
 const { TextEditor } = foundry.applications.ux
 
@@ -139,30 +140,36 @@ class DCCPartySheet extends DCCActorSheet {
   }
 
   static async #nightsRest () {
-    return this.nightsRest()
+    if (!game.user.isGM) return []
+    const choice = await promptNightsRest(game.i18n.localize('DCC.PartyNightsRestHint'))
+    if (!choice) return []
+    return this.nightsRest(choice)
   }
 
   /**
-   * GM "Night's Rest" for the whole party (#1064): every member whose class
-   * recovers Luck regains a night's worth against their logged Luck spends.
-   * Members whose class doesn't recover Luck are skipped. Without the Ability
-   * Score Log there's no record of what was burned, so it explains that and
-   * changes nothing.
+   * GM "Night's Rest" for the whole party (#1064, #967): every player
+   * character in the party regains lost spells, resets disapproval, and
+   * recovers a night's worth of logged ability loss and Luck. Without the
+   * Ability Score Log there's no record of what was lost, so ability and
+   * Luck recovery are skipped and the GM is told.
    *
-   * @return {Promise<Array<Object>>} One recovery result per member that rested
+   * @param {Object} [options]
+   * @param {boolean} [options.naturalHealing=false]  Also heal a night's hit points
+   * @return {Promise<Array<Object>>} One result per member that recovered something
    */
-  async nightsRest () {
+  async nightsRest ({ naturalHealing = false } = {}) {
     if (!game.user.isGM) return []
-    if (!abilityScoreLogEnabled()) {
-      ui.notifications.warn(game.i18n.localize('DCC.PartyNightsRestLogDisabled'))
-      return []
-    }
     // A double-click would interleave two passes over the party and split
     // the results across two notifications; ignore the second click
     if (this._nightsRestRunning) return []
     this._nightsRestRunning = true
     try {
-      return await restPartyMembers(this.members.map(member => game.actors.get(member.id)).filter(actor => actor))
+      const actors = this.members.map(member => game.actors.get(member.id)).filter(actor => actor?.type === 'Player')
+      const results = await restPartyMembers(actors, { naturalHealing })
+      if (!abilityScoreLogEnabled()) {
+        ui.notifications.warn(game.i18n.localize('DCC.PartyNightsRestLogDisabled'))
+      }
+      return results
     } finally {
       this._nightsRestRunning = false
     }
@@ -755,31 +762,28 @@ class DCCPartySheet extends DCCActorSheet {
 
 /**
  * One Night's Rest pass over the given party members, reporting the outcome
- * to the GM (#1064)
- * @param {Array<Object>} memberActors   The party's member actors
- * @return {Promise<Array<Object>>}      One result per member that rested
+ * to the GM (#1064, #967). Each member posts their own summary card.
+ * @param {Array<Object>} memberActors   The party's player characters
+ * @param {Object} options               Passed to `restOvernight`
+ * @return {Promise<Array<Object>>}      One result per member that recovered something
  */
-async function restPartyMembers (memberActors) {
+async function restPartyMembers (memberActors, options) {
   const results = []
   const failed = []
   for (const actor of memberActors) {
     // One member's failed update must not silently skip the rest of the party
     try {
-      const result = await recoverLuckOvernight(actor)
-      if (result.status !== 'notEligible') results.push({ actor, ...result })
+      const result = await restOvernight(actor, options)
+      if (result?.changed) results.push({ actor, ...result })
     } catch (error) {
       console.error(`[DCC] Night's Rest failed for ${actor.name}`, error)
       failed.push(actor.name)
     }
   }
-  const recovered = results.filter(result => result.status === 'recovered')
   const list = game.i18n.getListFormatter({ type: 'conjunction' })
-  if (recovered.length) {
+  if (results.length) {
     ui.notifications.info(game.i18n.format('DCC.PartyNightsRestDone', {
-      names: list.format(recovered.map(result => game.i18n.format('DCC.PartyNightsRestMember', {
-        name: result.actor.name,
-        points: result.restored
-      })))
+      names: list.format(results.map(result => result.actor.name))
     }))
   } else if (!failed.length) {
     ui.notifications.info(game.i18n.localize('DCC.PartyNightsRestNone'))

@@ -483,10 +483,11 @@ export async function logSpellburn (actor, burned, source = '', { adjustHP = fal
  *
  * @param {Object} actor      The actor to heal
  * @param {string} entryId    The id of the log entry to heal
- * @param {Object} options    {healAll} - heal the full remainder (shift-click)
+ * @param {Object} options    {healAll} - heal the full remainder (shift-click);
+ *                            {announce} - post the chat card (default true)
  * @returns {Promise<Object|null>}  The updated entry, or null if not healable
  */
-export async function healAbilityLogEntry (actor, entryId, { healAll = false } = {}) {
+export async function healAbilityLogEntry (actor, entryId, { healAll = false, announce = true } = {}) {
   const log = actor.system.abilityLog ?? []
   const index = log.findIndex(e => e.id === entryId)
   if (index === -1) return null
@@ -540,7 +541,7 @@ export async function healAbilityLogEntry (actor, entryId, { healAll = false } =
   }
 
   await actor.update(update, { dcc: { abilityLogged: true } })
-  await announceAbilityHeal(actor, updatedEntry, steps, hpDelta)
+  if (announce) await announceAbilityHeal(actor, updatedEntry, steps, hpDelta)
 
   return updatedEntry
 }
