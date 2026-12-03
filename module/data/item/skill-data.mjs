@@ -50,6 +50,9 @@ export class SkillData extends BaseItemData {
       ability: new StringField({ initial: '' }),
       die: new DiceField({ initial: '1d20' }),
       value: new StringField({ initial: '' }),
+      // Whether the character is trained in this skill (#969). An untrained
+      // skill rolls 1d10 in place of its own die or the action die.
+      trained: new BooleanField({ initial: true }),
       lastResult: new StringField({ initial: '0' }),
       // Set by loseSpell when a wizard casting mode skill fails its check,
       // mirroring SpellData

@@ -699,3 +699,6 @@ export function wantsModifierDialog (event) {
   try { dflt = game.settings.get('dcc', 'showRollModifierByDefault') } catch { dflt = false }
   return !!(dflt ^ (event?.ctrlKey || event?.metaKey))
 }
+
+/** The die an untrained skill check rolls (#969). */
+export const UNTRAINED_SKILL_DIE = '1d10'

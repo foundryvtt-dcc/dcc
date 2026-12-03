@@ -1,6 +1,6 @@
 /* global game, CONFIG, Roll, ChatMessage, ui, foundry */
 
-import { ensurePlus } from '../utilities.js'
+import { ensurePlus, UNTRAINED_SKILL_DIE } from '../utilities.js'
 import { rollCheck as libRollCheck, rollTriggersDisapproval } from '../vendor/dcc-core-lib/index.js'
 import { spellCheckSucceeded } from '../spell-check-success.mjs'
 import { disapprovalIncreasesOnFailure } from '../adapter/disapproval-traits.mjs'
@@ -211,10 +211,20 @@ export const RollsSkillMixin = (Base) => class extends Base {
       dieSource = 'actionDice'
     }
 
+    // A skill item the character is untrained in rolls 1d10 whatever die it
+    // would otherwise use (#969). 'untrained' is not 'actionDice', so the
+    // multiple-action-dice rules leave the d10 alone, and a description-only
+    // skill item (no die) stays on the description path.
+    const untrained = hasDie && skillItem?.system.trained === false
+    if (untrained) {
+      die = UNTRAINED_SKILL_DIE
+      dieSource = 'untrained'
+    }
+
     const abilityId = skill?.ability && skill.ability.trim() ? skill.ability : null
-    const abilityLabel = abilityId
+    const abilityLabel = (abilityId
       ? ` (${game.i18n.localize(CONFIG.DCC.abilities[abilityId])})`
-      : ''
+      : '') + (untrained ? ` [${game.i18n.localize('DCC.untrained')}]` : '')
     const abilityMod = abilityId
       ? parseInt(this.system.abilities[abilityId]?.mod || '0')
       : 0
@@ -227,7 +237,8 @@ export const RollsSkillMixin = (Base) => class extends Base {
       abilityMod,
       die,
       hasDie,
-      dieSource
+      dieSource,
+      untrained
     }
   }
 
@@ -872,13 +883,15 @@ export const RollsSkillMixin = (Base) => class extends Base {
    * @private
    */
   _buildSkillCheckRollTerms (skillId, resolved) {
-    const { skill, abilityLabel, abilityMod, die, hasDie } = resolved
+    const { skill, abilityLabel, abilityMod, die, hasDie, untrained } = resolved
     const terms = []
 
     if (hasDie) {
+      let dieLabel = skill.die ? null : game.i18n.localize('DCC.ActionDie')
+      if (untrained) dieLabel = game.i18n.localize('DCC.Untrained')
       terms.push({
         type: 'Die',
-        label: skill.die ? null : game.i18n.localize('DCC.ActionDie'),
+        label: dieLabel,
         formula: die,
         // Soft filter (Phase 4): a spells-only die can't take a skill check.
         presets: this.getActionDice({ includeUntrained: true, forAction: 'check' })

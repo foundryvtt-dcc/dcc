@@ -1323,5 +1323,6 @@
   "DCC.SpellFumbleCorruptionRecorded": "Added to {actor}'s Corruption.",
   "DCC.SpellFumbleNoPatronTaintTable": "No patron taint table found for {patron}. See the patron's description.",
   "DCC.SpellFumbleTableMissing": "Table \"{table}\" was not found.",
-  "DCC.SpellFumbleRollFailed": "The roll failed. Check the Corruption field and the console (F12)."
+  "DCC.SpellFumbleRollFailed": "The roll failed. Check the Corruption field and the console (F12).",
+  "DCC.SkillTrainedHint": "Untick when the character is untrained in this skill: the check rolls 1d10 in place of the skill's die or the action die."
 }

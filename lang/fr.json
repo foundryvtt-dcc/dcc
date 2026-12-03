@@ -1323,5 +1323,6 @@
   "DCC.SpellFumbleCorruptionRecorded": "Ajouté à la Corruption de {actor}.",
   "DCC.SpellFumbleNoPatronTaintTable": "Aucune table de corruption du patron trouvée pour {patron}. Voir la description du patron.",
   "DCC.SpellFumbleTableMissing": "La table « {table} » est introuvable.",
-  "DCC.SpellFumbleRollFailed": "Le jet a échoué. Vérifiez le champ Corruption et la console (F12)."
+  "DCC.SpellFumbleRollFailed": "Le jet a échoué. Vérifiez le champ Corruption et la console (F12).",
+  "DCC.SkillTrainedHint": "Décochez si le personnage n'est pas formé à cette compétence : le test lance 1d10 à la place du dé de la compétence ou du dé d'action."
 }
