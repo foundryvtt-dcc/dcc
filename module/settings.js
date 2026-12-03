@@ -529,6 +529,19 @@ export const registerSystemSettings = async function () {
   })
 
   /**
+   * Add the lucky weapon modifier to attack rolls with the chosen kind of
+   * weapon (#971). Off: the class tab fields are a reminder only.
+   */
+  game.settings.register('dcc', 'automateLuckyWeapon', {
+    name: 'DCC.SettingAutomateLuckyWeapon',
+    hint: 'DCC.SettingAutomateLuckyWeaponHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: true
+  })
+
+  /**
    * Offer a "Heal <target>" button on a Lay on Hands card when a token was
    * targeted (#966). Offer tier: nothing is healed until someone clicks.
    * Off: the card shows the table result only.

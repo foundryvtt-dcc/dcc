@@ -23,6 +23,8 @@
  *   links rendered as inline anchors. Regenerated on the maintenance
  *   branch when `system.class.classLink` is empty.
  * - `literal`: `'class.path'` → scalar value. Written verbatim.
+ * - `infravision`: range in feet, applied to the prototype token's
+ *   vision on initial setup (#971).
  *
  * The Generic sheet stays inline in `actor-sheets-dcc.js` for now —
  * it's the upper-level fallback (not class-bound) and its
@@ -58,7 +60,11 @@ export const BUILT_IN_CLASS_DEFAULTS = {
       'class.classLink': 'DCC.DwarfClassLink',
       'class.mightyDeedsLink': 'DCC.MightyDeedsLink'
     },
+    infravision: 60,
     literal: {
+      // 20' base speed (#971)
+      'attributes.speed.base': '20',
+      'attributes.speed.value': '20',
       'details.critRange': 20,
       'class.disapproval': 1,
       'config.attackBonusMode': 'autoPerAttack',
@@ -72,6 +78,7 @@ export const BUILT_IN_CLASS_DEFAULTS = {
     sheetClass: 'Elf',
     localize: { 'class.className': 'DCC.Elf' },
     enrichHtml: { 'class.classLink': 'DCC.ElfClassLink' },
+    infravision: 60,
     literal: {
       'class.spellCheckAbility': 'int',
       'details.critRange': 20,
@@ -92,7 +99,11 @@ export const BUILT_IN_CLASS_DEFAULTS = {
     sheetClass: 'Halfling',
     localize: { 'class.className': 'DCC.Halfling' },
     enrichHtml: { 'class.classLink': 'DCC.HalflingClassLink' },
+    infravision: 30,
     literal: {
+      // 20' base speed (#971)
+      'attributes.speed.base': '20',
+      'attributes.speed.value': '20',
       'details.critRange': 20,
       'class.disapproval': 1,
       'config.attackBonusMode': 'flat',

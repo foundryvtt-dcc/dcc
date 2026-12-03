@@ -36,11 +36,17 @@
  *   instead of +1, e.g. 2 for a halfling's good luck charm (#963).
  * - `luckBurnForAllies` (boolean): the class can burn its Luck on another
  *   PC's roll card, at its own burn rate (#1063).
+ * - `luckyWeapon` (boolean): the 1st-level Luck modifier on the class tab
+ *   (`system.class.luckyWeaponMod`) is added to attack rolls with the
+ *   chosen kind of weapon (`system.class.luckyWeapon`) (#971).
  */
 
 export const BUILT_IN_CLASS_TRAITS = {
   cleric: {
     idolMagic: true
+  },
+  dwarf: {
+    luckyWeapon: true
   },
   elf: {
     detectSecretDoorsBonus: '+4'
@@ -56,6 +62,9 @@ export const BUILT_IN_CLASS_TRAITS = {
   thief: {
     luckRecovers: true,
     luckBurnDie: true
+  },
+  warrior: {
+    luckyWeapon: true
   }
 }
 

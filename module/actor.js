@@ -5,6 +5,7 @@ import { logAbilityChange } from './ability-score-log.js'
 import DCCActorLevelChange from './actor-level-change.js'
 import { ActiveEffectsMixin } from './actor/active-effects-mixin.mjs'
 import { DerivedStatsMixin } from './actor/derived-stats-mixin.mjs'
+import { xpProgress } from './actor/xp-progress.mjs'
 import { RollDataMixin } from './actor/roll-data-mixin.mjs'
 import { RollsSpellMixin } from './actor/rolls-spell-mixin.mjs'
 import { RollsWeaponMixin } from './actor/rolls-weapon-mixin.mjs'
@@ -208,6 +209,17 @@ class DCCActor extends RollsSkillMixin(RollsCheckMixin(RollsWeaponMixin(RollsSpe
     }
 
     this.applyClassSkillTraits()
+
+    // Next-level XP threshold and "ready to level" flag for the sheet (#970)
+    if (this.isPC && this.system.details?.xp) {
+      const progress = xpProgress({
+        classId: this.classId,
+        level: this.system.details.level?.value,
+        xp: this.system.details.xp.value
+      })
+      this.system.details.xp.next = progress.next
+      this.system.details.xp.ready = progress.ready
+    }
 
     // For NPCs, add otherBonus to displayed save values (tracked as overrides for #714)
     if (this.isNPC) {

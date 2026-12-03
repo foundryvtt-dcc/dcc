@@ -98,6 +98,8 @@ Click the **Multiple Action Dice** button to configure the experimental multiple
 
 **Automate Cleric Disapproval** (on by default in new worlds) will automatically increase the Cleric's Disapproval score when they roll a 1 on a spell casting roll (or under their current disapproval). If this is unchecked, it will not automatically increase the Disapproval score.
 
+**Automate Lucky Weapon** (on by default) adds a warrior's or dwarf's Lucky Weapon Mod to attack rolls with a weapon whose name contains the Lucky Weapon text from their class tab. When off, both fields are notes only.
+
 **Automated Wizard/Elf Spell Loss** (on by default in new worlds) will automatically mark a spell as lost if the spell fails.
 
 **Lay on Hands: Offer to Heal the Target** (on by default) adds a heal button to a Lay on Hands result card when one token is targeted. See [Cleric](Cleric.md#healing-with-lay-on-hands).
