@@ -719,7 +719,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * Open the ability score log viewer (Ability Score Log enabled)
+   * Rest this character for a night (#967)
    * @this {DCCActorSheet}
    * @param {PointerEvent} event   The originating click event
    * @param {HTMLElement} target   The capturing HTML element which defined a [data-action]
@@ -730,14 +730,20 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = this.options.document
     const choice = await promptNightsRest(game.i18n.format('DCC.NightsRestPrompt', { name: foundry.utils.escapeHTML(actor.name) }))
     if (!choice) return
-    const result = await restOvernight(actor, choice)
-    if (result && !result.changed) {
-      ui.notifications.info(game.i18n.format('DCC.NightsRestNothing', { name: actor.name }))
+    try {
+      const result = await restOvernight(actor, choice)
+      if (result && !result.changed) {
+        ui.notifications.info(game.i18n.format('DCC.NightsRestNothing', { name: actor.name }))
+      }
+    } catch (error) {
+      // The rest is several updates; say so if it stopped part-way
+      console.error(`[DCC] Night's Rest failed for ${actor.name}`, error)
+      ui.notifications.error(game.i18n.format('DCC.PartyNightsRestFailed', { names: actor.name }))
     }
   }
 
   /**
-   * Display the ability score log
+   * Open the ability score log viewer (Ability Score Log enabled)
    * @this {DCCActorSheet}
    * @param {PointerEvent} event   The originating click event
    * @param {HTMLElement} target   The capturing HTML element which defined a [data-action]

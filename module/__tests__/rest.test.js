@@ -55,6 +55,12 @@ describe('restOvernight (#967)', () => {
     expect(actor.system.abilities.str.value).toBe(10)
     expect(actor.system.abilityLog.map(e => [e.id, e.healedAmount])).toEqual([['new', 0], ['old', 1]])
     expect(result).toMatchObject({ changed: true, spells: ['Sleep'], disapproval: 4, abilities: { str: 1 }, luck: 0, hp: 1 })
+
+    // A score already at its maximum is not healed or reported, and its log entry is kept
+    actor.system.abilities.str.value = 12
+    const again = await restOvernight(actor, { naturalHealing: false, announce: false })
+    expect(again.abilities).toEqual({})
+    expect(actor.system.abilityLog.find(e => e.id === 'old').healedAmount).toBe(1)
   })
 
   test('with the log off and healing declined, only spells and disapproval reset', async () => {

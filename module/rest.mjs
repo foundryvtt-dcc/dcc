@@ -48,13 +48,13 @@ function restHealableEntries (actor) {
  * @param {boolean} [options.naturalHealing=true]  Also heal a night's hit points
  * @param {boolean} [options.announce=true]        Post the summary chat card
  * @returns {Promise<Object|null>} `{ changed, spells, disapproval, abilities,
- *   luck, hp }`, or null when a rest for this actor is already running
+ *   luck, hp, subdual }`, or null when a rest for this actor is already running
  */
 export async function restOvernight (actor, { naturalHealing = true, announce = true } = {}) {
   if (restingActors.has(actor.id)) return null
   restingActors.add(actor.id)
   try {
-    const result = { changed: false, spells: [], disapproval: null, abilities: {}, luck: 0, hp: 0 }
+    const result = { changed: false, spells: [], disapproval: null, abilities: {}, luck: 0, hp: 0, subdual: 0 }
 
     const lostSpells = actor.items.filter(item => item.type === 'spell' && item.system.lost)
     if (lostSpells.length) {
@@ -70,8 +70,13 @@ export async function restOvernight (actor, { naturalHealing = true, announce = 
 
     if (abilityScoreLogEnabled()) {
       for (const entry of restHealableEntries(actor)) {
-        const healed = await healAbilityLogEntry(actor, entry.id, { announce: false })
-        if (healed) result.abilities[entry.ability] = 1
+        // A score already back at its maximum has nothing to heal: leave
+        // the log entry alone instead of using it up and reporting a +1
+        const score = () => parseInt(actor.system.abilities[entry.ability]?.value) || 0
+        const before = score()
+        if (before >= (parseInt(actor.system.abilities[entry.ability]?.max) || 0)) continue
+        await healAbilityLogEntry(actor, entry.id, { announce: false })
+        if (score() > before) result.abilities[entry.ability] = score() - before
       }
       const luck = await recoverLuckOvernight(actor, { announce: false })
       if (luck.status === 'recovered') result.luck = luck.restored
@@ -80,14 +85,17 @@ export async function restOvernight (actor, { naturalHealing = true, announce = 
     if (naturalHealing) {
       const hp = actor.system.attributes.hp
       const before = Number(hp.value) || 0
-      if (before < (Number(hp.max) || 0) || (Number(hp.subdual) || 0) > 0) {
+      const subdualBefore = Number(hp.subdual) || 0
+      if (before < (Number(hp.max) || 0) || subdualBefore > 0) {
         await actor.applyNaturalHealing('active-adventure')
+        // Healing at full hit points still clears subdual damage
         result.hp = (Number(actor.system.attributes.hp.value) || 0) - before
+        result.subdual = subdualBefore - (Number(actor.system.attributes.hp.subdual) || 0)
       }
     }
 
     result.changed = Boolean(result.spells.length || result.disapproval ||
-      Object.keys(result.abilities).length || result.luck || result.hp)
+      Object.keys(result.abilities).length || result.luck || result.hp || result.subdual)
     if (announce && result.changed) await announceRest(actor, result)
     return result
   } finally {
