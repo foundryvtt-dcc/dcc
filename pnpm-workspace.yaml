@@ -41,9 +41,16 @@ packages:
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@moonloch/dcc-core-lib'
-  # fast-uri 3.1.9 (published 2026-10-19T23:04Z, GHSA security fix) was merged
-  # in #1094 inside the 7-day window. Remove this entry after 2026-10-27.
-  - 'fast-uri@3.1.9'
+# Forced versions for transitive dependencies — each entry needs a reason and
+# a removal condition.
+#
+# ws (GHSA-37g9-w4hg-h9qr, ws >= 8.0.0 < 8.23.0, memory exhaustion from
+# unbounded automatic pong responses): @remotion/renderer in tools/video pins
+# ws to exactly 8.21.0 (still pinned in Remotion 4.0.548), so no version
+# update can reach the fix and Dependabot's security job for it fails daily
+# (#1096). Remove this entry once @remotion/renderer depends on ws >= 8.23.0.
+overrides:
+  'ws@>=8.0.0 <8.23.0': '^8.23.0'
 # Native build scripts pnpm may run (everything else stays sandboxed):
 # classic-level backs e2e-env's world-settings edits.
 allowBuilds:
