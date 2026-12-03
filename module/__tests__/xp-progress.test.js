@@ -21,7 +21,9 @@ describe('awardXP (#970)', () => {
     const actor = (type, xp) => ({ type, system: { details: { xp: { value: xp } } }, update: vi.fn() })
     const pc = actor('Player', 5)
     const npc = actor('NPC', 0)
-    expect(await awardXP([pc, npc, undefined], 3)).toEqual([pc])
+    // Listed twice, awarded once
+    expect(await awardXP([pc, npc, undefined, pc], 3)).toEqual([pc])
+    expect(pc.update).toHaveBeenCalledTimes(1)
     expect(pc.update).toHaveBeenCalledWith({ 'system.details.xp.value': 8 })
     expect(npc.update).not.toHaveBeenCalled()
     await awardXP([pc], -20)

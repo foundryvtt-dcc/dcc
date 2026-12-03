@@ -29,7 +29,8 @@ export async function awardXP (actors, amount) {
   const award = parseInt(amount) || 0
   if (!award) return []
   const awarded = []
-  for (const actor of actors) {
+  // A party can list the same actor twice; award once
+  for (const actor of new Set(actors)) {
     if (actor?.type !== 'Player') continue
     const current = parseInt(actor.system.details.xp.value) || 0
     await actor.update({ 'system.details.xp.value': Math.max(0, current + award) })

@@ -159,7 +159,8 @@ class DCCPartySheet extends DCCActorSheet {
         '<input id="party-award-xp" type="number" name="xp" step="1" value="1" autofocus></div>',
       ok: {
         label: game.i18n.localize('DCC.PartyAwardXP'),
-        callback: (event, button) => button.form.elements.xp.valueAsNumber
+        // Whole XP only, so the notice reports what was actually awarded
+        callback: (event, button) => Math.trunc(button.form.elements.xp.valueAsNumber) || 0
       },
       rejectClose: false
     })
