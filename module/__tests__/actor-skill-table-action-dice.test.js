@@ -284,20 +284,54 @@ test('slot presets replace the config-derived presets on the dialog die term', a
 
 test('an untrained skill item keeps its d10 on a later action-die slot (#969)', async () => {
   rollToMessageMock.mockClear()
+  spendPlannedActionDie.mockClear()
   const skillItem = new DCCItem({
     name: 'Animal Handling',
     type: 'skill',
     system: { config: { useAbility: true, useDie: true }, ability: 'per', die: '1d20', trained: false, description: { value: '' } }
   })
   global.itemTypesMock.mockReturnValue({ skill: { find: vi.fn().mockReturnValue(skillItem) } })
-  planActionDie.mockReturnValueOnce(slot2Plan())
+  const plan = slot2Plan()
+  planActionDie.mockReturnValueOnce(plan)
 
   // noinspection JSCheckFunctionSignatures
   await new DCCActor().rollSkillCheck('Animal Handling')
 
   const [messageData] = rollToMessageMock.mock.calls[0]
   expect(messageData.flags['dcc.libResult'].die).toBe('d10')
-  expect(spendPlannedActionDie).toHaveBeenCalled()
+  expect(spendPlannedActionDie).toHaveBeenCalledWith(plan)
 
+  global.itemTypesMock.mockReset()
+})
+
+test('an untrained spell-like skill does not crit on a natural 10 (#969)', async () => {
+  game.dcc.getSkillTable.mockResolvedValue({ getResultsForRoll: () => [{ text: 'row' }] })
+  const spellResult = installSpellResultMock()
+  const skillItem = new DCCItem({
+    name: 'Rune Lore',
+    type: 'skill',
+    system: { config: { useDie: true, castingMode: 'wizard' }, die: '1d20', trained: false, description: { value: '' } }
+  })
+  global.itemTypesMock.mockReturnValue({ skill: { find: vi.fn().mockReturnValue(skillItem) } })
+  dccRollCreateRollMock.mockImplementationOnce(() => ({
+    _evaluated: true,
+    total: 10,
+    dice: [{ total: 10, faces: 10, options: {} }],
+    terms: [{ results: [{ result: 10 }], _total: 10 }],
+    evaluate: vi.fn(),
+    render: vi.fn(async () => ''),
+    toMessage: vi.fn(async () => ({}))
+  }))
+
+  // noinspection JSCheckFunctionSignatures
+  const actor = new DCCActor()
+  actor.type = 'Player'
+  actor.system.details.xp = { value: 0 }
+  await actor.rollSkillCheck('Rune Lore')
+
+  expect(spellResult.addChatMessage.mock.calls[0][3].crit).toBe(false)
+
+  spellResult.restore()
+  game.dcc.getSkillTable.mockResolvedValue(null)
   global.itemTypesMock.mockReset()
 })

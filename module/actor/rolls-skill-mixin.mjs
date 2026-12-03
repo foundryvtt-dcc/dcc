@@ -497,8 +497,11 @@ export const RollsSkillMixin = (Base) => class extends Base {
     // smaller die (#873), on which a natural 20 is unrollable — mirror the
     // faces-aware detection in processSpellCheck / the lib's castSpell.
     const dieFaces = roll.dice[0]?.faces || 20
-    // An untrained d10 (#969) never crits: its top face is not a natural 20.
-    let crit = naturalRoll === dieFaces && this.type === 'Player' && !resolved.untrained
+    // The untrained d10 (#969) does not crit on its top face. A different
+    // die picked in the dialog, or a GM force-crit, still does.
+    const untrainedDieRolled = resolved.untrained && !options.forceCrit &&
+      dieFaces === parseInt(UNTRAINED_SKILL_DIE.split('d')[1])
+    let crit = naturalRoll === dieFaces && this.type === 'Player' && !untrainedDieRolled
     const actorLevel = parseInt(this.system.details?.level?.value || 0, 10) || 0
 
     // Casting mode + disapproval auto-failure, resolved BEFORE the table
