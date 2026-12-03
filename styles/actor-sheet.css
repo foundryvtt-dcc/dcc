@@ -385,7 +385,7 @@
     grid-column-end: span 4;
     grid-template-rows: minmax(20px, auto) minmax(20px, auto);
     /* The middle column holds "XP / next-level threshold" and the level-up button (#970) */
-    grid-template-columns: minmax(135px, auto) minmax(158px, auto) minmax(177px, auto);
+    grid-template-columns: 130px minmax(168px, auto) minmax(160px, 1fr);
     text-align: left;
 
     label {
@@ -400,13 +400,14 @@
       gap: 3px;
 
       input {
-        flex: 1 1 4ch;
-        min-width: 4ch;
+        flex: 1 1 5ch;
+        min-width: 5ch;
       }
 
       .xp-next {
         flex: 0 0 auto;
-        font-size: 13px;
+        font-family: var(--system-data-font);
+        font-size: 14px;
         white-space: nowrap;
       }
 

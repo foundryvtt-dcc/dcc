@@ -155,8 +155,10 @@ class DCCPartySheet extends DCCActorSheet {
     const label = game.i18n.localize('DCC.PartyAwardXPAmount')
     const amount = await foundry.applications.api.DialogV2.prompt({
       window: { title: game.i18n.localize('DCC.PartyAwardXP') },
-      content: `<div class="form-group"><label for="party-award-xp">${label}</label>` +
-        '<input id="party-award-xp" type="number" name="xp" step="1" value="1" autofocus></div>',
+      position: { width: 380 },
+      content: `<p>${game.i18n.localize('DCC.PartyAwardXPHint')}</p>` +
+        `<div class="form-group stacked"><label for="party-award-xp">${label}</label>` +
+        '<div class="form-fields"><input id="party-award-xp" type="number" name="xp" step="1" value="1" autofocus></div></div>',
       ok: {
         label: game.i18n.localize('DCC.PartyAwardXP'),
         // Whole XP only, so the notice reports what was actually awarded
