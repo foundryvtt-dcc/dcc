@@ -20,6 +20,7 @@
  */
 
 import EntityImages from '../entity-images.js'
+import { UNTRAINED_SKILL_DIE } from '../utilities.js'
 
 /**
  * Categorize an actor's items for sheet display and compute carried weights.
@@ -181,7 +182,13 @@ export async function prepareItems (actor, {
       // so NPC skills no longer display "--" while still rolling the
       // action die. A pure description-only skill shows nothing.
       const skillConfig = i.system.config || {}
-      if (skillConfig.useDie && i.system.die) {
+      // Same test `_resolveSkill` uses to decide whether the skill rolls.
+      const rolls = (skillConfig.useDie && !!i.system.die?.trim()) || skillConfig.useValue ||
+        (skillConfig.useAbility && !!i.system.ability?.trim()) || skillConfig.useLevel
+      if (rolls && i.system.trained === false) {
+        // An untrained skill rolls 1d10 whatever its die (#969).
+        i.displayDie = `${UNTRAINED_SKILL_DIE} (${i18n.localize('DCC.untrained')})`
+      } else if (skillConfig.useDie && i.system.die) {
         i.displayDie = i.system.die
       } else if (!skillConfig.useDie && (skillConfig.useValue || skillConfig.useAbility || skillConfig.useLevel)) {
         i.displayDie = actor.getActionDice()[0]?.formula || '1d20'

@@ -32,6 +32,8 @@ The check penalty can be added or removed from relevant rolls if ctrl (or comman
 
 **Show Custom Spells / Skills** will add a custom tab for spell or skill rolls for extending the system without creating new character sheets.
 
+Each custom skill has a **Trained** checkbox on its sheet (ticked by default). Untick it when the character is untrained in that skill, for example a 0-level character whose occupation doesn't cover it: the check then rolls 1d10 in place of the skill's die or the action die, and the Skills tab shows `1d10 (untrained)`. The modifier is unchanged. Which skills an occupation covers is the judge's call, so the system doesn't set this for you.
+
 Sort Inventory will sort your inventory alphabetically.
 
 Remove empty items will remove any items if their quantity is set to 0.

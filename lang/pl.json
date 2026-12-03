@@ -1323,5 +1323,6 @@
   "DCC.SpellFumbleCorruptionRecorded": "Dopisano do Zepsucia postaci {actor}.",
   "DCC.SpellFumbleNoPatronTaintTable": "Nie znaleziono tabeli skażenia patrona dla {patron}. Zobacz opis patrona.",
   "DCC.SpellFumbleTableMissing": "Nie znaleziono tabeli \"{table}\".",
-  "DCC.SpellFumbleRollFailed": "Rzut się nie powiódł. Sprawdź pole Zepsucie i konsolę (F12)."
+  "DCC.SpellFumbleRollFailed": "Rzut się nie powiódł. Sprawdź pole Zepsucie i konsolę (F12).",
+  "DCC.SkillTrainedHint": "Odznacz, gdy postać nie jest wyszkolona w tej umiejętności: test rzuca 1k10 zamiast kości umiejętności lub kości akcji."
 }

@@ -151,6 +151,18 @@ describe('prepareItems — skill displayDie', () => {
     expect(ctx.skills[0].displayDie).toBe('1d24')
   })
 
+  test('an untrained skill shows the d10, but only when it rolls (#969)', async () => {
+    const actor = makeActor({
+      items: [
+        item('skill', { config: { useDie: true }, die: '1d14', trained: false }),
+        item('skill', { config: { useAbility: true }, ability: '', trained: false })
+      ]
+    })
+    const ctx = await prepareItems(actor, makeDeps())
+    expect(ctx.skills[0].displayDie).toMatch(/^1d10 \(/)
+    expect(ctx.skills[1].displayDie).not.toMatch(/1d10/)
+  })
+
   test('shows nothing for a description-only skill', async () => {
     const actor = makeActor({ items: [item('skill', { config: {} })] })
     const ctx = await prepareItems(actor, makeDeps())

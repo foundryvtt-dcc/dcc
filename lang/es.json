@@ -1323,5 +1323,6 @@
   "DCC.SpellFumbleCorruptionRecorded": "Añadido a la Corrupción de {actor}.",
   "DCC.SpellFumbleNoPatronTaintTable": "No se encontró una tabla de corrupción de patrón para {patron}. Consulta la descripción del patrón.",
   "DCC.SpellFumbleTableMissing": "No se encontró la tabla \"{table}\".",
-  "DCC.SpellFumbleRollFailed": "La tirada ha fallado. Revisa el campo Corrupción y la consola (F12)."
+  "DCC.SpellFumbleRollFailed": "La tirada ha fallado. Revisa el campo Corrupción y la consola (F12).",
+  "DCC.SkillTrainedHint": "Desmarca si el personaje no está entrenado en esta habilidad: la prueba tira 1d10 en lugar del dado de la habilidad o del dado de acción."
 }

@@ -1323,5 +1323,6 @@
   "DCC.SpellFumbleCorruptionRecorded": "已添加到 {actor} 的腐化栏。",
   "DCC.SpellFumbleNoPatronTaintTable": "未找到 {patron} 的宗主腐蚀表。请参阅宗主的描述。",
   "DCC.SpellFumbleTableMissing": "未找到表格“{table}”。",
-  "DCC.SpellFumbleRollFailed": "掷骰失败。请检查腐化栏和控制台（F12）。"
+  "DCC.SpellFumbleRollFailed": "掷骰失败。请检查腐化栏和控制台（F12）。",
+  "DCC.SkillTrainedHint": "角色未受过该技能训练时取消勾选：检定改掷 1d10，取代技能骰或行动骰。"
 }

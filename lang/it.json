@@ -1323,5 +1323,6 @@
   "DCC.SpellFumbleCorruptionRecorded": "Aggiunto alla Corruzione di {actor}.",
   "DCC.SpellFumbleNoPatronTaintTable": "Nessuna tabella della corruzione del patrono trovata per {patron}. Vedi la descrizione del patrono.",
   "DCC.SpellFumbleTableMissing": "Tabella \"{table}\" non trovata.",
-  "DCC.SpellFumbleRollFailed": "Il tiro non è riuscito. Controlla il campo Corruzione e la console (F12)."
+  "DCC.SpellFumbleRollFailed": "Il tiro non è riuscito. Controlla il campo Corruzione e la console (F12).",
+  "DCC.SkillTrainedHint": "Deseleziona se il personaggio non è addestrato in questa abilità: la prova tira 1d10 al posto del dado dell'abilità o del dado azione."
 }

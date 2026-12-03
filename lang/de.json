@@ -1323,5 +1323,6 @@
   "DCC.SpellFumbleCorruptionRecorded": "Zur Verderbnis von {actor} hinzugefügt.",
   "DCC.SpellFumbleNoPatronTaintTable": "Keine Tabelle für Patronverunreinigung für {patron} gefunden. Siehe die Beschreibung des Patrons.",
   "DCC.SpellFumbleTableMissing": "Tabelle \"{table}\" wurde nicht gefunden.",
-  "DCC.SpellFumbleRollFailed": "Der Wurf ist fehlgeschlagen. Prüfe das Feld Verderbnis und die Konsole (F12)."
+  "DCC.SpellFumbleRollFailed": "Der Wurf ist fehlgeschlagen. Prüfe das Feld Verderbnis und die Konsole (F12).",
+  "DCC.SkillTrainedHint": "Deaktivieren, wenn der Charakter in dieser Fertigkeit ungeübt ist: Die Probe wird mit 1W10 statt mit dem Würfel der Fertigkeit oder dem Aktionswürfel gewürfelt."
 }

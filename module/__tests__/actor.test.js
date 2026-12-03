@@ -2390,6 +2390,31 @@ test('roll skill check without useLevel config', async () => {
   )
 })
 
+test('a skill item the character is untrained in rolls 1d10 in place of its own die (#969)', () => {
+  const skillItem = new DCCItem({
+    name: 'Animal Handling',
+    type: 'skill',
+    system: {
+      config: { useAbility: true, useDie: true, useLevel: false, useValue: false },
+      ability: 'per',
+      die: '1d20',
+      trained: false,
+      description: { value: '' }
+    }
+  })
+  global.itemTypesMock.mockReturnValue({ skill: { find: vi.fn().mockReturnValue(skillItem) } })
+
+  const resolved = actor._resolveSkill('Animal Handling')
+  expect(resolved).toMatchObject({ die: '1d10', dieSource: 'untrained', untrained: true })
+  const dieTerm = actor._buildSkillCheckRollTerms('Animal Handling', resolved).find(t => t.type === 'Die')
+  expect(dieTerm).toMatchObject({ formula: '1d10', label: game.i18n.localize('DCC.Untrained') })
+
+  skillItem.system.trained = true
+  expect(actor._resolveSkill('Animal Handling')).toMatchObject({ die: '1d20', untrained: false })
+
+  global.itemTypesMock.mockReset()
+})
+
 test('NPC skill item with useDie:false + a value modifier inherits the actor action die', async () => {
   // Regression (#742): imported NPCs carry skill items configured with
   // `useDie: false` but a flat `value` (e.g. "Divine Aid +4"). The
