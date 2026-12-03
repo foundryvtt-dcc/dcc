@@ -382,6 +382,27 @@ test('registerClassDefaults throws when CONFIG.DCC is unavailable', () => {
   expect(() => registerClassDefaults('halfling', HALFLING_ENTRY, { CONFIG: {} })).toThrow(/CONFIG\.DCC unavailable/)
 })
 
+test('applyClassDefaults gives the prototype token infravision unless it already has a vision range (#971)', async () => {
+  const CONFIG = makeMockConfigDefaults()
+  CONFIG.Canvas = { visionModes: { darkvision: { vision: { defaults: { saturation: -1 } } } } }
+  registerClassDefaults('halfling', { ...HALFLING_ENTRY, infravision: 30 }, { CONFIG })
+  const deps = { CONFIG, i18n: makeMockI18n({}), TextEditor: makeMockTextEditor() }
+
+  const fresh = makeMockActor({ details: { sheetClass: null }, class: { classLink: null } })
+  await applyClassDefaults(fresh, 'halfling', deps)
+  expect(fresh.update.mock.calls[0][0]).toMatchObject({
+    'prototypeToken.sight.enabled': true,
+    'prototypeToken.sight.range': 30,
+    'prototypeToken.sight.visionMode': 'darkvision',
+    'prototypeToken.sight.saturation': -1
+  })
+
+  const configured = makeMockActor({ details: { sheetClass: null }, class: { classLink: null } })
+  configured.prototypeToken = { sight: { range: 90 } }
+  await applyClassDefaults(configured, 'halfling', deps)
+  expect(Object.keys(configured.update.mock.calls[0][0]).filter(key => key.startsWith('prototypeToken'))).toEqual([])
+})
+
 test('applyClassDefaults runs the initial-setup branch when sheetClass does not match', async () => {
   const CONFIG = makeMockConfigDefaults()
   registerClassDefaults('halfling', HALFLING_ENTRY, { CONFIG })

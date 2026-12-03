@@ -13,6 +13,10 @@ First, select the "Halfling" sheet type:
 
 The Halfling tab shows the **Sneak and Hide** skill that Halflings can roll.
 
+## Speed and Infravision
+
+When you first select the Halfling sheet, base speed is set to 20' and the prototype token gets 30' infravision (see [Infravision and Torches](Infravision-and-Torches.md)).
+
 ## Two-Weapon Fighting
 
 Halflings are natural two-weapon fighters. To set up two-weapon fighting, create two weapon items and configure them with the **2-Weap. Prim.** and **2-Weap. Off** checkboxes.

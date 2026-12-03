@@ -264,6 +264,10 @@ export function applyClassMixins (schema, deps = {}) {
  * - `defaults.literal` (object) — paths under `system.` mapped to
  *   pre-resolved scalar values (numbers, booleans, strings, null).
  *   Written verbatim.
+ * - `defaults.infravision` (number) — infravision range in scene units
+ *   (#971). On initial setup the prototype token gets vision enabled,
+ *   this range and the darkvision mode, unless it already has a vision
+ *   range. Tokens already on a scene are not changed.
  *
  * `classId` is the lowercase canonical class identifier (`'halfling'`,
  * `'warrior'`, `'cleric'`, …) matching the convention used by
@@ -291,11 +295,42 @@ export function registerClassDefaults (classId, defaults, deps = {}) {
   if (typeof defaults.sheetClass !== 'string' || !defaults.sheetClass) {
     throw new Error('registerClassDefaults: defaults.sheetClass must be a non-empty string')
   }
+  if (defaults.infravision !== undefined && !(typeof defaults.infravision === 'number' && defaults.infravision > 0)) {
+    throw new Error('registerClassDefaults: defaults.infravision must be a positive number')
+  }
   if (!CONFIGImpl?.DCC) {
     throw new Error('registerClassDefaults: CONFIG.DCC unavailable')
   }
   CONFIGImpl.DCC.classDefaults ??= {}
   CONFIGImpl.DCC.classDefaults[classId] = defaults
+}
+
+/**
+ * Prototype-token updates that give a class its infravision (#971).
+ * Leaves a prototype token that already has a vision range alone, so a
+ * hand-configured token is never overwritten.
+ *
+ * @param {object} actor - the actor being set up.
+ * @param {number|undefined} range - the class's infravision range.
+ * @param {object} CONFIGImpl - `CONFIG` (for the vision mode's defaults).
+ * @returns {object} update paths, empty when nothing should change.
+ */
+function infravisionUpdates (actor, range, CONFIGImpl) {
+  // A null range is unlimited vision: also hand-configured, also left alone
+  const current = actor?.prototypeToken?.sight?.range
+  if (!(range > 0) || current === null || (Number(current) || 0) > 0) return {}
+  const updates = {
+    'prototypeToken.sight.enabled': true,
+    'prototypeToken.sight.range': range,
+    'prototypeToken.sight.visionMode': 'darkvision'
+  }
+  // Changing the mode in the token config also applies the mode's own
+  // rendering defaults; do the same here
+  const modeDefaults = CONFIGImpl?.Canvas?.visionModes?.darkvision?.vision?.defaults ?? {}
+  for (const [key, value] of Object.entries(modeDefaults)) {
+    updates[`prototypeToken.sight.${key}`] = value
+  }
+  return updates
 }
 
 /**
@@ -351,6 +386,7 @@ export async function applyClassDefaults (actor, classId, deps = {}) {
     for (const [path, value] of Object.entries(entry.literal ?? {})) {
       updates[`system.${path}`] = value
     }
+    Object.assign(updates, infravisionUpdates(actor, entry.infravision, CONFIGImpl))
     await actor.update(updates)
     return 'initialized'
   }
@@ -750,7 +786,8 @@ export const CLASS_TRAIT_TYPES = Object.freeze({
   disapprovalIncreasesOnFailure: 'boolean',
   luckBurnDie: 'boolean',
   luckBurnMultiplier: 'number',
-  luckBurnForAllies: 'boolean'
+  luckBurnForAllies: 'boolean',
+  luckyWeapon: 'boolean'
 })
 
 /**
