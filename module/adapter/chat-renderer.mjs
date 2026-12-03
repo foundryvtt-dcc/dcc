@@ -18,6 +18,7 @@
  */
 
 import { formatMercurialDescriptionHTML } from '../utilities.js'
+import { buildSpellFumbleFlag } from '../spell-fumble.mjs'
 
 /**
  * Build the shared `dcc.libResult` flag payload from a lib result.
@@ -724,7 +725,8 @@ export async function renderSpellCheck ({
   result,
   foundryRoll,
   actionDiceChatLine = '',
-  rollTable = null
+  rollTable = null,
+  usesCorruption = false
 }) {
   // A spell with a results table renders through the same
   // `SpellResult.addChatMessage` the legacy `processSpellCheck` path uses, so
@@ -734,7 +736,7 @@ export async function renderSpellCheck ({
   // this path, and a hard blocker on routing the sheet's cast button through
   // the dispatcher.
   if (rollTable) {
-    return renderSpellResultTable({ actor, spellItem, flavor, result, foundryRoll, rollTable, actionDiceChatLine })
+    return renderSpellResultTable({ actor, spellItem, flavor, result, foundryRoll, rollTable, actionDiceChatLine, usesCorruption })
   }
 
   const flags = {
@@ -817,7 +819,7 @@ export async function renderSpellCheck ({
  * why the caller skips its separate mercurial chat message on this path.
  * @private
  */
-async function renderSpellResultTable ({ actor, spellItem, flavor, result, foundryRoll, rollTable, actionDiceChatLine }) {
+async function renderSpellResultTable ({ actor, spellItem, flavor, result, foundryRoll, rollTable, actionDiceChatLine, usesCorruption = false }) {
   const crit = !!result.critical
   const fumble = !!result.fumble
   const disapprovalFailure = !!result.disapprovalAutoFail
@@ -836,6 +838,10 @@ async function renderSpellResultTable ({ actor, spellItem, flavor, result, found
     drawn = rollTable.getResultsForRoll(foundryRoll.total)
   }
 
+  // Wizard / elf natural 1: offer the misfire, corruption and patron taint
+  // rolls the drawn row can call for (#965).
+  const spellFumble = await buildSpellFumbleFlag(actor, spellItem, { fumble, usesCorruption, tableResult: drawn })
+
   const message = await game.dcc.SpellResult.addChatMessage(foundryRoll, rollTable, drawn, {
     crit,
     fumble,
@@ -845,7 +851,11 @@ async function renderSpellResultTable ({ actor, spellItem, flavor, result, found
     // `addChatMessage` defaults the speaker off `item.actor`; supply it
     // explicitly so an unowned/ephemeral spell item (a magic item's attached
     // spell — see `DCCItem.castSpell`) still speaks as the caster.
-    messageData: { flavor, speaker: ChatMessage.getSpeaker({ actor }) }
+    messageData: {
+      flavor,
+      speaker: ChatMessage.getSpeaker({ actor }),
+      ...(spellFumble ? { flags: { 'dcc.spellFumble': spellFumble } } : {})
+    }
   })
 
   return { message, tableResult: drawn }

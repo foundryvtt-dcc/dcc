@@ -2052,6 +2052,87 @@ test.describe('DCC Adapter Dispatch Validation', () => {
       })
     })
 
+    test('a wizard natural 1 offers the corruption roll and records the result (#965)', async ({ page }) => {
+      // Offer tier: the card gets one button per roll the spell has a table
+      // for, and nothing is written until one is clicked. World tables stand
+      // in for the core-book side-effect pack (`<spell> Corruption`).
+      const result = await page.evaluate(async () => {
+        const origRandomUniform = CONFIG.Dice.randomUniform
+        const prevSetting = game.settings.get('dcc', 'spellFumbleRolls')
+        let actor = null
+        const tables = []
+        try {
+          await game.settings.set('dcc', 'spellFumbleRolls', true)
+          actor = await Actor.create({
+            name: 'P965 Fumbler',
+            type: 'Player',
+            system: { class: { className: 'Wizard', spellCheckAbility: 'int' }, details: { level: { value: 1 } } }
+          })
+          tables.push(await RollTable.create({
+            name: 'P965 Results',
+            formula: '1d20',
+            results: [
+              { type: CONST.TABLE_RESULT_TYPES.TEXT, range: [1, 1], description: 'p965 worst row: roll 1d6 modified by Luck', weight: 1 },
+              { type: CONST.TABLE_RESULT_TYPES.TEXT, range: [2, 40], description: 'p965 other row', weight: 1 }
+            ]
+          }))
+          tables.push(await RollTable.create({
+            name: 'P965-Spell Corruption',
+            formula: '1d4',
+            results: [{ type: CONST.TABLE_RESULT_TYPES.TEXT, range: [1, 4], description: 'p965 scales', weight: 1 }]
+          }))
+          await actor.createEmbeddedDocuments('Item', [{
+            name: 'P965-Spell',
+            type: 'spell',
+            system: {
+              level: 1,
+              config: { castingMode: 'wizard', inheritCheckPenalty: true },
+              spellCheck: { die: '1d20', value: '+0', penalty: '-0' },
+              results: { table: 'P965 Results', collection: '' }
+            }
+          }])
+
+          // A die shows ceil((1 - u) * faces), so u = 0.99 is a natural 1.
+          CONFIG.Dice.randomUniform = () => 0.99
+          const before = new Set(game.messages.contents.map(m => m.id))
+          await actor.rollSpellCheck({ spell: 'P965-Spell' })
+
+          const poll = async (read) => {
+            const deadline = Date.now() + 5000
+            while (Date.now() < deadline) {
+              const value = read()
+              if (value) return value
+              await new Promise(resolve => setTimeout(resolve, 50))
+            }
+            return null
+          }
+          const card = await poll(() => game.messages.contents.find(m => !before.has(m.id) && m.getFlag('dcc', 'spellFumble')))
+          const buttons = await poll(() => {
+            // The card renders in the chat log and in the notification popout:
+            // read one copy.
+            const found = [...(document.querySelector(`[data-message-id="${card?.id}"] .dcc-spell-fumble`)?.querySelectorAll('button') ?? [])]
+            return found.length ? found : null
+          })
+          const offered = (buttons ?? []).map(b => b.dataset.roll)
+          const corruptionBefore = actor.system.class.corruption
+          buttons?.find(b => b.dataset.roll === 'corruption')?.click()
+          const corruptionAfter = await poll(() => actor.system.class.corruption.includes('p965 scales') ? actor.system.class.corruption : null)
+          return { offered, corruptionBefore, corruptionAfter }
+        } finally {
+          CONFIG.Dice.randomUniform = origRandomUniform
+          await game.settings.set('dcc', 'spellFumbleRolls', prevSetting)
+          await actor?.delete()
+          for (const table of tables) await table.delete()
+        }
+      })
+
+      // No misfire table and no patron: only the Luck d6 and corruption.
+      expect(result.offered).toEqual(['luck', 'corruption'])
+      expect(result.corruptionBefore).not.toContain('p965 scales')
+      expect(result.corruptionAfter).toContain('p965 scales')
+      expect(result.corruptionAfter).toContain('P965-Spell')
+    })
+
     test('ctrl-click on the NPC sheet cast button opens the modifier dialog with no spellburn term', async ({ page }) => {
       // Discord report: on v14 an NPC's Spells tab lost ctrl+click, so there
       // was no way to cast with a custom die. The adapter's dialog gate

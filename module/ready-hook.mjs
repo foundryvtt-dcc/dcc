@@ -28,6 +28,7 @@ import { registerClassProgressionsFromPacks } from './adapter/foundry-data-loade
 import { registerSocket } from './socket.mjs'
 import { registerAutoApplyDamageHandler } from './auto-apply-damage.mjs'
 import { registerLayOnHandsHealHandler } from './lay-on-hands-heal.mjs'
+import { refreshSpellFumbleCards } from './spell-fumble.mjs'
 import { registerEnhancedCardSocket } from './chat/enhanced-attack-card.mjs'
 import { registerActionDiceSocketHandler } from './action-dice-tracker.mjs'
 import { registerPartyTokenSocket } from './party-token.mjs'
@@ -89,6 +90,7 @@ export async function onReady () {
   registerSocket()
   registerAutoApplyDamageHandler()
   registerLayOnHandsHealHandler()
+  refreshSpellFumbleCards()
   registerEnhancedCardSocket()
   registerActionDiceSocketHandler()
   registerPartyTokenSocket()

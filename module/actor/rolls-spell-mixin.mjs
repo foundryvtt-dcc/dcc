@@ -1137,7 +1137,8 @@ export const RollsSpellMixin = (Base) => class extends Base {
       result,
       foundryRoll,
       actionDiceChatLine,
-      rollTable: resultsTable
+      rollTable: resultsTable,
+      usesCorruption: !!profile?.usesCorruption
     })
     this._recordSpellLastResult(spellItem, foundryRoll)
 
