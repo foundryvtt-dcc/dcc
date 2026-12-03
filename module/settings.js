@@ -581,6 +581,20 @@ export const registerSystemSettings = async function () {
   })
 
   /**
+   * Offer the misfire, corruption and patron taint rolls on a wizard / elf
+   * spell card after a natural 1 (#965). Offer tier: nothing rolls until
+   * someone clicks. Off: the card shows the table result only.
+   */
+  game.settings.register('dcc', 'spellFumbleRolls', {
+    name: 'DCC.SettingSpellFumbleRolls',
+    hint: 'DCC.SettingSpellFumbleRollsHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: true
+  })
+
+  /**
    * Allow showing the Roll Modifier dialog by default
    */
   game.settings.register('dcc', 'showRollModifierByDefault', {

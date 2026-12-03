@@ -27,3 +27,20 @@ To add a spell:
 
 Spells will use the Spell Check value from the Wizard tab when rolled.
 
+## Rolling a Natural 1
+
+When a wizard or elf rolls a natural 1 on a spell check, the result card shows the spell's worst result. That text says what to roll next, and which of misfire, corruption and patron taint each outcome means. The card adds a button for each roll:
+
+- **Roll 1d6 (Luck)**: the d6 modified by your Luck modifier, when the result calls for one
+- **Roll misfire**: the spell's own misfire table
+- **Roll corruption**: the spell's own corruption table
+- **Roll patron taint**: only when the character has a patron
+
+Nothing is rolled until you click, and the system doesn't choose for you: read the result, then click the rolls it calls for. Only the character's owner or the judge can click.
+
+A corruption result is added to the **Corruption** field on the character's class tab, with the spell's name. When the spell's table sends you on to minor, major or greater corruption, the corruption card offers one more button for that table. It rolls 1d10, minus the spell's level, plus your Luck modifier, and adds that result to the Corruption field instead.
+
+The two corruption buttons work once per card, because each one writes to the character. The other buttons can be clicked again.
+
+The buttons need the misfire and corruption tables from the DCC Core Book module (or world tables named like `Chill Touch Misfire` and `Chill Touch Corruption`). A spell with neither table gets no buttons. To turn the buttons off, see **Spell Check Natural 1: Offer Misfire and Corruption Rolls** in [System Settings](System-Settings.md).
+

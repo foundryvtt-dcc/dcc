@@ -102,6 +102,8 @@ Click the **Multiple Action Dice** button to configure the experimental multiple
 
 **Automated Wizard/Elf Spell Loss** (on by default in new worlds) will automatically mark a spell as lost if the spell fails.
 
+**Spell Check Natural 1: Offer Misfire and Corruption Rolls** (on by default) adds buttons to a wizard's or elf's spell result card after a natural 1, for the misfire, corruption and patron taint rolls. See [Wizard](Wizard.md#rolling-a-natural-1).
+
 **Lay on Hands: Offer to Heal the Target** (on by default) adds a heal button to a Lay on Hands result card when one token is targeted. See [Cleric](Cleric.md#healing-with-lay-on-hands).
 
 **Track Subdual Damage** (on by default) keeps subdual damage as its own total instead of taking it off hit points. See [Applying Damage](Applying-Damage.md#subdual-damage).

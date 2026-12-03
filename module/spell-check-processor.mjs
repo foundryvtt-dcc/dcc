@@ -31,6 +31,7 @@ import { actionDiceLineHtml } from './adapter/chat-renderer.mjs'
 import { isPatronSpellItem, loadPatronTaintTable } from './adapter/spell-input.mjs'
 import { applyPatronTaintAcquisition, rollPatronTaintChanceCheck, rollTriggersDisapproval } from './vendor/dcc-core-lib/index.js'
 import { spellCheckSucceeded } from './spell-check-success.mjs'
+import { buildSpellFumbleFlag } from './spell-fumble.mjs'
 import { getClassTrait } from './extension-api.mjs'
 import { disapprovalIncreasesOnFailure } from './adapter/disapproval-traits.mjs'
 
@@ -250,6 +251,12 @@ export async function processSpellCheck (actor, spellData) {
 
       const spellResultOptions = { crit, fumble, disapprovalFailure, item, patronTaint, actionDiceChatLine }
       const messageData = {}
+      // Wizard / elf natural 1: offer the misfire, corruption and patron
+      // taint rolls the drawn row can call for (#965).
+      const spellFumble = await buildSpellFumbleFlag(actor, item, { fumble, usesCorruption: castingMode === 'wizard', tableResult: result })
+      if (spellFumble) {
+        messageData.flags = { 'dcc.spellFumble': spellFumble }
+      }
       if (flavor) {
         messageData.flavor = flavor
       }

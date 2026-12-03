@@ -53,6 +53,7 @@ import { onRenderChatMessageHTMLForDeathClock, onRenderCombatTrackerForDeathCloc
 import { shouldRenderEnhancedAttackCard, renderEnhancedAttackCard } from './chat/enhanced-attack-card.mjs'
 import { attachManualDamageAutoApply } from './auto-apply-damage.mjs'
 import { onRenderChatMessageHTMLForLayOnHands } from './lay-on-hands-heal.mjs'
+import { onRenderChatMessageHTMLForSpellFumble } from './spell-fumble.mjs'
 import { onRenderActiveEffectConfig } from './active-effect-key-autocomplete.mjs'
 import {
   onGetCombatContextOptions,
@@ -390,13 +391,14 @@ export function onRenderCombatTrackerComposed (app, html) {
 /**
  * `renderChatMessageHTML` runs the roll-card pipeline (which bails early on
  * non-roll messages) and the button wiring on plain announcement cards: the
- * death-clock Roll the Body buttons, the half-HP Roll morale button, and the
- * Lay on Hands heal offer.
+ * death-clock Roll the Body buttons, the half-HP Roll morale button, the
+ * Lay on Hands heal offer, and the natural-1 spell fumble rolls.
  */
 export async function onRenderChatMessageHTMLComposed (message, html, data) {
   onRenderChatMessageHTMLForDeathClock(message, html)
   onRenderChatMessageHTMLForMorale(message, html)
   onRenderChatMessageHTMLForLayOnHands(message, html)
+  onRenderChatMessageHTMLForSpellFumble(message, html)
   return onRenderChatMessageHTML(message, html, data)
 }
 
