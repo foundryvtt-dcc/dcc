@@ -129,6 +129,14 @@ few GB of disk for the work volume. Both amd64 and arm64 hosts work.
   credit-cards pipeline. To bill an API key instead, add `ANTHROPIC_API_KEY`
   and set the variable `CLAUDE_AUTH_MODE=api`.
 - **Label** `e2e-approved`: `gh label create e2e-approved --color 0E8A16 --description "Maintainer approval to run E2E on the self-hosted runner"`
+- **Actions policy** allowing `pull_request_target`: since 2026-12-02 GitHub
+  blocks that event by default in public repositories, and a blocked run ends
+  in `startup_failure` with no jobs and a generic "workflow file issue"
+  message. The repo has a policy (Settings → Actions → Policies, "Allow
+  pull_request_target for the E2E gate and hardening-PR closer") that allows
+  the event for `.github/workflows/e2e-gate.yml` and
+  `.github/workflows/close-automated-hardening-prs.yml` only. A new workflow
+  that needs the event must be added to that policy's workflow paths.
 - Optional variables: `E2E_TRIAGE_MODEL` (default `claude-opus-5-5`) and
   `E2E_TRIAGE_EFFORT` (default `high`).
 - Optional: make **E2E (self-hosted)** a required status check on `main` once
