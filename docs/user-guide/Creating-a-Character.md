@@ -51,7 +51,7 @@ For a Warrior you can also set some options in the class tab. **Critical Threat 
 
 With a target selected, the system checks the attack against the target's AC: a roll in the threat range (or a backstab) that misses is just a miss. With no target selected, the crit is still rolled, and the chat card notes that it only counts if the attack hits. A natural roll of the die's highest face always hits.
 
-**Lucky Weapon**: type the kind of weapon (for example `longsword`) and set **Lucky Weapon Mod** to the character's Luck modifier at 1st level. Attack rolls with any weapon whose name contains that text add the modifier, shown as a Lucky Weapon term in the roll. Turn this off with the **Automate Lucky Weapon** system setting to keep both fields as notes.
+**Lucky Weapon**: type the kind of weapon (for example `longsword`) and set **Lucky Weapon Mod** to the character's Luck modifier at 1st level. Attack rolls with any weapon whose name contains that text add the modifier as an extra term in the roll formula (labelled Lucky Weapon in the roll dialog). Type the weapon kind only, without a magic bonus, and do not also add the modifier to the weapon's own to-hit. Turn this off with the **Automate Lucky Weapon** system setting to keep both fields as notes.
 
 
 ## Armor

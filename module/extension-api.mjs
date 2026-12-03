@@ -316,7 +316,9 @@ export function registerClassDefaults (classId, defaults, deps = {}) {
  * @returns {object} update paths, empty when nothing should change.
  */
 function infravisionUpdates (actor, range, CONFIGImpl) {
-  if (!(range > 0) || (Number(actor?.prototypeToken?.sight?.range) || 0) > 0) return {}
+  // A null range is unlimited vision: also hand-configured, also left alone
+  const current = actor?.prototypeToken?.sight?.range
+  if (!(range > 0) || current === null || (Number(current) || 0) > 0) return {}
   const updates = {
     'prototypeToken.sight.enabled': true,
     'prototypeToken.sight.range': range,
