@@ -1322,5 +1322,6 @@
   "DCC.SpellFumblePatronTaintFlavor": "{spell} : corruption du patron ({patron})",
   "DCC.SpellFumbleCorruptionRecorded": "Ajouté à la Corruption de {actor}.",
   "DCC.SpellFumbleNoPatronTaintTable": "Aucune table de corruption du patron trouvée pour {patron}. Voir la description du patron.",
-  "DCC.SpellFumbleTableMissing": "La table « {table} » est introuvable."
+  "DCC.SpellFumbleTableMissing": "La table « {table} » est introuvable.",
+  "DCC.SpellFumbleRollFailed": "Le jet a échoué. Vérifiez le champ Corruption et la console (F12)."
 }

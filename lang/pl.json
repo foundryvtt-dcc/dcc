@@ -1322,5 +1322,6 @@
   "DCC.SpellFumblePatronTaintFlavor": "{spell}: skażenie patrona ({patron})",
   "DCC.SpellFumbleCorruptionRecorded": "Dopisano do Zepsucia postaci {actor}.",
   "DCC.SpellFumbleNoPatronTaintTable": "Nie znaleziono tabeli skażenia patrona dla {patron}. Zobacz opis patrona.",
-  "DCC.SpellFumbleTableMissing": "Nie znaleziono tabeli \"{table}\"."
+  "DCC.SpellFumbleTableMissing": "Nie znaleziono tabeli \"{table}\".",
+  "DCC.SpellFumbleRollFailed": "Rzut się nie powiódł. Sprawdź pole Zepsucie i konsolę (F12)."
 }

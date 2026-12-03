@@ -1322,5 +1322,6 @@
   "DCC.SpellFumblePatronTaintFlavor": "{spell}: Patronverunreinigung ({patron})",
   "DCC.SpellFumbleCorruptionRecorded": "Zur Verderbnis von {actor} hinzugefügt.",
   "DCC.SpellFumbleNoPatronTaintTable": "Keine Tabelle für Patronverunreinigung für {patron} gefunden. Siehe die Beschreibung des Patrons.",
-  "DCC.SpellFumbleTableMissing": "Tabelle \"{table}\" wurde nicht gefunden."
+  "DCC.SpellFumbleTableMissing": "Tabelle \"{table}\" wurde nicht gefunden.",
+  "DCC.SpellFumbleRollFailed": "Der Wurf ist fehlgeschlagen. Prüfe das Feld Verderbnis und die Konsole (F12)."
 }

@@ -1322,5 +1322,6 @@
   "DCC.SpellFumblePatronTaintFlavor": "{spell}：宗主腐蚀（{patron}）",
   "DCC.SpellFumbleCorruptionRecorded": "已添加到 {actor} 的腐化栏。",
   "DCC.SpellFumbleNoPatronTaintTable": "未找到 {patron} 的宗主腐蚀表。请参阅宗主的描述。",
-  "DCC.SpellFumbleTableMissing": "未找到表格“{table}”。"
+  "DCC.SpellFumbleTableMissing": "未找到表格“{table}”。",
+  "DCC.SpellFumbleRollFailed": "掷骰失败。请检查腐化栏和控制台（F12）。"
 }

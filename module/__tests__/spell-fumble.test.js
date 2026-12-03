@@ -84,7 +84,9 @@ afterEach(() => {
 })
 
 const spell = { name: 'Chill Touch', uuid: 'Actor.wiz.Item.ct', system: { level: 2 } }
-const card = record => ({ id: 'm1', getFlag: (scope, key) => key === 'spellFumble' ? record : (key === 'corruptionTier' ? record : null) })
+let cardCount = 0
+// Each card gets its own id: once-only rolls are remembered per card.
+const card = record => ({ id: `m${++cardCount}`, getFlag: () => record })
 
 describe('reading the result rows', () => {
   test('a row calls for the Luck d6 only when it names one', () => {
@@ -134,6 +136,15 @@ describe('rolling corruption', () => {
     await rollSpellFumble(card(record), 'corruption')
     expect(actor.system.class.corruption).toBe('<p>Old</p><p>The caster\'s hands turn blue. <em>(Chill Touch)</em></p>')
     expect(created[0].flags['dcc.corruptionTier']).toBeUndefined()
+  })
+
+  test('the corruption roll is made once per card', async () => {
+    nextDie = 2
+    const message = card(record)
+    await rollSpellFumble(message, 'corruption')
+    expect(await rollSpellFumble(message, 'corruption')).toBe(null)
+    expect(actor.update).toHaveBeenCalledTimes(1)
+    expect(created).toHaveLength(1)
   })
 
   test('a tier referral records nothing and hands on to the tier table, which clamps a low roll', async () => {

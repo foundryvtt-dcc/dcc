@@ -1322,5 +1322,6 @@
   "DCC.SpellFumblePatronTaintFlavor": "{spell}: corruzione del patrono ({patron})",
   "DCC.SpellFumbleCorruptionRecorded": "Aggiunto alla Corruzione di {actor}.",
   "DCC.SpellFumbleNoPatronTaintTable": "Nessuna tabella della corruzione del patrono trovata per {patron}. Vedi la descrizione del patrono.",
-  "DCC.SpellFumbleTableMissing": "Tabella \"{table}\" non trovata."
+  "DCC.SpellFumbleTableMissing": "Tabella \"{table}\" non trovata.",
+  "DCC.SpellFumbleRollFailed": "Il tiro non è riuscito. Controlla il campo Corruzione e la console (F12)."
 }

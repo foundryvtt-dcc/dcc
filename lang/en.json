@@ -1322,5 +1322,6 @@
   "DCC.SpellFumblePatronTaintFlavor": "{spell}: patron taint ({patron})",
   "DCC.SpellFumbleCorruptionRecorded": "Added to {actor}'s Corruption.",
   "DCC.SpellFumbleNoPatronTaintTable": "No patron taint table found for {patron}. See the patron's description.",
-  "DCC.SpellFumbleTableMissing": "Table \"{table}\" was not found."
+  "DCC.SpellFumbleTableMissing": "Table \"{table}\" was not found.",
+  "DCC.SpellFumbleRollFailed": "The roll failed. Check the Corruption field and the console (F12)."
 }

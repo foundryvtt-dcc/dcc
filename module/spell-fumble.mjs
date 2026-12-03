@@ -16,7 +16,8 @@
  *   - the spell's corruption table (`<spell name> Corruption`)
  *   - patron taint (only when the caster has a patron)
  *
- * Nothing rolls until someone clicks. A corruption result that only refers
+ * Nothing rolls until someone clicks. The corruption rolls write to the
+ * caster, so each is made once per card. A corruption result that only refers
  * on to minor, major or greater corruption gets a follow-up button for that
  * table (d10, minus the spell's level, plus the Luck modifier: core rulebook
  * p. 116). Any other corruption result, and every minor / major / greater
@@ -61,6 +62,44 @@ const TIER_LABELS = {
 
 /** Cards with a click in flight, keyed `<messageId>:<roll>` (double-click guard). */
 const rollsInFlight = new Set()
+
+/**
+ * Rolls that write to the caster and so are made once per card: the spell's
+ * corruption roll and the minor / major / greater follow-up.
+ */
+const ONCE_ONLY_ROLLS = ['corruption', 'tier']
+
+/**
+ * Once-only rolls made this session, keyed `<messageId>:<roll>`. The card's
+ * `rolled` flag is the durable record, but a user who cannot update the card
+ * can't stamp it, so the client also remembers.
+ */
+const rollsMade = new Set()
+
+/**
+ * Whether a once-only roll was already made from a card.
+ * @param {ChatMessage} message
+ * @param {'spellFumble'|'corruptionTier'} flag - the card's record
+ * @param {string} key - one of {@link ONCE_ONLY_ROLLS}
+ * @returns {boolean}
+ */
+function alreadyRolled (message, flag, key) {
+  return rollsMade.has(`${message?.id}:${key}`) || !!message?.getFlag?.('dcc', flag)?.rolled?.[key]
+}
+
+/**
+ * Record a once-only roll before it is made, so a second click (here or on
+ * another client) finds it taken.
+ * @param {ChatMessage} message
+ * @param {'spellFumble'|'corruptionTier'} flag
+ * @param {string} key
+ */
+async function markRolled (message, flag, key) {
+  rollsMade.add(`${message.id}:${key}`)
+  if (message.canUserModify?.(game.user, 'update')) {
+    await message.update({ [`flags.dcc.${flag}.rolled.${key}`]: true })
+  }
+}
 
 /**
  * Whether the natural-1 roll offers are on in this world.
@@ -134,7 +173,8 @@ export function rowCallsForD6 (html) {
 
 /**
  * Which corruption table a corruption result refers on to, if any. A row
- * counts as a referral when it links one of the three core-book tables, or
+ * counts as a referral when it links one of the three core-book tables
+ * (by number, so a translated table name still matches), or
  * when it is no more than the tier itself ("minor corruption;", "greater").
  * A longer row that only mentions a tier in passing is a result in its own
  * right.
@@ -143,7 +183,7 @@ export function rowCallsForD6 (html) {
  */
 export function corruptionTierReferral (html) {
   const raw = String(html ?? '')
-  const linked = raw.match(/Table 5-([345])\b/)
+  const linked = raw.match(/\b5-([345])\b/)
   if (linked) return TIER_BY_TABLE_NUMBER[linked[1]]
   const text = plainText(raw)
   if (text.length > 40) return null
@@ -220,7 +260,8 @@ export function spellFumbleHtml (record, actor) {
     const label = roll === 'luck'
       ? game.i18n.format('DCC.SpellFumbleRollLuck', { formula: `1d6${signed(luckModifier(actor))}` })
       : game.i18n.localize(ROLL_LABELS[roll])
-    buttons.push(`<button type="button" class="spell-fumble-roll" data-action="spellFumbleRoll" data-roll="${roll}">${label}</button>`)
+    const done = record.rolled?.[roll] === true ? ' data-rolled="true"' : ''
+    buttons.push(`<button type="button" class="spell-fumble-roll" data-action="spellFumbleRoll" data-roll="${roll}"${done}>${label}</button>`)
   }
   if (!buttons.length) return ''
   const hint = game.i18n.localize('DCC.SpellFumbleHint')
@@ -236,12 +277,13 @@ export function spellFumbleHtml (record, actor) {
  */
 export function corruptionTierHtml (record, actor) {
   const tier = record?.tier
-  if (!TIER_LABELS[tier]) return ''
+  if (!Object.hasOwn(TIER_LABELS, tier)) return ''
   const label = game.i18n.format('DCC.SpellFumbleRollCorruptionTier', {
     tier: game.i18n.localize(TIER_LABELS[tier]),
     formula: corruptionTierFormula(record, actor)
   })
-  return `<div class="dcc-spell-fumble"><button type="button" class="spell-fumble-roll" data-action="corruptionTierRoll">${label}</button></div>`
+  const done = record.rolled?.tier === true ? ' data-rolled="true"' : ''
+  return `<div class="dcc-spell-fumble"><button type="button" class="spell-fumble-roll" data-action="corruptionTierRoll"${done}>${label}</button></div>`
 }
 
 /**
@@ -422,6 +464,8 @@ export async function rollSpellFumble (message, rollKey) {
     })
   }
 
+  if (alreadyRolled(message, 'spellFumble', 'corruption')) return null
+  await markRolled(message, 'spellFumble', 'corruption')
   const tier = corruptionTierReferral(text)
   const recorded = tier ? false : await appendCorruption(actor, text, record.spellName)
   return postFollowUp({
@@ -445,8 +489,8 @@ export async function rollSpellFumble (message, rollKey) {
  */
 export async function rollCorruptionTier (message) {
   const record = message?.getFlag?.('dcc', 'corruptionTier')
-  const tableName = CORRUPTION_TIER_TABLES[record?.tier]
-  if (!tableName) return null
+  const tableName = Object.hasOwn(CORRUPTION_TIER_TABLES, record?.tier ?? '') ? CORRUPTION_TIER_TABLES[record.tier] : null
+  if (!tableName || alreadyRolled(message, 'corruptionTier', 'tier')) return null
   const actor = await recordActor(record)
   if (!actor?.isOwner) return null
   const table = await findRollTableByName(tableName)
@@ -454,6 +498,7 @@ export async function rollCorruptionTier (message) {
     ui.notifications?.warn(game.i18n.format('DCC.SpellFumbleTableMissing', { table: tableName }))
     return null
   }
+  await markRolled(message, 'corruptionTier', 'tier')
   const { roll, result } = await rollOnTable(table, corruptionTierFormula(record, actor))
   const text = resultText(result)
   const recorded = await appendCorruption(actor, text, record.spellName)
@@ -471,8 +516,9 @@ export async function rollCorruptionTier (message) {
 }
 
 /**
- * Wire a section's buttons: disabled for users who don't own the caster,
- * otherwise one roll per click with a guard against double clicks.
+ * Wire a section's buttons: disabled for users who don't own the caster and
+ * for a once-only roll already made, otherwise one roll per click with a
+ * guard against double clicks.
  * @param {HTMLElement} container
  * @param {string} selector
  * @param {boolean} allowed
@@ -481,24 +527,28 @@ export async function rollCorruptionTier (message) {
  */
 function wireButtons (container, selector, allowed, messageId, run) {
   for (const button of container.querySelectorAll(selector)) {
-    if (!allowed) {
+    const rollKey = button.dataset.roll ?? 'tier'
+    const once = ONCE_ONLY_ROLLS.includes(rollKey)
+    const taken = () => once && (button.dataset.rolled === 'true' || rollsMade.has(`${messageId}:${rollKey}`))
+    if (!allowed || taken()) {
       button.disabled = true
       continue
     }
     button.addEventListener('click', async event => {
       event.preventDefault()
       event.stopPropagation()
-      const key = `${messageId}:${button.dataset.roll ?? 'tier'}`
-      if (rollsInFlight.has(key)) return
+      const key = `${messageId}:${rollKey}`
+      if (rollsInFlight.has(key) || taken()) return
       rollsInFlight.add(key)
       button.disabled = true
       try {
         await run(button)
       } catch (err) {
         console.error('DCC | spell fumble roll failed', err)
+        ui.notifications?.error(game.i18n.localize('DCC.SpellFumbleRollFailed'))
       } finally {
         rollsInFlight.delete(key)
-        button.disabled = false
+        button.disabled = taken()
       }
     })
   }

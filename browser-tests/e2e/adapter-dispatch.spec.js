@@ -2117,7 +2117,13 @@ test.describe('DCC Adapter Dispatch Validation', () => {
           const corruptionBefore = actor.system.class.corruption
           buttons?.find(b => b.dataset.roll === 'corruption')?.click()
           const corruptionAfter = await poll(() => actor.system.class.corruption.includes('p965 scales') ? actor.system.class.corruption : null)
-          return { offered, corruptionBefore, corruptionAfter }
+          // The follow-up card posts after the sheet write: wait for it so
+          // teardown doesn't delete the actor under the click handler.
+          const followUp = await poll(() => game.messages.contents.find(m => !before.has(m.id) && m.getFlag('dcc', 'RollType') === 'SpellFumble'))
+          const lockedAfterRoll = await poll(() => document.querySelector(`[data-message-id="${card?.id}"] .dcc-spell-fumble button[data-roll="corruption"]`)?.disabled)
+          await followUp?.delete()
+          await card?.delete()
+          return { offered, corruptionBefore, corruptionAfter, lockedAfterRoll }
         } finally {
           CONFIG.Dice.randomUniform = origRandomUniform
           await game.settings.set('dcc', 'spellFumbleRolls', prevSetting)
@@ -2131,6 +2137,7 @@ test.describe('DCC Adapter Dispatch Validation', () => {
       expect(result.corruptionBefore).not.toContain('p965 scales')
       expect(result.corruptionAfter).toContain('p965 scales')
       expect(result.corruptionAfter).toContain('P965-Spell')
+      expect(result.lockedAfterRoll, 'the corruption roll is made once per card').toBe(true)
     })
 
     test('ctrl-click on the NPC sheet cast button opens the modifier dialog with no spellburn term', async ({ page }) => {
