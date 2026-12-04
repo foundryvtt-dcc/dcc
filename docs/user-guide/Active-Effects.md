@@ -7,7 +7,7 @@ Active Effects allow you to create temporary or permanent modifications to chara
 Active Effects can modify any numeric value on an actor's data. They can come from:
 
 - **Conditions** (e.g., stunned, blessed, cursed)
-- **Magic items** (e.g., +1 Strength while equipped)
+- **Magic items** (e.g., +1 Strength while carrying a magic belt)
 - **Spell effects** (e.g., -2 to next attack)
 - **Class abilities** or other sources
 
@@ -143,7 +143,7 @@ If the referenced path doesn't exist or isn't a number, it resolves to `0`. A wa
    - Enable **Transfer to Actor** (should be enabled by default for items)
 4. The effect applies while the character carries the ring and stops when the ring leaves their inventory. (On weapons and armor, effects also stop while the item is unequipped.)
 
-### Example 4: "+1 Strength while equipped" (Magic Item Ability Bonus)
+### Example 4: "+1 Strength" (Magic Item Ability Bonus)
 
 1. Open the item and go to its **Effects** tab
 2. Click **Create Effect**
@@ -151,7 +151,7 @@ If the referenced path doesn't exist or isn't a number, it resolves to `0`. A wa
    - Name: "Strength +1"
    - Add change: Key: `system.abilities.str.otherMod`, Mode: Add, Value: 1
    - Enable **Transfer to Actor** (should be enabled by default for items)
-4. While the item is equipped, the character's *effective* Strength — and Strength modifier — go up by 1. The base Strength score on the sheet stays hand-editable the whole time (spellburn, ability damage, and other base-score edits work normally), and unequipping the item removes the bonus cleanly.
+4. While the character carries the item (and, for a weapon or armor, while it is equipped), the character's *effective* Strength — and Strength modifier — go up by 1. The base Strength score on the sheet stays hand-editable the whole time (spellburn, ability damage, and other base-score edits work normally), and removing the item (or unequipping a weapon or armor) removes the bonus cleanly.
 
 Target the `otherMod` key, not `system.abilities.str.value` — on system versions before 0.70.17 an effect on the `value` field permanently corrupted the score, and on later versions it locks the score against hand-edits while active.
 

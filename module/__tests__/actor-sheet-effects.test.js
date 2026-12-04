@@ -45,7 +45,7 @@ describe('collectTransferredActiveEffects', () => {
     expect(collectTransferredActiveEffects(a).map(e => e.id)).toEqual(['xfer'])
   })
 
-  test('excludes effects from unequipped items', () => {
+  test('excludes effects from unequipped armor', () => {
     const a = actor({ items: [item([effect('hidden', [])], false)] })
     expect(collectTransferredActiveEffects(a)).toEqual([])
   })
@@ -202,7 +202,7 @@ describe('cross-cutting: equipped-item transferred effects feed all four builder
     expect(prepareAbilityEffects(a).lck.map(e => e.id)).toEqual(['ring'])
   })
 
-  test('an unequipped item effect does NOT show up', () => {
+  test('an unequipped armor effect does NOT show up', () => {
     const a = actor({ items: [item([effect('stowed', [{ key: 'system.saves.ref.value', value: '+3', type: 'add' }])], false)] })
     expect(prepareSaveEffects(a).ref).toEqual([])
   })
