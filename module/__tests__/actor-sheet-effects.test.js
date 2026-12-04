@@ -25,8 +25,9 @@ const effect = (id, changes, extra = {}) => ({
 })
 
 // actor.effects + actor.items[].effects, where each item has system.equipped.
-// Items default to armor, a type whose effects depend on being equipped.
-const actor = ({ effects = [], items = [] } = {}) => ({ effects, items })
+// Actors default to PCs and items to armor, the case where `equipped` decides
+// whether an item's effects apply.
+const actor = ({ effects = [], items = [], type = 'Player' } = {}) => ({ type, effects, items })
 const item = (effects, equipped, type = 'armor') => ({ type, system: equipped === undefined ? {} : { equipped }, effects })
 
 describe('collectTransferredActiveEffects', () => {
@@ -53,6 +54,11 @@ describe('collectTransferredActiveEffects', () => {
   test('includes effects from unequipped items that have no equip control', () => {
     const a = actor({ items: [item([effect('ring', [])], false, 'equipment')] })
     expect(collectTransferredActiveEffects(a).map(e => e.id)).toEqual(['ring'])
+  })
+
+  test('includes effects from unequipped NPC armor (NPC sheets have no equip control)', () => {
+    const a = actor({ type: 'NPC', items: [item([effect('plate', [])], false)] })
+    expect(collectTransferredActiveEffects(a).map(e => e.id)).toEqual(['plate'])
   })
 
   test('treats an item with no equipped flag as equipped (default true)', () => {

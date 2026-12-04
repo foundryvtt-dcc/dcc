@@ -370,7 +370,7 @@ Effects can have various durations:
 ## Tips
 
 1. **Stacking**: Multiple effects with the same attribute key will stack if using "Add" mode
-2. **Equipment**: Effects on weapons and armor only apply while the item is equipped. Effects on other items (equipment, treasure, and so on) apply whenever the character carries the item, since those have no equipped checkbox
+2. **Equipment**: Effects on a player character's weapons and armor only apply while the item is equipped. Effects on other items (equipment, treasure, and so on), and on any item an NPC carries, apply whenever the item is carried, since those have no equipped checkbox
 3. **Order of Operations**: Effects are applied in this order: Custom, Multiply, Add, Upgrade/Downgrade, Override
 4. **Testing**: Use the browser console to check `actor.system` to find the exact path for attributes
 
@@ -422,7 +422,7 @@ The fields affected are the ones you can type into on the sheet: ability scores 
 
 1. Check the attribute key is spelled correctly (case-sensitive)
 2. Ensure the effect is not disabled
-3. For effects on a weapon or armor, verify the item is equipped
+3. For effects on a player character's weapon or armor, verify the item is equipped
 4. Check the console (F12) for any error messages
 5. Verify the value is appropriate for the mode (numbers for Add/Multiply)
 6. If the key is an `otherMod`-style field, confirm the related auto-calculation is enabled — for example, `system.attributes.ac.otherMod` on a PC only applies while auto-calculate AC is on
