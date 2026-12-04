@@ -23,7 +23,7 @@
   &.npc-weapon-list {
     display: grid;
     font-family: var(--system-data-font), serif;
-    grid-template-columns: 25px minmax(110px, 1fr) 55px 60px minmax(100px, 2fr) 48px;
+    grid-template-columns: min-content 25px minmax(110px, 1fr) 55px 60px minmax(100px, 2fr) 48px;
   }
 
   .weapon-list-header {
