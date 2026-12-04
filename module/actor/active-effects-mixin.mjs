@@ -2,6 +2,7 @@
 
 import DCCActiveEffect from '../active-effect.js'
 import DiceChain from '../dice-chain.js'
+import { itemEffectsApply } from '../item-effects.mjs'
 
 /**
  * Active-Effects application mixin for {@link DCCActor}.
@@ -68,10 +69,10 @@ export const ActiveEffectsMixin = (Base) => class extends Base {
       }
     }
 
-    // Collect transferring effects from equipped items
+    // Collect transferring effects from items whose effects apply (weapons and
+    // armor only while equipped; see itemEffectsApply)
     for (const item of this.items) {
-      const isEquipped = item.system?.equipped ?? true
-      if (isEquipped) {
+      if (itemEffectsApply(item)) {
         for (const effect of item.effects) {
           if (!effect.disabled && !effect.isSuppressed && effect.transfer) {
             effects.push(effect)

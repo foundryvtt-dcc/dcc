@@ -2,7 +2,6 @@
 
 import { getSingleActionDie, inferWeaponDie } from './utilities.js'
 import { strayElfDetectSecretDoorsReset } from './stray-elf-detect-secret-doors.mjs'
-import { EQUIPPABLE_ITEM_TYPES } from './item-piles-support.js'
 
 /**
  * Core class keys used for migration lookups
@@ -98,14 +97,8 @@ async function buildClassNameLookup () {
  * `aggregate.hp` bar (#911) when their bar1 is still the system default.
  * A separate ceiling from 0.74 so worlds already swept for #962 still adopt
  * the bar.
- *
- * 0.76: re-equip physical items other than weapons and armor (#1171). Only
- * weapons and armor have an equip control, so any other item left unequipped
- * kept its effects off for good. Item Piles used to unequip every transferred
- * item; some compendium gear (dcc-core-book) also ships unequipped and is
- * normalized by the same sweep.
  */
-export const NEEDS_MIGRATION_VERSION = 0.76
+export const NEEDS_MIGRATION_VERSION = 0.75
 
 /**
  * World settings whose default changed from `false` to `true` in 0.74
@@ -697,19 +690,6 @@ export const migrateItemData = function (item, options = {}) {
       if (damageWeapon) {
         updateData['system.damageWeapon'] = damageWeapon
       }
-    }
-  }
-
-  // Re-equip items other than weapons and armor (#1171). Only those two types
-  // have an equip control, so any other unequipped item (left that way by
-  // Item Piles, or shipped unequipped in a compendium) has its effects stuck
-  // off. Gated to the 0.76 sweep so a later bump never undoes a value set on
-  // purpose by a macro or module.
-  const currentVersion = game.settings.get('dcc', 'systemMigrationVersion')
-  if (currentVersion < 0.76 && !EQUIPPABLE_ITEM_TYPES.includes(item.type)) {
-    const source = item._source?.system ?? item.system
-    if (source?.equipped === false) {
-      updateData['system.equipped'] = true
     }
   }
 

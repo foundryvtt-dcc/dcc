@@ -23,7 +23,7 @@ Active Effects can modify any numeric value on an actor's data. They can come fr
 
 1. Open any item (weapon, armor, equipment, etc.)
 2. Click the **Effects** tab
-3. Use the **Create Effect** button to add effects that will apply when the item is equipped
+3. Use the **Create Effect** button to add effects that apply to the character carrying the item (weapons and armor only while equipped)
 
 ## Creating an Effect
 
@@ -141,7 +141,7 @@ If the referenced path doesn't exist or isn't a number, it resolves to `0`. A wa
    - Name: "Ring of Protection +1"
    - Add change: Key: `system.attributes.ac.otherMod`, Mode: Add, Value: 1
    - Enable **Transfer to Actor** (should be enabled by default for items)
-4. The effect will automatically apply when the item is equipped and remove when unequipped
+4. The effect applies while the character carries the ring and stops when the ring leaves their inventory. (On weapons and armor, effects also stop while the item is unequipped.)
 
 ### Example 4: "+1 Strength while equipped" (Magic Item Ability Bonus)
 
@@ -370,7 +370,7 @@ Effects can have various durations:
 ## Tips
 
 1. **Stacking**: Multiple effects with the same attribute key will stack if using "Add" mode
-2. **Equipment**: Effects on items only apply when the item is equipped (for armor/weapons)
+2. **Equipment**: Effects on weapons and armor only apply while the item is equipped. Effects on other items (equipment, treasure, and so on) apply whenever the character carries the item, since those have no equipped checkbox
 3. **Order of Operations**: Effects are applied in this order: Custom, Multiply, Add, Upgrade/Downgrade, Override
 4. **Testing**: Use the browser console to check `actor.system` to find the exact path for attributes
 
@@ -422,7 +422,7 @@ The fields affected are the ones you can type into on the sheet: ability scores 
 
 1. Check the attribute key is spelled correctly (case-sensitive)
 2. Ensure the effect is not disabled
-3. For item effects, verify the item is equipped
+3. For effects on a weapon or armor, verify the item is equipped
 4. Check the console (F12) for any error messages
 5. Verify the value is appropriate for the mode (numbers for Add/Multiply)
 6. If the key is an `otherMod`-style field, confirm the related auto-calculation is enabled — for example, `system.attributes.ac.otherMod` on a PC only applies while auto-calculate AC is on

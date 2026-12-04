@@ -1,12 +1,5 @@
 /* global foundry, game, Item */
-
-/**
- * Item types a player can equip and unequip from the sheet. Every other
- * physical item type has an `equipped` field but no control for it, and
- * `DCCActiveEffect.apply` skips effects from unequipped items, so the system
- * must not unequip them: their effects could never be turned back on (#1171).
- */
-export const EQUIPPABLE_ITEM_TYPES = ['weapon', 'armor']
+import { EQUIPPABLE_ITEM_TYPES } from './item-effects.mjs'
 
 /**
  * Item Piles ITEM_TRANSFORMER: adjust an item's data as it moves into or out
