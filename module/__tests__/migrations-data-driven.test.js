@@ -472,6 +472,22 @@ describe('migrateItemData — V14 ActiveEffect numeric mode → string type', ()
   })
 })
 
+// #1171: Item Piles used to unequip every transferred item, and only weapons
+// and armor have an equip control, so effects on anything else stayed off.
+describe('migrateItemData — re-equip items Item Piles left unequipped (#1171)', () => {
+  test('re-equips an unequipped equipment item, leaving weapons and armor alone', () => {
+    expect(migrateItemData({ type: 'equipment', _source: { system: { equipped: false } } }))
+      .toEqual({ 'system.equipped': true })
+    expect(migrateItemData({ type: 'armor', _source: { system: { equipped: false } } })).toEqual({})
+    expect(migrateItemData({ type: 'weapon', _source: { system: { equipped: false, damageWeapon: '1d6' } } })).toEqual({})
+  })
+
+  test('does not fire once the world is migrated past 0.76', () => {
+    globalThis.game.settings.get = vi.fn(() => 0.76)
+    expect(migrateItemData({ type: 'equipment', _source: { system: { equipped: false } } })).toEqual({})
+  })
+})
+
 // #907: persist the weapon-die split for legacy-shape weapons (`damage`
 // stored with no `damageWeapon`). The runtime heuristic in item.js is gone,
 // so this branch is what lets old weapons track the actor's current damage

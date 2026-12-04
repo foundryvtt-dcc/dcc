@@ -1,4 +1,35 @@
 /* global foundry, game, Item */
+
+/**
+ * Item types a player can equip and unequip from the sheet. Every other
+ * physical item type has an `equipped` field but no control for it, so it
+ * must stay equipped: `DCCActiveEffect.apply` skips effects from unequipped
+ * items, and an item of those types left unequipped can never get its
+ * effects back (#1171).
+ */
+export const EQUIPPABLE_ITEM_TYPES = ['weapon', 'armor']
+
+/**
+ * Item Piles ITEM_TRANSFORMER: adjust an item's data as it moves into or out
+ * of a pile. Mutates and returns `itemData`.
+ * @param {object} itemData - Plain item data (`toObject()` shape)
+ * @returns {object} The same item data
+ */
+export function transformItemForItemPiles (itemData) {
+  // Weapons and armor arrive unequipped, so a picked-up weapon or armor isn't
+  // wielded or worn until the player equips it from the sheet
+  if (EQUIPPABLE_ITEM_TYPES.includes(itemData?.type) && itemData.system?.equipped) {
+    itemData.system.equipped = false
+  }
+  // Transferring spells doesn't make a lot of sense, but if it happens the lost flag and mercurial effect should be cleared
+  ['lost', 'mercurialEffect'].forEach(key => {
+    if (itemData?.system?.[key] !== undefined) {
+      delete itemData.system[key]
+    }
+  })
+  return itemData
+}
+
 export async function setupItemPilesForDCC () {
   const baseConfig = {
     VERSION: '1.2.0',
@@ -21,19 +52,7 @@ export async function setupItemPilesForDCC () {
     ],
 
     // This function is an optional system handler that specifically transforms an item when it is added to actors
-    ITEM_TRANSFORMER: async (itemData) => {
-      // Transferred items should become unequipped
-      if (itemData?.system?.equipped) {
-        itemData.system.equipped = false
-      }
-      // Transferring spells doesn't make a lot of sense, but if it happens the lost flag and mercurial effect should be cleared
-      ['lost', 'mercurialEffect'].forEach(key => {
-        if (itemData?.system?.[key] !== undefined) {
-          delete itemData.system[key]
-        }
-      })
-      return itemData
-    },
+    ITEM_TRANSFORMER: async (itemData) => transformItemForItemPiles(itemData),
 
     // This function is an optional system handler that specifically transforms an item's price into a more unified numeric format
     ITEM_COST_TRANSFORMER: (item, currencies) => {

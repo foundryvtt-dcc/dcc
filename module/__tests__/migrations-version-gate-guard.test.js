@@ -45,7 +45,7 @@ const antiPattern = /currentVersion\s*(?:<=?|>=?|===?|!==?)\s*0\.(?:0\d|1\d|2[01
 describe('classifyMigrationDecision', () => {
   test('exported floor + ceiling constants', () => {
     expect(MINIMUM_SUPPORTED_VERSION).toBe(0.22)
-    expect(NEEDS_MIGRATION_VERSION).toBe(0.75)
+    expect(NEEDS_MIGRATION_VERSION).toBe(0.76)
   })
 
   test('fresh world (default: 0) runs migrateWorld', () => {
@@ -103,8 +103,12 @@ describe('classifyMigrationDecision', () => {
     expect(classifyMigrationDecision(0.74)).toBe('run')
   })
 
-  test('already migrated (0.75) skips', () => {
-    expect(classifyMigrationDecision(0.75)).toBe('skip')
+  test('previous ceiling (0.75) re-runs for the #1171 Item Piles re-equip', () => {
+    expect(classifyMigrationDecision(0.75)).toBe('run')
+  })
+
+  test('already migrated (0.76) skips', () => {
+    expect(classifyMigrationDecision(0.76)).toBe('skip')
   })
 
   test('above ceiling skips', () => {
