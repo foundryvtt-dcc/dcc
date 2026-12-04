@@ -5,7 +5,7 @@ import { itemEffectsApply } from './item-effects.mjs'
 
 /**
  * Custom ActiveEffect class for DCC system
- * Handles signed string values ("+5", "-2", "0"), equipped status for PC weapon and armor effects,
+ * Handles signed string values ("+5", "-2", "0"), equipped status for weapon and armor effects,
  * and custom DCC effect types like dice chain adjustments
  */
 export default class DCCActiveEffect extends ActiveEffect {
@@ -42,15 +42,15 @@ export default class DCCActiveEffect extends ActiveEffect {
 
   /**
    * Override apply to handle equipped status for item effects
-   * Effects from a PC's unequipped weapons and armor should not be applied
+   * Effects from unequipped weapons and armor should not be applied
    * @param {Actor} actor - The Actor to whom this effect should be applied
    * @param {EffectChangeData} change - The change data being applied
    * @returns {object} - The changes to apply
    */
   apply (actor, change) {
-    // Skip effects from a PC's unequipped weapons and armor (see itemEffectsApply)
+    // Skip effects from unequipped weapons and armor (see itemEffectsApply)
     const parentItem = this.parent
-    if (parentItem?.documentName === 'Item' && !itemEffectsApply(parentItem, actor)) {
+    if (parentItem?.documentName === 'Item' && !itemEffectsApply(parentItem)) {
       return {}
     }
 

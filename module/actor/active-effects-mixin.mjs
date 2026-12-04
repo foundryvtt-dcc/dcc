@@ -69,10 +69,10 @@ export const ActiveEffectsMixin = (Base) => class extends Base {
       }
     }
 
-    // Collect transferring effects from items whose effects apply (a PC's
-    // weapons and armor only while equipped; see itemEffectsApply)
+    // Collect transferring effects from items whose effects apply (weapons and
+    // armor only while equipped; see itemEffectsApply)
     for (const item of this.items) {
-      if (itemEffectsApply(item, this)) {
+      if (itemEffectsApply(item)) {
         for (const effect of item.effects) {
           if (!effect.disabled && !effect.isSuppressed && effect.transfer) {
             effects.push(effect)

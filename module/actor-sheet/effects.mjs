@@ -23,9 +23,9 @@ import { itemEffectsApply } from '../item-effects.mjs'
 /**
  * Collect the active effects that apply to an actor for sheet display: enabled,
  * non-suppressed effects directly on the actor, plus enabled, non-suppressed,
- * *transferring* effects from its items, skipping a PC's unequipped weapons
- * and armor (see {@link itemEffectsApply}; an item with no `equipped` flag
- * counts as equipped).
+ * *transferring* effects from its items, skipping unequipped weapons and armor
+ * (see {@link itemEffectsApply}; an item with no `equipped` flag counts as
+ * equipped).
  * @param {Actor} actor
  * @returns {ActiveEffect[]}
  */
@@ -41,7 +41,7 @@ export function collectTransferredActiveEffects (actor) {
 
   // Transferring effects from items whose effects apply
   for (const item of actor.items) {
-    if (itemEffectsApply(item, actor)) {
+    if (itemEffectsApply(item)) {
       for (const effect of item.effects) {
         if (!effect.disabled && !effect.isSuppressed && effect.transfer) {
           allEffects.push(effect)
