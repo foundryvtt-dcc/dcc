@@ -969,11 +969,12 @@ test.describe('DCC Active Effects', () => {
             { name: 'HP Boon', changes: [{ key: 'system.attributes.hp.max', value: '5', type: 'add' }], disabled: false },
             { name: 'Off Boon', changes: [{ key: 'system.abilities.per.value', value: '9', type: 'add' }], disabled: true }
           ])
-          // Equipped item with a transferring LCK effect; unequipped item with an AGL effect.
+          // Equipped item with a transferring LCK effect; unequipped armor with an AGL
+          // effect (only weapons and armor stop applying effects when unequipped).
           // Return order is not guaranteed — resolve by name.
           const charmItems = await actor.createEmbeddedDocuments('Item', [
             { type: 'equipment', name: 'Lucky Ring', system: { equipped: true } },
-            { type: 'equipment', name: 'Stowed Charm', system: { equipped: false } }
+            { type: 'armor', name: 'Stowed Charm', system: { equipped: false } }
           ])
           const ring = charmItems.find(i => i.name === 'Lucky Ring')
           const stowed = charmItems.find(i => i.name === 'Stowed Charm')

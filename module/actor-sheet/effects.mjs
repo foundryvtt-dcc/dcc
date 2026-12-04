@@ -1,3 +1,5 @@
+import { itemEffectsApply } from '../item-effects.mjs'
+
 /**
  * Active-effect summary builders for the DCC actor sheet.
  *
@@ -21,8 +23,9 @@
 /**
  * Collect the active effects that apply to an actor for sheet display: enabled,
  * non-suppressed effects directly on the actor, plus enabled, non-suppressed,
- * *transferring* effects from its equipped items. (An item with no `equipped`
- * flag is treated as equipped, matching the pre-extraction behavior.)
+ * *transferring* effects from its items, skipping unequipped weapons and armor
+ * (see {@link itemEffectsApply}; an item with no `equipped` flag counts as
+ * equipped).
  * @param {Actor} actor
  * @returns {ActiveEffect[]}
  */
@@ -36,10 +39,9 @@ export function collectTransferredActiveEffects (actor) {
     }
   }
 
-  // Effects from equipped items that transfer
+  // Transferring effects from items whose effects apply
   for (const item of actor.items) {
-    const isEquipped = item.system?.equipped ?? true
-    if (isEquipped) {
+    if (itemEffectsApply(item)) {
       for (const effect of item.effects) {
         if (!effect.disabled && !effect.isSuppressed && effect.transfer) {
           allEffects.push(effect)

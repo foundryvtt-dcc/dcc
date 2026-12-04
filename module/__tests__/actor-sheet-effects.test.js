@@ -25,8 +25,9 @@ const effect = (id, changes, extra = {}) => ({
 })
 
 // actor.effects + actor.items[].effects, where each item has system.equipped.
+// Items default to armor, a type whose effects depend on being equipped.
 const actor = ({ effects = [], items = [] } = {}) => ({ effects, items })
-const item = (effects, equipped) => ({ system: equipped === undefined ? {} : { equipped }, effects })
+const item = (effects, equipped, type = 'armor') => ({ type, system: equipped === undefined ? {} : { equipped }, effects })
 
 describe('collectTransferredActiveEffects', () => {
   test('includes enabled, non-suppressed effects directly on the actor', () => {
@@ -44,9 +45,14 @@ describe('collectTransferredActiveEffects', () => {
     expect(collectTransferredActiveEffects(a).map(e => e.id)).toEqual(['xfer'])
   })
 
-  test('excludes effects from unequipped items', () => {
+  test('excludes effects from unequipped armor', () => {
     const a = actor({ items: [item([effect('hidden', [])], false)] })
     expect(collectTransferredActiveEffects(a)).toEqual([])
+  })
+
+  test('includes effects from unequipped items that have no equip control', () => {
+    const a = actor({ items: [item([effect('ring', [])], false, 'equipment')] })
+    expect(collectTransferredActiveEffects(a).map(e => e.id)).toEqual(['ring'])
   })
 
   test('treats an item with no equipped flag as equipped (default true)', () => {
@@ -196,7 +202,7 @@ describe('cross-cutting: equipped-item transferred effects feed all four builder
     expect(prepareAbilityEffects(a).lck.map(e => e.id)).toEqual(['ring'])
   })
 
-  test('an unequipped item effect does NOT show up', () => {
+  test('an unequipped armor effect does NOT show up', () => {
     const a = actor({ items: [item([effect('stowed', [{ key: 'system.saves.ref.value', value: '+3', type: 'add' }])], false)] })
     expect(prepareSaveEffects(a).ref).toEqual([])
   })
