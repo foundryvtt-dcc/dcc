@@ -409,6 +409,27 @@ test.describe('DCC Sheet UI', () => {
       await expect(sheet.locator('.container-list .container-row')).toBeVisible()
       await expect(sheet.locator('.item-list-currency')).toBeVisible()
     })
+
+    test('NPC weapon rows have an equipped checkbox that equips the weapon', async ({ page }) => {
+      // Weapon effects only apply while equipped, so an NPC weapon that ends
+      // up unequipped (Item Piles transfer, import) needs a control on the
+      // default NPC sheet to turn it back on.
+      await page.evaluate(async () => {
+        const actor = await Actor.create({ name: 'V14 NPC Weapon Equip', type: 'NPC' })
+        await actor.createEmbeddedDocuments('Item', [
+          { type: 'weapon', name: 'V14 NPC Club', system: { melee: true, equipped: false } }
+        ])
+      })
+
+      await openActorSheet(page, 'V14 NPC Weapon Equip')
+      const checkbox = page.locator('.dcc.actor.sheet .npc-weapon-list .weapon input[type="checkbox"][name$=".system.equipped"]')
+      await expect(checkbox).not.toBeChecked()
+      await checkbox.evaluate(el => el.click())
+
+      await expect.poll(() => page.evaluate(() =>
+        game.actors.getName('V14 NPC Weapon Equip').items.getName('V14 NPC Club').system.equipped
+      )).toBe(true)
+    })
   })
 
   // ── Status Icons ─────────────────────────────────────────────────────
