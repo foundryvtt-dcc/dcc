@@ -2,10 +2,9 @@
 
 /**
  * Item types a player can equip and unequip from the sheet. Every other
- * physical item type has an `equipped` field but no control for it, so it
- * must stay equipped: `DCCActiveEffect.apply` skips effects from unequipped
- * items, and an item of those types left unequipped can never get its
- * effects back (#1171).
+ * physical item type has an `equipped` field but no control for it, and
+ * `DCCActiveEffect.apply` skips effects from unequipped items, so the system
+ * must not unequip them: their effects could never be turned back on (#1171).
  */
 export const EQUIPPABLE_ITEM_TYPES = ['weapon', 'armor']
 

@@ -103,7 +103,7 @@ describe('classifyMigrationDecision', () => {
     expect(classifyMigrationDecision(0.74)).toBe('run')
   })
 
-  test('previous ceiling (0.75) re-runs for the #1171 Item Piles re-equip', () => {
+  test('previous ceiling (0.75) re-runs for the item re-equip sweep', () => {
     expect(classifyMigrationDecision(0.75)).toBe('run')
   })
 
