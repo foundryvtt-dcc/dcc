@@ -141,6 +141,28 @@ export function formatMercurialDescriptionHTML (description) {
 }
 
 /**
+ * Ability modifier for a score, clamped into the modifier table's domain
+ *
+ * The table only spans 0-24. A bare `table[score] ?? 0` reads a score outside
+ * it as modifier 0, which is a real value in the 9-12 band, so the miss looks
+ * like a hit: a score of 25 came out as +0 rather than +6 (#987). A score past
+ * either edge takes that edge's modifier instead.
+ *
+ * The table is read at call time, and from `CONFIG.DCC` by default, because
+ * modules read and adjust `CONFIG.DCC.abilityModifiers` (xcc does).
+ *
+ * @param {number|string} score - The ability score to look up
+ * @param {Object<number, number>} [table] - Score to modifier table
+ * @return {number} - The modifier, or 0 when there is no table
+ */
+export function abilityModifier (score, table = CONFIG.DCC?.abilityModifiers) {
+  if (!table) return 0
+  if (table[score] !== undefined) return table[score]
+  const keys = Object.keys(table).map(Number)
+  return table[Math.max(Math.min(score, Math.max(...keys)), Math.min(...keys))] ?? 0
+}
+
+/**
  * Ensure modifiers have a + on the front of them if they aren't negative
  * @param {string} value - value to ensure has a plus
  * @param {boolean} includeZero - if true, will return +0 if the value is 0

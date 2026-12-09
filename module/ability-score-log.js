@@ -1,6 +1,7 @@
 /* global ChatMessage, CONFIG, foundry, game, Hooks, ui */
 
 import { getClassTraits } from './extension-api.mjs'
+import { abilityModifier } from './utilities.js'
 import { calculateMinimumHP, nightlyLuckRecovery } from './vendor/dcc-core-lib/index.js'
 
 /**
@@ -144,8 +145,8 @@ export function staminaHpDelta (actor, oldValue, newValue) {
  * @returns {Object}              {hpChange, oldMod, newMod}
  */
 export function staminaHpDeltaForLevel (level, oldValue, newValue) {
-  const oldMod = abilityMod(oldValue)
-  const newMod = abilityMod(newValue)
+  const oldMod = abilityModifier(oldValue)
+  const newMod = abilityModifier(newValue)
   return {
     hpChange: (newMod - oldMod) * hitPointRollCount(level),
     oldMod,
@@ -164,27 +165,6 @@ export function staminaHpDeltaForLevel (level, oldValue, newValue) {
  */
 function hitPointRollCount (level) {
   return calculateMinimumHP(Math.max(0, parseInt(level) || 0))
-}
-
-/**
- * Ability modifier for a score, clamped into the table's domain
- *
- * `CONFIG.DCC.abilityModifiers` only spans 0-24, and a bare `[score] || 0`
- * lookup reads an out-of-table score as modifier 0 - which is a real value in
- * the 9-12 band, so the miss is indistinguishable from a hit. That made a
- * Stamina 25 -> 23 burn compute a *positive* ΔHP (0 -> +5), handing the
- * character hit points for burning. Clamping to the table edges mirrors
- * `computeAbilityModifiers` (actor/derived-stats-mixin.mjs), so the log agrees
- * with the modifier shown on the sheet.
- * @param {number} score   The ability score to look up
- * @returns {number}       The modifier
- */
-function abilityMod (score) {
-  const table = CONFIG.DCC?.abilityModifiers
-  if (!table) return 0
-  if (table[score] !== undefined) return table[score]
-  const keys = Object.keys(table).map(Number)
-  return table[Math.max(Math.min(score, Math.max(...keys)), Math.min(...keys))] ?? 0
 }
 
 /**
@@ -510,8 +490,8 @@ export async function healAbilityLogEntry (actor, entryId, { healAll = false, an
     const oldValue = value
     value = Math.min(max, value + 1)
     if (hpRemaining > 0) {
-      const oldMod = abilityMod(oldValue)
-      const newMod = abilityMod(value)
+      const oldMod = abilityModifier(oldValue)
+      const newMod = abilityModifier(value)
       const delta = (newMod - oldMod) * hitPointRollCount(level)
       if (delta > 0) {
         const applied = Math.min(delta, hpRemaining)
