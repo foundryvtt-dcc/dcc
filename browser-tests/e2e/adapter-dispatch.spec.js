@@ -291,6 +291,41 @@ test.describe('DCC Adapter Dispatch Validation', () => {
       assertPath(line, 'adapter', { abilityId: 'lck' })
     })
 
+    // Extension pass-through (#987): a class module adds a conditional
+    // bonus or extra die per roll instead of rewriting CONFIG.DCC tables.
+    test('options.modifiers adds a caller bonus and extra die to the roll', async ({ page }) => {
+      await makePlayer(page, 'P1 Ability CallerMods')
+      const card = await page.evaluate(async () => {
+        await game.actors.getName('P1 Ability CallerMods').rollAbilityCheck('str', {
+          modifiers: [{ label: 'Athlete Luck', value: 2 }, { label: 'Training Die', dice: '1d5' }]
+        })
+        const deadline = Date.now() + 3000
+        while (Date.now() < deadline) {
+          const msg = game.messages.contents.findLast(m =>
+            m.speaker?.alias === 'P1 Ability CallerMods' && m.getFlag('dcc', 'RollType') === 'AbilityCheck')
+          if (msg) {
+            const roll = msg.rolls[0]
+            return {
+              formula: roll.formula,
+              dice: roll.dice.map(die => die.faces),
+              rollTotal: roll.total,
+              libTotal: msg.getFlag('dcc', 'libResult').total,
+              content: msg.content
+            }
+          }
+          await new Promise(resolve => setTimeout(resolve, 50))
+        }
+        return null
+      })
+      expect(card).not.toBeNull()
+      expect(card.dice).toEqual([20, 5])
+      expect(card.formula).toMatch(/\+ 2/)
+      // The lib replays Foundry's dice, so both totals agree
+      expect(card.libTotal).toBe(card.rollTotal)
+      expect(card.content).toContain('Athlete Luck')
+      expect(card.content).toContain('Training Die')
+    })
+
     // Phase 7 session 21 (legacy-decom step 1): roll-under (Luck) now
     // flows through the adapter via the lib's rollLuckCheck instead of
     // the legacy DCCRoll term-builder.

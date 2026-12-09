@@ -27,6 +27,40 @@ import { rollOrNullOnCancel } from '../roll-cancellation.mjs'
 const CHECK_PENALTY_ROLL_IDS = new Set(['str', 'agl', 'ref'])
 
 /**
+ * Normalize the extra modifiers a caller passed on `options.modifiers`
+ * (the extension pass-through for class modules, #987): each entry is
+ * `{ label, value }` for a flat bonus or penalty, or `{ label, dice }` for
+ * extra dice (`'1d5'`, `'-1d4'`). Entries with neither a non-zero number
+ * nor a dice string are dropped.
+ *
+ * @param {Object} options  Roll options
+ * @returns {Array<{label: string, value: (number|undefined), dice: (string|undefined)}>}
+ */
+export function callerModifiers (options = {}) {
+  const entries = Array.isArray(options.modifiers) ? options.modifiers : []
+  return entries.flatMap((entry) => {
+    const label = String(entry?.label ?? '')
+    if (typeof entry?.dice === 'string' && entry.dice.trim()) return [{ label, dice: entry.dice.trim() }]
+    const value = Number(entry?.value)
+    return Number.isFinite(value) && value !== 0 ? [{ label, value }] : []
+  })
+}
+
+/**
+ * The lib modifier lines for {@link callerModifiers}: `add` for a flat
+ * value, `add-dice` for dice. The label rides on the origin so the roll
+ * card's modifier breakdown names each one.
+ * @param {Object} options  Roll options
+ * @returns {Array<Object>} lib `RollModifier` entries
+ */
+function callerModifierLines (options) {
+  return callerModifiers(options).map(({ label, value, dice }) => {
+    const origin = { category: 'other', id: 'caller-modifier', label }
+    return dice ? { kind: 'add-dice', dice, origin } : { kind: 'add', value, origin }
+  })
+}
+
+/**
  * Ability/luck/initiative/hit-dice/saving-throw dispatch mixin for
  * {@link DCCActor}.
  *
@@ -66,6 +100,13 @@ export const RollsCheckMixin = (Base) => class extends Base {
    *
    * @param {String} abilityId  The ability ID (e.g. "str")
    * @param {Object} options    Options which configure how ability checks are rolled
+   * @param {Array<{label: string, value: number}|{label: string, dice: string}>} [options.modifiers]
+   *   Extra modifiers for this one roll, on top of the ability modifier: a
+   *   flat `value`, or extra `dice` such as `'1d5'`. Each is added to the
+   *   roll and named in the card's modifier breakdown; with the modifier
+   *   dialog open each is its own editable row. Ignored by roll-under
+   *   checks, which take no modifiers. This is how a class module adds a
+   *   conditional bonus without touching actor data or `CONFIG.DCC`.
    */
   async rollAbilityCheck (abilityId, options = {}) {
     return withRollErrorBoundary('rollAbilityCheck', game.i18n.localize('DCC.Check'), () => {
@@ -116,8 +157,9 @@ export const RollsCheckMixin = (Base) => class extends Base {
       ? actionDicePlan.choice.slot.die
       : null
     const die = overrideDie || normalizeLibDie(this.system.attributes.actionDice?.value || '1d20')
+    const modifiers = callerModifierLines(options)
     const runCheck = (mode, roller) =>
-      libRollCheck({ ability: abilityId, die }, character, { mode, roller, luckBurn: options.luckBurn })
+      libRollCheck({ ability: abilityId, die }, character, { mode, roller, luckBurn: options.luckBurn, modifiers })
 
     // Pass 1: ask the lib for the formula it wants rolled (no evaluation).
     const plan = runCheck('formula')
@@ -137,7 +179,9 @@ export const RollsCheckMixin = (Base) => class extends Base {
     // Pass 2: lib classifies the rolled result (crit / fumble / resources /
     // applied flags on modifiers). The sync roller returns the pre-rolled
     // natural so the lib doesn't re-roll.
-    const result = runCheck('evaluate', () => natural)
+    // Caller-supplied extra dice (`options.modifiers`) are replayed from the
+    // same Roll, in formula order, so the lib total matches the Roll's.
+    const result = runCheck('evaluate', foundryDiceRoller(foundryRoll, natural))
 
     // Spend the planned die (the tracker pip flips on the flag update) and
     // build the "Action N of M" chat line. Null plan ⇒ off-path, no line.
@@ -286,6 +330,11 @@ export const RollsCheckMixin = (Base) => class extends Base {
         formula: ensurePlus(abilityMod)
       }
     ]
+    // Caller-supplied modifiers (`options.modifiers`) get a row each, so the
+    // user sees them and can change them before rolling.
+    for (const { label, value, dice } of callerModifiers(options)) {
+      terms.push({ type: 'Modifier', label, formula: dice ? ensurePlus(dice) : ensurePlus(value) })
+    }
     const checkPenaltyTerm = this._checkPenaltyDialogTerm(abilityId)
     if (checkPenaltyTerm) terms.push(checkPenaltyTerm.term)
     const luckBurnTerm = buildLuckBurnTerm(this, { source: flavor })

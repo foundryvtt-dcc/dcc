@@ -89,6 +89,20 @@ test('adapter path invokes lib and renders ChatMessage', async () => {
   chatMessageCreateSpy.mockRestore()
 })
 
+test('options.modifiers adds a caller-supplied modifier to the roll and the breakdown (#987)', async () => {
+  rollToMessageMock.mockClear()
+
+  await actor.rollAbilityCheck('per', { modifiers: [{ label: 'Athlete Luck', value: 3 }, { label: 'Nothing', value: 0 }] })
+  const withBonus = rollToMessageMock.mock.calls[0][0].flags['dcc.libResult']
+  await actor.rollAbilityCheck('per')
+  const plain = rollToMessageMock.mock.calls[1][0].flags['dcc.libResult']
+
+  expect(withBonus.total).toBe(plain.total + 3)
+  const added = withBonus.modifiers.filter(m => m.origin?.id === 'caller-modifier')
+  expect(added).toHaveLength(1)
+  expect(added[0]).toMatchObject({ kind: 'add', value: 3, origin: { label: 'Athlete Luck' } })
+})
+
 test('rollUnder (Luck check) routes through the lib luck-check adapter path', async () => {
   rollToMessageMock.mockClear()
   const chatMessageCreateSpy = vi.spyOn(ChatMessage, 'create')
