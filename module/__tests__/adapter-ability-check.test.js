@@ -18,6 +18,7 @@ import { expect, test, vi } from 'vitest'
 import '../__mocks__/foundry.js'
 import DCCActor from '../actor.js'
 import { actorToCharacter } from '../adapter/character-accessors.mjs'
+import { callerModifiers } from '../actor/rolls-check-mixin.mjs'
 
 // Mock actor-level-change like actor.test.js does
 vi.mock('../actor-level-change.js')
@@ -87,6 +88,47 @@ test('adapter path invokes lib and renders ChatMessage', async () => {
   expect(chatMessageCreateSpy).toHaveBeenCalledTimes(1)
 
   chatMessageCreateSpy.mockRestore()
+})
+
+test('options.modifiers adds a caller-supplied modifier to the roll and the breakdown (#987)', async () => {
+  rollToMessageMock.mockClear()
+
+  await actor.rollAbilityCheck('per', { modifiers: [{ label: 'Athlete Luck', value: 3 }, { label: 'Nothing', value: 0 }] })
+  const withBonus = rollToMessageMock.mock.calls[0][0].flags['dcc.libResult']
+  await actor.rollAbilityCheck('per')
+  const plain = rollToMessageMock.mock.calls[1][0].flags['dcc.libResult']
+
+  expect(withBonus.total).toBe(plain.total + 3)
+  const added = withBonus.modifiers.filter(m => m.origin?.id === 'caller-modifier')
+  expect(added).toHaveLength(1)
+  expect(added[0]).toMatchObject({ kind: 'add', value: 3, origin: { label: 'Athlete Luck' } })
+})
+
+test('callerModifiers hands the lib only shapes it can total (#987)', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const out = callerModifiers({
+    modifiers: [
+      { label: 'Count filled in', dice: 'd5' },
+      { label: 'Negative, upper case', dice: '-1D4' },
+      { label: 'Dice wins', dice: '2d6', value: 3, id: 'training-die' },
+      { label: 'Truncated', value: 1.9 },
+      { value: -2 },
+      { label: 'Not a plain die', dice: '1d6r1' },
+      { label: 'Dice in value', value: '1d5' },
+      { label: 'Zero', value: 0 }
+    ]
+  })
+  expect(out).toEqual([
+    { id: 'caller-modifier', label: 'Count filled in', dice: '1d5' },
+    { id: 'caller-modifier', label: 'Negative, upper case', dice: '-1d4' },
+    { id: 'training-die', label: 'Dice wins', dice: '2d6' },
+    { id: 'caller-modifier', label: 'Truncated', value: 1 },
+    { id: 'caller-modifier', label: 'Modifier', value: -2 }
+  ])
+  // The two malformed entries are reported; a zero is dropped quietly
+  expect(warn).toHaveBeenCalledTimes(2)
+  warn.mockRestore()
+  expect(callerModifiers({})).toEqual([])
 })
 
 test('rollUnder (Luck check) routes through the lib luck-check adapter path', async () => {
