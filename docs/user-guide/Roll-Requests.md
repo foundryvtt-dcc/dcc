@@ -7,7 +7,7 @@ As Judge you can ask one character, several characters, or the whole party for a
 1. Open the **DCC tab** in the right-hand sidebar (the DCC logo) and click **Request Roll**. If you have PC tokens selected on the scene, those characters are preselected.
 2. Tick the **Characters** you want to roll — one, several, or **All Players** to ask everyone at once. Selecting PC tokens on the scene before you open the dialog ticks all of them for you; with no tokens selected the dialog opens with nothing ticked and **Request Roll** stays disabled until you pick someone.
 3. Pick the **Check** — the six ability checks come first, then the three saving throws (Reflex, Fortitude, Will), then the selected characters' class skills (e.g. Thief skills) and any custom skills from their Skills tabs.
-4. Optionally enter a **DC**.
+4. Optionally enter a **DC**. Tick **Keep the DC secret** if the players should not learn it (see [Keeping the DC secret](#keeping-the-dc-secret)).
 5. Click **Request Roll**.
 
 A card is posted to chat naming the character and showing a roll link, e.g. *"Judge asks Torvald to roll: DC 10 Agility Check"*. Ask more than one character and you get a single card listing every character with their own roll link.
@@ -17,6 +17,14 @@ A card is posted to chat naming the character and showing a roll link, e.g. *"Ju
 The player who owns a character clicks that character's link on the chat card and the check rolls exactly as if they had clicked it on their sheet — the roll modifier dialog (Ctrl/Cmd-click), action dice, and all other roll behavior apply. If a DC was set, the result card shows the DC and whether the roll **succeeded or failed**.
 
 Each player only gets a clickable link for **their own** characters. On a card asking several characters, the rows for everyone else's characters are shown as plain grey text, so there is no hunting for the right link and nothing to click by mistake. A player who owns more than one of the requested characters gets a live link for each of them, and you (the Judge) keep every row clickable so you can still roll on a player's behalf.
+
+## Keeping the DC secret
+
+With **Keep the DC secret** ticked, the request link reads *"Agility Check"* instead of *"DC 10 Agility Check"*, and the player's result card shows the roll with no DC and no Success or Failure. You still see both: your copy of the link carries the DC behind a crossed-out eye, and your copy of the result card adds a line such as *"DC 10 — Success"* that no player's screen shows. Luck the player burns on the card afterwards counts: your line updates when the burn is posted.
+
+From a macro or a region script, pass `secretDc: true` to `game.dcc.postRollRequest`.
+
+The DC is kept off the players' screens, not out of the data their browsers receive. A player who goes looking with the browser's developer tools can find it, and it appears in an exported chat log.
 
 ## Requesting rolls from a Scene Region (traps, hazards, thresholds)
 

@@ -270,6 +270,15 @@ describe('postRollRequest', () => {
     expect(payload.speaker).toEqual({ alias: 'Judge' })
   })
 
+  test('a secret DC is flagged on the link and left out of the skill label (#1169)', async () => {
+    const actor = mockActor({
+      system: { skills: { sneakSilently: { label: 'DCC.SneakSilently' } } }
+    })
+    await postRollRequest({ actor, checkValue: 'skill:sneakSilently', dc: 12, secretDc: true })
+    const payload = globalThis.ChatMessage.create.mock.calls[0][0]
+    expect(payload.content).toContain('[[/skill sneakSilently 12 secret=true actor=Actor.actor1]]{Sneak Silently Check}')
+  })
+
   test('skill requests carry the localized label with DC prefix', async () => {
     const actor = mockActor({
       system: { skills: { sneakSilently: { label: 'DCC.SneakSilently' } } }

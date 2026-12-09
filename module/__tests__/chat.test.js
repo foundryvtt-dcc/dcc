@@ -16,7 +16,7 @@ vi.mock('../apply-damage-dialog.js', () => ({
   })
 }))
 
-const { lookupCriticalRoll, buildMightyDeedPrompt, attachMightyDeedListeners, addChatMessageContextOptions, emoteAbilityRoll, emoteAttackRoll, emoteSavingThrowRoll } = await import('../chat.js')
+const { lookupCriticalRoll, buildMightyDeedPrompt, attachMightyDeedListeners, addChatMessageContextOptions, emoteAbilityRoll, emoteAttackRoll, emoteSavingThrowRoll, addSecretDcVerdict } = await import('../chat.js')
 const { getCritTableResult } = await import('../utilities.js')
 const { default: ApplyDamageDialog } = await import('../apply-damage-dialog.js')
 
@@ -447,6 +447,39 @@ describe('check penalty note in emote mode (#951)', () => {
     const html = makeEmoteHtml()
     emoteSavingThrowRoll(makeMessage({ flags: { isSave: true } }), html, { alias: 'Hero' })
     expect(html.messageContent.innerHTML).not.toContain('dcc-check-penalty-note')
+  })
+})
+
+describe('secret DC verdict (#1169)', () => {
+  const originalUser = game.user
+  const originalMessages = game.messages
+  afterEach(() => {
+    game.user = originalUser
+    game.messages = originalMessages
+  })
+
+  // A d20 check that came up `total` against a secret DC of 10, with
+  // `burns` Luck-burn follow-up cards posted against it.
+  function render ({ isGM = true, total = 12, burns = [] } = {}) {
+    game.user = { ...originalUser, isGM }
+    const flagged = (flags) => ({ getFlag: (_scope, key) => flags[key] })
+    game.messages = { contents: burns.map(bonus => flagged({ luckBurnFor: 'check1', luckBurnBonus: bonus })) }
+    const added = []
+    const html = { querySelector: () => ({ insertAdjacentHTML: (_position, markup) => added.push(markup) }) }
+    addSecretDcVerdict({ id: 'check1', rolls: [{ total }], ...flagged({ secretDc: 10 }) }, html)
+    return added.join('')
+  }
+
+  it('shows the Judge the DC and the verdict, and players nothing', () => {
+    expect(render()).toContain('dcc-secret-dc-note')
+    expect(render({ total: 10 })).toContain('DC 10 — Success')
+    expect(render({ total: 9 })).toContain('DC 10 — Failure')
+    expect(render({ isGM: false })).toBe('')
+  })
+
+  it('counts Luck burned on the card afterwards', () => {
+    expect(render({ total: 8, burns: [1] })).toContain('DC 10 — Failure')
+    expect(render({ total: 8, burns: [1, 1] })).toContain('DC 10 — Success')
   })
 })
 

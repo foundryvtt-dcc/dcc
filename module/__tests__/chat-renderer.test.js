@@ -10,7 +10,7 @@
  */
 
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { actionDiceLineHtml, applyFleetingLuck, buildLibResultFlag, buildModifierBreakdownHtml, checkPenaltyNoteHtml, dcResultSuffix } from '../adapter/chat-renderer.mjs'
+import { actionDiceLineHtml, applyFleetingLuck, buildLibResultFlag, buildModifierBreakdownHtml, applySecretDcFlag, checkPenaltyNoteHtml, dcResultSuffix } from '../adapter/chat-renderer.mjs'
 
 // A representative lib SkillCheckResult-shaped object. Carries every
 // core field the flag projects plus the spell-only extras so the
@@ -266,6 +266,17 @@ describe('dcResultSuffix', () => {
   test('hides the DC value without showDc', () => {
     stubI18n()
     expect(dcResultSuffix(12, { dc: 10 })).toBe(' — Success')
+  })
+
+  test('a secret DC leaves the flavor bare and rides on a flag instead (#1169)', () => {
+    stubI18n()
+    const options = { dc: '10', secretDc: true }
+    expect(dcResultSuffix(12, options)).toBe('')
+    const flags = {}
+    applySecretDcFlag(flags, options)
+    expect(flags).toEqual({ 'dcc.secretDc': 10 })
+    applySecretDcFlag(flags, { dc: 15, showDc: true })
+    expect(flags).toEqual({ 'dcc.secretDc': 10 })
   })
 
   test('accepts a numeric string dc (data-attribute passthrough)', () => {

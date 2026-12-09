@@ -47,6 +47,12 @@
   <input class="grid-col-span-8" type="number" name="dc" id="dcc-roll-request-dc" value="{{dc}}"
          min="0" step="1" placeholder="{{localize 'DCC.RequestRollDCHint'}}">
 
+  <label class="grid-col-span-12 roll-request-secret-dc" for="dcc-roll-request-secret-dc"
+         data-tooltip="{{localize 'DCC.RequestRollSecretDCHint'}}">
+    <input type="checkbox" name="secretDc" id="dcc-roll-request-secret-dc" {{#if secretDc}}checked{{/if}}>
+    {{localize "DCC.RequestRollSecretDC"}}
+  </label>
+
   <button class="grid-col-span-12" type="submit" {{#unless canSubmit}}disabled{{/unless}}>
     <i class="fas fa-dice-d20" inert></i> {{localize "DCC.RequestRoll"}}
   </button>

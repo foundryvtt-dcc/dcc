@@ -165,6 +165,9 @@ export async function onRenderChatMessageHTML (message, html, data) {
     chat.emoteSkillCheckRoll(message, html, data)
   }
 
+  // Judge-only verdict for a secret DC (#1169), after any emote rewrite
+  chat.addSecretDcVerdict(message, html)
+
   // Show spell check pass/fail result for non-emote messages (emote path handles this in emoteSkillCheckRoll)
   if (emoteRolls === false) {
     const spellResult = message.getFlag('dcc', 'spellResult')
@@ -188,6 +191,14 @@ export async function onRenderChatMessageHTML (message, html, data) {
 
   // Attach Mighty Deed table prompt listeners after the emote functions have modified the HTML (issue #319)
   chat.attachMightyDeedListeners(message, html)
+}
+
+/**
+ * `createChatMessage` — a Luck burn card refreshes the Judge-only verdict on
+ * the secret-DC card it was burned on (#1169).
+ */
+export function onCreateChatMessage (message) {
+  return chat.refreshSecretDcVerdict(message)
 }
 
 /**
@@ -526,6 +537,7 @@ export const CHAT_AND_HOOK_WIRING_HOOKS = Object.freeze({
   'dcc.modifyAttackRollTerms': { handler: onModifyAttackRollTerms, once: false },
   hotbarDrop: { handler: onHotbarDrop, once: false },
   renderChatMessageHTML: { handler: onRenderChatMessageHTMLComposed, once: false },
+  createChatMessage: { handler: onCreateChatMessage, once: false },
   getChatMessageContextOptions: { handler: onGetChatMessageContextOptions, once: false },
   getCompendiumContextOptions: { handler: onGetCompendiumContextOptions, once: false },
   getUserContextOptions: { handler: onGetUserContextOptions, once: false },

@@ -202,6 +202,7 @@ describe('buildEnricherData', () => {
       type: 'check',
       key: 'agl',
       dc: 10,
+      secretDc: false,
       rollUnder: false,
       actorUuid: null,
       displayLabel: 'DC 10 Agility Check'
@@ -224,6 +225,7 @@ describe('buildEnricherData', () => {
       type: 'save',
       key: 'ref',
       dc: 15,
+      secretDc: false,
       rollUnder: false,
       actorUuid: null,
       displayLabel: 'DC 15 Reflex Save'
@@ -240,6 +242,7 @@ describe('buildEnricherData', () => {
       type: 'skill',
       key: 'sneakSilently',
       dc: 12,
+      secretDc: false,
       rollUnder: false,
       actorUuid: null,
       displayLabel: 'DC 12 Sneak Silently Check'
@@ -278,6 +281,25 @@ describe('buildEnricherHtml', () => {
   test('actor targeting serializes as data-actor-uuid', () => {
     const html = buildEnricherHtml(buildEnricherData({ type: 'check', config: ' agl actor=Actor.abc123' }))
     expect(html).toContain('data-actor-uuid="Actor.abc123"')
+  })
+
+  test('a secret DC stays off the label; only the GM link shows it (#1169)', () => {
+    const data = buildEnricherData({ type: 'check', config: ' agl 10 secret=true' })
+    expect(data).toMatchObject({ dc: 10, secretDc: true, displayLabel: 'Agility Check' })
+    const playerHtml = buildEnricherHtml(data)
+    expect(playerHtml).toContain('data-secret-dc="true"')
+    expect(playerHtml).not.toContain('DC 10')
+    const gmHtml = buildEnricherHtml(data, { isGM: true })
+    expect(gmHtml).toContain('dcc-secret-dc')
+    expect(gmHtml).toContain('DC 10')
+  })
+
+  test('near-miss secret spellings still hide the DC; roll-under has no DC to keep (#1169)', () => {
+    for (const config of [' ref 15 secret', ' ref 15 secret=True']) {
+      expect(buildEnricherData({ type: 'save', config })).toMatchObject({ secretDc: true, displayLabel: 'Reflex Save' })
+    }
+    // Roll-under Luck ignores a DC, so no secret tag and no verdict to promise
+    expect(buildEnricherData({ type: 'check', config: ' lck 10 secret=true' }).secretDc).toBe(false)
   })
 
   test('GM gets the chat-bubble request anchor with the raw source', () => {
@@ -429,6 +451,13 @@ describe('handleEnricherRollClick', () => {
     globalThis.canvas.tokens.controlled = [{ actor }]
     await handleEnricherRollClick({ dataset: { rollType: 'check', key: 'agl', dc: '10' } })
     expect(actor.rollAbilityCheck).toHaveBeenCalledWith('agl', { dc: 10, showDc: true, rollUnder: false })
+  })
+
+  test('a secret DC is passed as secretDc instead of showDc (#1169)', async () => {
+    const actor = mockActor()
+    globalThis.canvas.tokens.controlled = [{ actor }]
+    await handleEnricherRollClick({ dataset: { rollType: 'save', key: 'ref', dc: '15', secretDc: 'true' } })
+    expect(actor.rollSavingThrow).toHaveBeenCalledWith('ref', { dc: 15, secretDc: true })
   })
 
   test('luck check passes rollUnder true', async () => {
