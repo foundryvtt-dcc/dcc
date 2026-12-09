@@ -28,21 +28,42 @@ const CHECK_PENALTY_ROLL_IDS = new Set(['str', 'agl', 'ref'])
 
 /**
  * Normalize the extra modifiers a caller passed on `options.modifiers`
- * (the extension pass-through for class modules, #987): each entry is
+ * (the extension pass-through for class modules, #987). Each entry is
  * `{ label, value }` for a flat bonus or penalty, or `{ label, dice }` for
- * extra dice (`'1d5'`, `'-1d4'`). Entries with neither a non-zero number
- * nor a dice string are dropped.
+ * extra dice; `dice` wins when an entry carries both. An optional `id`
+ * tags the entry's line in `flags.dcc.libResult.modifiers`.
+ *
+ * What comes back is safe to hand the lib, whose formula parser only
+ * understands `NdM` dice and whole-number modifiers — anything looser
+ * would make the lib's total drift from the Foundry Roll's:
+ *
+ * - `dice` must be one plain die term: `1d5`, `d5`, `2d6`, `-1d4`. The
+ *   count is filled in (`d5` → `1d5`) and the case lowered.
+ * - `value` is truncated to a whole number; zero is dropped.
+ * - A missing label falls back to the generic "Modifier".
+ *
+ * Anything else is dropped with a console warning naming the entry, so a
+ * module author sees why their bonus did not apply.
  *
  * @param {Object} options  Roll options
- * @returns {Array<{label: string, value: (number|undefined), dice: (string|undefined)}>}
+ * @returns {Array<{id: string, label: string, value: (number|undefined), dice: (string|undefined)}>}
  */
 export function callerModifiers (options = {}) {
   const entries = Array.isArray(options.modifiers) ? options.modifiers : []
   return entries.flatMap((entry) => {
-    const label = String(entry?.label ?? '')
-    if (typeof entry?.dice === 'string' && entry.dice.trim()) return [{ label, dice: entry.dice.trim() }]
-    const value = Number(entry?.value)
-    return Number.isFinite(value) && value !== 0 ? [{ label, value }] : []
+    const base = {
+      id: String(entry?.id || 'caller-modifier'),
+      label: String(entry?.label || game.i18n.localize('DCC.Modifier'))
+    }
+    if (entry?.dice !== undefined && entry.dice !== null && entry.dice !== '') {
+      const match = /^([+-]?)\s*(\d*)d(\d+)$/i.exec(String(entry.dice).trim())
+      if (match) return [{ ...base, dice: `${match[1] === '-' ? '-' : ''}${match[2] || 1}d${match[3]}` }]
+    } else {
+      const value = Math.trunc(Number(entry?.value))
+      if (Number.isFinite(value)) return value === 0 ? [] : [{ ...base, value }]
+    }
+    console.warn('DCC | rollAbilityCheck: ignored an options.modifiers entry that is neither a whole-number value nor a plain die such as "1d5"', entry)
+    return []
   })
 }
 
@@ -54,8 +75,8 @@ export function callerModifiers (options = {}) {
  * @returns {Array<Object>} lib `RollModifier` entries
  */
 function callerModifierLines (options) {
-  return callerModifiers(options).map(({ label, value, dice }) => {
-    const origin = { category: 'other', id: 'caller-modifier', label }
+  return callerModifiers(options).map(({ id, label, value, dice }) => {
+    const origin = { category: 'other', id, label }
     return dice ? { kind: 'add-dice', dice, origin } : { kind: 'add', value, origin }
   })
 }
@@ -100,13 +121,18 @@ export const RollsCheckMixin = (Base) => class extends Base {
    *
    * @param {String} abilityId  The ability ID (e.g. "str")
    * @param {Object} options    Options which configure how ability checks are rolled
-   * @param {Array<{label: string, value: number}|{label: string, dice: string}>} [options.modifiers]
+   * @param {Array<{label: string, value: number, id: (string|undefined)}|{label: string, dice: string, id: (string|undefined)}>} [options.modifiers]
    *   Extra modifiers for this one roll, on top of the ability modifier: a
-   *   flat `value`, or extra `dice` such as `'1d5'`. Each is added to the
-   *   roll and named in the card's modifier breakdown; with the modifier
-   *   dialog open each is its own editable row. Ignored by roll-under
-   *   checks, which take no modifiers. This is how a class module adds a
-   *   conditional bonus without touching actor data or `CONFIG.DCC`.
+   *   whole-number `value`, or one plain `dice` term such as `'1d5'` or
+   *   `'-1d4'` (see {@link callerModifiers} for what is accepted). Each is
+   *   added to the roll and named in the card's modifier breakdown. With
+   *   the modifier dialog open each is its own editable row instead, and
+   *   the card then shows what the user submitted: flat values folded into
+   *   the dialog's one modifier line, dice under the roll's title. (A
+   *   subtracted die has no row; it is applied as given.) Ignored
+   *   by roll-under checks, which take no modifiers. This is how a class
+   *   module adds a conditional bonus without touching actor data or
+   *   `CONFIG.DCC`.
    */
   async rollAbilityCheck (abilityId, options = {}) {
     return withRollErrorBoundary('rollAbilityCheck', game.i18n.localize('DCC.Check'), () => {
@@ -332,8 +358,13 @@ export const RollsCheckMixin = (Base) => class extends Base {
     ]
     // Caller-supplied modifiers (`options.modifiers`) get a row each, so the
     // user sees them and can change them before rolling.
+    // A subtracted die is the exception: the dialog rewrites a row that
+    // starts as `-1d4` into `(1d4*-1)`, which then never reaches the roll.
+    // Those skip the dialog and go straight to the lib below.
+    const isSubtractedDie = ({ dice }) => !!dice?.startsWith('-')
     for (const { label, value, dice } of callerModifiers(options)) {
-      terms.push({ type: 'Modifier', label, formula: dice ? ensurePlus(dice) : ensurePlus(value) })
+      if (isSubtractedDie({ dice })) continue
+      terms.push({ type: 'Modifier', label, formula: ensurePlus(dice ?? value) })
     }
     const checkPenaltyTerm = this._checkPenaltyDialogTerm(abilityId)
     if (checkPenaltyTerm) terms.push(checkPenaltyTerm.term)
@@ -364,7 +395,8 @@ export const RollsCheckMixin = (Base) => class extends Base {
     // `add-dice` lines (#1153)
     const modifiers = [
       ...dialogDiceLines(prompt, options.title || flavor),
-      ...dialogModifierLines(prompt, options.title || flavor)
+      ...dialogModifierLines(prompt, options.title || flavor),
+      ...callerModifierLines(options).filter(isSubtractedDie)
     ]
 
     logDispatch('rollAbilityCheck', 'adapter', {

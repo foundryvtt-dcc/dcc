@@ -297,7 +297,7 @@ test.describe('DCC Adapter Dispatch Validation', () => {
       await makePlayer(page, 'P1 Ability CallerMods')
       const card = await page.evaluate(async () => {
         await game.actors.getName('P1 Ability CallerMods').rollAbilityCheck('str', {
-          modifiers: [{ label: 'Athlete Luck', value: 2 }, { label: 'Training Die', dice: '1d5' }]
+          modifiers: [{ label: 'Athlete Luck', value: 2 }, { label: 'Training Die', dice: 'd5' }]
         })
         const deadline = Date.now() + 3000
         while (Date.now() < deadline) {
@@ -324,6 +324,42 @@ test.describe('DCC Adapter Dispatch Validation', () => {
       expect(card.libTotal).toBe(card.rollTotal)
       expect(card.content).toContain('Athlete Luck')
       expect(card.content).toContain('Training Die')
+    })
+
+    // The dialog rewrites a row that starts as `-1d4` into `(1d4*-1)`, which
+    // never reaches the roll, so a subtracted caller die bypasses the dialog.
+    test('options.modifiers keeps a subtracted die through the modifier dialog', async ({ page }) => {
+      await makePlayer(page, 'P1 Ability CallerDialog')
+      const card = await page.evaluate(async () => {
+        const actor = game.actors.getName('P1 Ability CallerDialog')
+        const before = new Set(foundry.applications.instances.keys())
+        const rolled = actor.rollAbilityCheck('str', {
+          showModifierDialog: true,
+          modifiers: [{ label: 'Hindered', dice: '-1d4' }, { label: 'Training Die', dice: 'd5' }, { label: 'Athlete Luck', value: 2 }]
+        })
+        const waitFor = async (fn) => {
+          const deadline = Date.now() + 10000
+          while (Date.now() < deadline) {
+            const value = fn()
+            if (value) return value
+            await new Promise(resolve => setTimeout(resolve, 50))
+          }
+          return null
+        }
+        const app = await waitFor(() => [...foundry.applications.instances.values()]
+          .find(a => !before.has(a.id) && a.rendered && a.element?.querySelector('button[type="submit"]')))
+        if (!app) return null
+        app.element.querySelector('button[type="submit"]').click()
+        await rolled
+        const msg = await waitFor(() => game.messages.contents.findLast(m =>
+          m.speaker?.alias === 'P1 Ability CallerDialog' && m.getFlag('dcc', 'RollType') === 'AbilityCheck'))
+        if (!msg) return null
+        const roll = msg.rolls[0]
+        return { formula: roll.formula, rollTotal: roll.total, libTotal: msg.getFlag('dcc', 'libResult').total }
+      })
+      expect(card).not.toBeNull()
+      expect(card.formula).toBe('1d20 + 1d5 - 1d4 + 2')
+      expect(card.libTotal).toBe(card.rollTotal)
     })
 
     // Phase 7 session 21 (legacy-decom step 1): roll-under (Luck) now
