@@ -42,6 +42,33 @@
   }
 }
 
+/*
+ * Secret DC (#1169): the Judge-only DC tag on a roll link, and the
+ * Judge-only verdict note under a result card. Muted and italic so it reads
+ * as an aside the players do not have.
+ */
+.dcc-secret-dc {
+  font-style: italic;
+  opacity: 0.75;
+
+  > i {
+    margin-right: 3px;
+  }
+}
+
+.dcc-enricher .dcc-secret-dc {
+  margin-left: 5px;
+
+  > i {
+    color: inherit;
+  }
+}
+
+p.dcc-secret-dc-note {
+  margin: 0.3em 0 0 0;
+  text-align: center;
+}
+
 .dcc-roll-request {
   p.dcc-roll-request-link {
     text-align: center;

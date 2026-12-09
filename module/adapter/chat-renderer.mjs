@@ -251,7 +251,9 @@ export function buildModifierBreakdownHtml (modifiers, heading = '') {
  * through checks and skills; saves have rendered it since #794).
  *
  * `options.dc` opts in; `options.showDc` additionally shows the DC value
- * itself (a GM may want a hidden threshold).
+ * itself (a GM may want a hidden threshold). `options.secretDc` (#1169)
+ * drops the suffix altogether: the verdict would give the DC away, so it
+ * is shown to the Judge only, from the flag {@link secretDcFlag} sets.
  *
  * @param {number} total - The evaluated roll total to classify.
  * @param {Object} options - Roll options carrying `dc` / `showDc`.
@@ -259,7 +261,7 @@ export function buildModifierBreakdownHtml (modifiers, heading = '') {
  *   no valid DC was supplied.
  */
 export function dcResultSuffix (total, options = {}) {
-  if (options.dc === undefined) return ''
+  if (options.dc === undefined || options.secretDc) return ''
   const dc = parseInt(options.dc)
   if (!Number.isFinite(dc)) return ''
   const resultLabel = total >= dc
@@ -269,6 +271,20 @@ export function dcResultSuffix (total, options = {}) {
     return ` (${game.i18n.format('DCC.SaveDC', { dc })}) — ${resultLabel}`
   }
   return ` — ${resultLabel}`
+}
+
+/**
+ * Record a secret DC (#1169) on a check's message flags. The card itself
+ * shows neither the DC nor the verdict; the Judge's client reads this
+ * flag at render and adds both (`addSecretDcVerdict` in module/chat.js).
+ *
+ * @param {Object} flags - The message flags being built (mutated).
+ * @param {Object} options - Roll options carrying `dc` / `secretDc`.
+ */
+export function applySecretDcFlag (flags, options = {}) {
+  if (!options.secretDc) return
+  const dc = parseInt(options.dc)
+  if (Number.isFinite(dc)) flags['dcc.secretDc'] = dc
 }
 
 /**
@@ -325,6 +341,7 @@ export async function renderAbilityCheck ({
     flags['dcc.checkPenalty'] = checkPenalty
   }
 
+  applySecretDcFlag(flags, options)
   applyFleetingLuck(flags, foundryRoll)
 
   const toMessageData = {
@@ -486,6 +503,7 @@ export async function renderSavingThrow ({
     flags['dcc.checkPenalty'] = checkPenalty
   }
 
+  applySecretDcFlag(flags, options)
   applyFleetingLuck(flags, foundryRoll)
 
   const toMessageData = {
@@ -640,6 +658,7 @@ export async function renderSkillCheck ({
     flags['dcc.Ability'] = abilityId
   }
 
+  applySecretDcFlag(flags, options)
   applyFleetingLuck(flags, foundryRoll)
 
   const systemData = { skillId }

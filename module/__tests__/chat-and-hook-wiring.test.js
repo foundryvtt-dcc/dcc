@@ -26,7 +26,8 @@ vi.mock('../chat.js', () => ({
   emoteInitiativeRoll: vi.fn(),
   emoteSavingThrowRoll: vi.fn(),
   emoteSkillCheckRoll: vi.fn(),
-  attachMightyDeedListeners: vi.fn()
+  attachMightyDeedListeners: vi.fn(),
+  addSecretDcVerdict: vi.fn()
 }))
 
 vi.mock('../parser.js', () => ({

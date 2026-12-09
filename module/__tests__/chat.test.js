@@ -16,7 +16,7 @@ vi.mock('../apply-damage-dialog.js', () => ({
   })
 }))
 
-const { lookupCriticalRoll, buildMightyDeedPrompt, attachMightyDeedListeners, addChatMessageContextOptions, emoteAbilityRoll, emoteAttackRoll, emoteSavingThrowRoll } = await import('../chat.js')
+const { lookupCriticalRoll, buildMightyDeedPrompt, attachMightyDeedListeners, addChatMessageContextOptions, emoteAbilityRoll, emoteAttackRoll, emoteSavingThrowRoll, addSecretDcVerdict } = await import('../chat.js')
 const { getCritTableResult } = await import('../utilities.js')
 const { default: ApplyDamageDialog } = await import('../apply-damage-dialog.js')
 
@@ -447,6 +447,27 @@ describe('check penalty note in emote mode (#951)', () => {
     const html = makeEmoteHtml()
     emoteSavingThrowRoll(makeMessage({ flags: { isSave: true } }), html, { alias: 'Hero' })
     expect(html.messageContent.innerHTML).not.toContain('dcc-check-penalty-note')
+  })
+})
+
+describe('secret DC verdict (#1169)', () => {
+  const originalUser = game.user
+  afterEach(() => { game.user = originalUser })
+
+  function render (isGM) {
+    game.user = { ...originalUser, isGM }
+    const added = []
+    const html = { querySelector: () => ({ insertAdjacentHTML: (_position, markup) => added.push(markup) }) }
+    const message = { rolls: [{ total: 12 }], getFlag: (_scope, key) => key === 'secretDc' ? 10 : undefined }
+    addSecretDcVerdict(message, html)
+    return added.join('')
+  }
+
+  it('shows the Judge the DC and the verdict, and players nothing', () => {
+    const note = render(true)
+    expect(note).toContain('dcc-secret-dc-note')
+    expect(note).toContain('DC 10 — Success')
+    expect(render(false)).toBe('')
   })
 })
 

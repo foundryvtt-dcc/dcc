@@ -165,6 +165,9 @@ export async function onRenderChatMessageHTML (message, html, data) {
     chat.emoteSkillCheckRoll(message, html, data)
   }
 
+  // Judge-only verdict for a secret DC (#1169), after any emote rewrite
+  chat.addSecretDcVerdict(message, html)
+
   // Show spell check pass/fail result for non-emote messages (emote path handles this in emoteSkillCheckRoll)
   if (emoteRolls === false) {
     const spellResult = message.getFlag('dcc', 'spellResult')

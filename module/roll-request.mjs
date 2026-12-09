@@ -17,7 +17,8 @@
  * render, and clicking a link rolls for exactly that character
  * (ownership-gated in `handleEnricherRollClick`). With a DC set, the
  * resulting check card shows the DC and Success/Failure via
- * `dcResultSuffix`.
+ * `dcResultSuffix`. With "keep the DC secret" ticked (#1169) the link and
+ * the result card leave the DC out, and only the Judge sees the verdict.
  *
  * Skills are unioned across the selected characters, so a skill only some
  * of them have can still be requested — the card only lists the ones who
@@ -167,12 +168,17 @@ function localizeSkillLabel (id, skill) {
  * @param {boolean|null} [params.rollUnder]  Explicit roll-under override
  *   (false forces a roll-high Luck check); null leaves the enricher default
  * @param {string} [params.label]    Optional custom display label
+ * @param {boolean} [params.secretDc]  Keep the DC off the link and the
+ *   result card (ignored without a DC)
  * @returns {string} e.g. '[[/skill "Nature Lore" 12 actor=Actor.abc]]{DC 12 Nature Lore Check}'
  */
-export function buildRollRequestSource ({ type, key, dc = null, actorUuid = '', rollUnder = null, label = '' }) {
+export function buildRollRequestSource ({ type, key, dc = null, actorUuid = '', rollUnder = null, label = '', secretDc = false }) {
   const cleanKey = String(key).replace(/["[\]{}=]/g, '')
   const parts = [`/${type}`, /\s/.test(cleanKey) ? `"${cleanKey}"` : cleanKey]
-  if (Number.isFinite(dc)) parts.push(String(dc))
+  if (Number.isFinite(dc)) {
+    parts.push(String(dc))
+    if (secretDc) parts.push('secret=true')
+  }
   if (rollUnder !== null) parts.push(`rollUnder=${rollUnder}`)
   if (actorUuid) parts.push(`actor=${actorUuid}`)
   let source = `[[${parts.join(' ')}]]`
@@ -187,9 +193,10 @@ export function buildRollRequestSource ({ type, key, dc = null, actorUuid = '', 
  * @param {string} type    'check' | 'save' | 'skill'
  * @param {string} key     Ability key, skill slot id, or skill item name
  * @param {number|null} dc The requested DC (may be dropped for this actor)
+ * @param {boolean} secretDc  Keep the DC off the link and the result card
  * @returns {string}
  */
-function buildActorRequestSource (actor, type, key, dc) {
+function buildActorRequestSource (actor, type, key, dc, secretDc) {
   let dcValue = dc
 
   // Table-backed skills (Divine Aid, Turn Unholy, Lay on Hands, and
@@ -214,12 +221,12 @@ function buildActorRequestSource (actor, type, key, dc) {
       ? localizeSkillLabel(key, slot)
       : (actor.itemTypes?.skill?.find(item => item.name === key)?.name ?? skillDisplayName(key))
     const baseLabel = `${skillName} ${game.i18n.localize('DCC.Check')}`
-    label = dcValue !== null
+    label = dcValue !== null && !secretDc
       ? `${game.i18n.format('DCC.SaveDC', { dc: dcValue })} ${baseLabel}`
       : baseLabel
   }
 
-  return buildRollRequestSource({ type, key, dc: dcValue, actorUuid: actor.uuid, rollUnder, label })
+  return buildRollRequestSource({ type, key, dc: dcValue, actorUuid: actor.uuid, rollUnder, label, secretDc })
 }
 
 /**
@@ -263,9 +270,11 @@ export function buildRollRequestContent (entries) {
  * @param {string} params.checkValue Namespaced check ('check:agl' /
  *   'save:ref' / 'skill:...')
  * @param {number|string|null} [params.dc]  Optional DC
+ * @param {boolean} [params.secretDc]  Keep the DC secret: players see
+ *   neither the DC nor the verdict, the Judge sees both (#1169)
  * @returns {Promise<ChatMessage|null>} null when no actor could be asked
  */
-export async function postRollRequest ({ actor = null, actors = null, checkValue, dc = null }) {
+export async function postRollRequest ({ actor = null, actors = null, checkValue, dc = null, secretDc = false }) {
   const separator = String(checkValue).indexOf(':')
   const type = String(checkValue).slice(0, separator)
   const key = String(checkValue).slice(separator + 1)
@@ -286,7 +295,7 @@ export async function postRollRequest ({ actor = null, actors = null, checkValue
       skipped.push(target.name)
       continue
     }
-    entries.push({ actor: target, source: buildActorRequestSource(target, type, key, dcValue) })
+    entries.push({ actor: target, source: buildActorRequestSource(target, type, key, dcValue, !!secretDc) })
   }
 
   if (skipped.length) {
@@ -343,6 +352,9 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
   /** Entered DC, persisted across selection-change re-renders. */
   #dc = ''
 
+  /** "Keep the DC secret" tick, persisted across selection-change re-renders. */
+  #secretDc = false
+
   /** The skill option values the last render offered, to detect changes. */
   #skillSignature = ''
 
@@ -383,6 +395,7 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
     }
     if (!stillOffered) this.#check = ''
     context.dc = this.#dc
+    context.secretDc = this.#secretDc
     this.#skillSignature = context.checks.skills.map(option => option.value).join('|')
     return context
   }
@@ -425,10 +438,11 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
     this.render().catch(err => console.error('DCC | Roll request re-render failed', err))
   }
 
-  /** Preserve the check and DC fields across a re-render. */
+  /** Preserve the check, DC and secret-DC fields across a re-render. */
   #stashFields () {
     this.#check = this.element.querySelector('select[name="check"]')?.value ?? ''
     this.#dc = this.element.querySelector('input[name="dc"]')?.value ?? ''
+    this.#secretDc = !!this.element.querySelector('input[name="secretDc"]')?.checked
   }
 
   /**
@@ -439,7 +453,7 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
    * @param {FormDataExtended} formData
    */
   static async #onSubmit (event, form, formData) {
-    const { check, dc } = formData.object
+    const { check, dc, secretDc } = formData.object
     // Read the ticked boxes straight off the form: FormDataExtended
     // collapses repeated checkbox names to a single value.
     const actorIds = [...form.querySelectorAll('input[name="actorIds"]:checked')].map(input => input.value)
@@ -451,7 +465,7 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
       // e.g. the selected characters were deleted while the dialog was open
       return ui.notifications.warn(game.i18n.localize('DCC.EnricherActorMissingWarning'))
     }
-    await postRollRequest({ actors, checkValue: check, dc })
+    await postRollRequest({ actors, checkValue: check, dc, secretDc: !!secretDc })
   }
 
   /** Open the dialog (sidebar tool entry point). */

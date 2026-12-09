@@ -235,6 +235,37 @@ test.describe('Roll requests', () => {
     }
   })
 
+  test('a secret DC stays off the link and the result card; the Judge alone sees the verdict (#1169)', async ({ page }) => {
+    const setup = await setupActors(page)
+    try {
+      await openDialog(page, [setup.targetTokenId])
+      await page.selectOption('#dcc-roll-request-check', 'check:agl')
+      await page.fill('#dcc-roll-request-dc', '10')
+      await page.locator('#dcc-roll-request-secret-dc').evaluate((el) => { el.checked = true })
+      await clickInPage(page.locator('#dcc-roll-request-dialog button[type="submit"]'))
+
+      // The link's own label drops the DC; the Judge's copy tags it as secret
+      await pollForMessage(page, 'rollRequest', true)
+      const cardLink = await clickRequestCardLink(
+        page, `[data-secret-dc="true"][data-key="agl"][data-actor-uuid="Actor.${setup.actorId}"]`)
+      await expect(cardLink).toHaveText(/^\s*Agility Check/)
+      await expect(cardLink.locator('.dcc-secret-dc')).toHaveText(/DC 10/)
+
+      // The shared flavor carries no DC and no verdict; the Judge's render
+      // of the card adds both as a note
+      await pollForMessage(page, 'secretDc', 10)
+      const result = await page.evaluate(() => {
+        const message = game.messages.contents.findLast(m => m.getFlag('dcc', 'secretDc') === 10)
+        return { id: message.id, flavor: message.flavor }
+      })
+      expect(result.flavor).not.toMatch(/DC|Success|Failure/)
+      await expect(page.locator(`#chat [data-message-id="${result.id}"] .dcc-secret-dc-note`))
+        .toHaveText(/DC 10 — (Success|Failure)/)
+    } finally {
+      await cleanup(page, setup)
+    }
+  })
+
   test('a saving throw request posts a card whose link rolls the save with the DC (#914)', async ({ page }) => {
     const setup = await setupActors(page)
     try {

@@ -11,6 +11,7 @@
  *   [[/save ref 15]]         → "DC 15 Reflex Save" roll link
  *   [[/skill sneakSilently]] → "Sneak Silently Check" roll link
  *   [[/save frt 15]]{resist the poison} → custom-label link
+ *   [[/save ref 15 secret=true]] → "Reflex Save" link with a hidden DC (#1169)
  *
  * into anchors anywhere `enrichHTML` runs. Clicking a link rolls the check
  * for the actors of all controlled tokens, falling back to the user's
@@ -164,8 +165,8 @@ export function skillDisplayName (skillId) {
  * @param {string} params.type    'check' | 'save' | 'skill'
  * @param {string} params.config  The raw config group
  * @param {string} [params.label] Optional custom label
- * @returns {Object|null} `{ type, key, dc, rollUnder, actorUuid,
- *   displayLabel }`, or null when the reference is invalid (the raw text
+ * @returns {Object|null} `{ type, key, dc, secretDc, rollUnder,
+ *   actorUuid, displayLabel }`, or null when the reference is invalid (the raw text
  *   is left in place so the author can see the mistake).
  */
 export function buildEnricherData ({ type, config, label }) {
@@ -176,6 +177,9 @@ export function buildEnricherData ({ type, config, label }) {
   // An `actor=<uuid>` option targets a specific actor (roll requests,
   // issue #855) instead of the clicking user's controlled tokens.
   const actorUuid = parsed.actor ?? null
+  // `secret=true` keeps the DC off the link label and the result card;
+  // only the Judge is shown the DC and the verdict (#1169).
+  const secretDc = dc !== null && parsed.secret === 'true'
 
   let key
   let baseLabel
@@ -199,9 +203,9 @@ export function buildEnricherData ({ type, config, label }) {
   }
 
   const displayLabel = label ||
-    (dc !== null ? `${game.i18n.format('DCC.SaveDC', { dc })} ${baseLabel}` : baseLabel)
+    (dc !== null && !secretDc ? `${game.i18n.format('DCC.SaveDC', { dc })} ${baseLabel}` : baseLabel)
 
-  return { type, key, dc, rollUnder, actorUuid, displayLabel }
+  return { type, key, dc, secretDc, rollUnder, actorUuid, displayLabel }
 }
 
 /**
@@ -210,25 +214,28 @@ export function buildEnricherData ({ type, config, label }) {
  *
  * @param {Object} data  Result of {@link buildEnricherData}
  * @param {Object} [options]
- * @param {boolean} [options.isGM]   Append the GM-only roll-request icon
+ * @param {boolean} [options.isGM]   Append the GM-only roll-request icon,
+ *   and show a secret DC (hidden from everyone else) after the label
  * @param {string} [options.source]  The raw matched text, stored on the
  *   request icon so it can be re-posted to chat verbatim
  * @returns {string} HTML for the link group
  */
 export function buildEnricherHtml (data, { isGM = false, source = '' } = {}) {
-  const { type, key, dc, rollUnder, actorUuid, displayLabel } = data
+  const { type, key, dc, secretDc, rollUnder, actorUuid, displayLabel } = data
   const attributes = [
     `data-roll-type="${escapeHtml(type)}"`,
     `data-key="${escapeHtml(key)}"`
   ]
   if (dc !== null) attributes.push(`data-dc="${dc}"`)
+  if (secretDc) attributes.push('data-secret-dc="true"')
   if (rollUnder) attributes.push('data-roll-under="true"')
   if (actorUuid) attributes.push(`data-actor-uuid="${escapeHtml(actorUuid)}"`)
   const dataAttributes = attributes.join(' ')
 
   let html = '<span class="dcc-enricher-group">' +
     `<a class="dcc-enricher" data-action="dccRoll" ${dataAttributes}>` +
-    `<i class="fa-solid fa-dice-d20" inert></i>${escapeHtml(displayLabel)}</a>`
+    `<i class="fa-solid fa-dice-d20" inert></i>${escapeHtml(displayLabel)}` +
+    (isGM && secretDc ? secretDcTagHtml(dc) : '') + '</a>'
   if (isGM) {
     const tooltip = escapeHtml(game.i18n.localize('DCC.EnricherRequestRoll'))
     html += `<a class="dcc-enricher dcc-enricher-request" data-action="dccRequest" ${dataAttributes} ` +
@@ -236,6 +243,21 @@ export function buildEnricherHtml (data, { isGM = false, source = '' } = {}) {
       '<i class="fa-solid fa-comment" inert></i></a>'
   }
   return html + '</span>'
+}
+
+/**
+ * The Judge's view of a secret DC: the DC value behind an eye-slash icon,
+ * with a tooltip saying players do not see it. Shared by the roll link
+ * and the result card's Judge-only verdict.
+ * @param {number} dc
+ * @param {string} [verdict]  Localized Success / Failure, on result cards
+ * @returns {string} HTML
+ */
+export function secretDcTagHtml (dc, verdict = '') {
+  const tooltip = escapeHtml(game.i18n.localize('DCC.SecretDCTooltip'))
+  const text = game.i18n.format('DCC.SaveDC', { dc }) + (verdict ? ` — ${verdict}` : '')
+  return `<span class="dcc-secret-dc" data-tooltip="${tooltip}">` +
+    `<i class="fa-solid fa-eye-slash" inert></i>${escapeHtml(text)}</span>`
 }
 
 /**
@@ -306,7 +328,7 @@ export async function resolveTargetedEnricherActor (actorUuid) {
  * @param {HTMLElement} anchor  The clicked anchor carrying the data attributes
  */
 export async function handleEnricherRollClick (anchor) {
-  const { rollType, key, dc, rollUnder, actorUuid } = anchor.dataset
+  const { rollType, key, dc, secretDc, rollUnder, actorUuid } = anchor.dataset
   let actors
   if (actorUuid) {
     const actor = await resolveTargetedEnricherActor(actorUuid)
@@ -321,7 +343,10 @@ export async function handleEnricherRollClick (anchor) {
   const options = {}
   if (dc !== undefined) {
     options.dc = parseInt(dc)
-    options.showDc = true
+    // A secret DC (#1169) stays off the result card; the Judge's client
+    // adds the verdict at render (`addSecretDcVerdict`).
+    if (secretDc === 'true') options.secretDc = true
+    else options.showDc = true
   }
   for (const actor of actors) {
     if (rollType === 'check') {

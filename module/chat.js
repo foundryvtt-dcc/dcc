@@ -5,6 +5,7 @@ import { getCritTableResult, getFumbleTableResult, getNPCFumbleTableResult, getT
 import ApplyDamageDialog from './apply-damage-dialog.js'
 import { burnLuckAfterRoll, burnLuckForAlly, luckBurnAllyBurners, luckBurnMessageActor } from './luck-burn.mjs'
 import { checkPenaltyNoteHtml } from './adapter/chat-renderer.mjs'
+import { secretDcTagHtml } from './journal-enrichers.mjs'
 import { messageDealsSubdualDamage } from './subdual-damage.mjs'
 
 const { TextEditor } = foundry.applications.ux
@@ -210,6 +211,31 @@ export const enforceMinimumDamage = function (message, html) {
       }
     })
   }
+}
+
+/**
+ * Show the Judge the verdict of a check rolled against a secret DC (#1169).
+ *
+ * The roll's flavor is shared by every client, so a secret-DC card carries
+ * no DC and no Success / Failure. Each GM client adds them here instead,
+ * as a note under the roll. The verdict is worked out from the message's
+ * current total, so it follows a reroll or a Luck burn.
+ *
+ * The DC is hidden from the cards, not from the data: it rides on the
+ * message flags, which every client receives.
+ *
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+export const addSecretDcVerdict = function (message, html) {
+  if (!game.user.isGM) return
+  const dc = message.getFlag('dcc', 'secretDc')
+  const total = message.rolls?.[0]?.total
+  if (!Number.isFinite(dc) || !Number.isFinite(total)) return
+  const messageContent = html.querySelector('.message-content')
+  if (!messageContent) return
+  const verdict = game.i18n.localize(total >= dc ? 'DCC.SaveSuccess' : 'DCC.SaveFailure')
+  messageContent.insertAdjacentHTML('beforeend', `<p class="dcc-secret-dc-note">${secretDcTagHtml(dc, verdict)}</p>`)
 }
 
 /**
