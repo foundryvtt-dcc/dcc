@@ -194,6 +194,14 @@ export async function onRenderChatMessageHTML (message, html, data) {
 }
 
 /**
+ * `createChatMessage` — a Luck burn card refreshes the Judge-only verdict on
+ * the secret-DC card it was burned on (#1169).
+ */
+export function onCreateChatMessage (message) {
+  return chat.refreshSecretDcVerdict(message)
+}
+
+/**
  * Context-menu options on chat cards — delegates to `chat.addChatMessageContextOptions`.
  */
 export function onGetChatMessageContextOptions (html, options) {
@@ -529,6 +537,7 @@ export const CHAT_AND_HOOK_WIRING_HOOKS = Object.freeze({
   'dcc.modifyAttackRollTerms': { handler: onModifyAttackRollTerms, once: false },
   hotbarDrop: { handler: onHotbarDrop, once: false },
   renderChatMessageHTML: { handler: onRenderChatMessageHTMLComposed, once: false },
+  createChatMessage: { handler: onCreateChatMessage, once: false },
   getChatMessageContextOptions: { handler: onGetChatMessageContextOptions, once: false },
   getCompendiumContextOptions: { handler: onGetCompendiumContextOptions, once: false },
   getUserContextOptions: { handler: onGetUserContextOptions, once: false },

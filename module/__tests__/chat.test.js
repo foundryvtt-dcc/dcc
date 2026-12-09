@@ -452,22 +452,34 @@ describe('check penalty note in emote mode (#951)', () => {
 
 describe('secret DC verdict (#1169)', () => {
   const originalUser = game.user
-  afterEach(() => { game.user = originalUser })
+  const originalMessages = game.messages
+  afterEach(() => {
+    game.user = originalUser
+    game.messages = originalMessages
+  })
 
-  function render (isGM) {
+  // A d20 check that came up `total` against a secret DC of 10, with
+  // `burns` Luck-burn follow-up cards posted against it.
+  function render ({ isGM = true, total = 12, burns = [] } = {}) {
     game.user = { ...originalUser, isGM }
+    const flagged = (flags) => ({ getFlag: (_scope, key) => flags[key] })
+    game.messages = { contents: burns.map(bonus => flagged({ luckBurnFor: 'check1', luckBurnBonus: bonus })) }
     const added = []
     const html = { querySelector: () => ({ insertAdjacentHTML: (_position, markup) => added.push(markup) }) }
-    const message = { rolls: [{ total: 12 }], getFlag: (_scope, key) => key === 'secretDc' ? 10 : undefined }
-    addSecretDcVerdict(message, html)
+    addSecretDcVerdict({ id: 'check1', rolls: [{ total }], ...flagged({ secretDc: 10 }) }, html)
     return added.join('')
   }
 
   it('shows the Judge the DC and the verdict, and players nothing', () => {
-    const note = render(true)
-    expect(note).toContain('dcc-secret-dc-note')
-    expect(note).toContain('DC 10 — Success')
-    expect(render(false)).toBe('')
+    expect(render()).toContain('dcc-secret-dc-note')
+    expect(render({ total: 10 })).toContain('DC 10 — Success')
+    expect(render({ total: 9 })).toContain('DC 10 — Failure')
+    expect(render({ isGM: false })).toBe('')
+  })
+
+  it('counts Luck burned on the card afterwards', () => {
+    expect(render({ total: 8, burns: [1] })).toContain('DC 10 — Failure')
+    expect(render({ total: 8, burns: [1, 1] })).toContain('DC 10 — Success')
   })
 })
 

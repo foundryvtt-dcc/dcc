@@ -294,6 +294,14 @@ describe('buildEnricherHtml', () => {
     expect(gmHtml).toContain('DC 10')
   })
 
+  test('near-miss secret spellings still hide the DC; roll-under has no DC to keep (#1169)', () => {
+    for (const config of [' ref 15 secret', ' ref 15 secret=True']) {
+      expect(buildEnricherData({ type: 'save', config })).toMatchObject({ secretDc: true, displayLabel: 'Reflex Save' })
+    }
+    // Roll-under Luck ignores a DC, so no secret tag and no verdict to promise
+    expect(buildEnricherData({ type: 'check', config: ' lck 10 secret=true' }).secretDc).toBe(false)
+  })
+
   test('GM gets the chat-bubble request anchor with the raw source', () => {
     const html = buildEnricherHtml(
       buildEnricherData({ type: 'save', config: ' ref 15' }),

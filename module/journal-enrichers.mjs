@@ -95,6 +95,9 @@ export function parseEnricherConfig (config) {
       parsed[token.slice(0, eq)] = unquote(token.slice(eq + 1))
     } else if (/^\d+$/.test(token)) {
       parsed.dc = token
+    } else if (token.toLowerCase() === 'secret') {
+      // Bare flag form of `secret=true` (#1169)
+      parsed.secret = 'true'
     } else if (!parsed.key) {
       parsed.key = unquote(token)
     }
@@ -177,9 +180,10 @@ export function buildEnricherData ({ type, config, label }) {
   // An `actor=<uuid>` option targets a specific actor (roll requests,
   // issue #855) instead of the clicking user's controlled tokens.
   const actorUuid = parsed.actor ?? null
-  // `secret=true` keeps the DC off the link label and the result card;
-  // only the Judge is shown the DC and the verdict (#1169).
-  const secretDc = dc !== null && parsed.secret === 'true'
+  // `secret=true` (or a bare `secret`) keeps the DC off the link label and
+  // the result card; only the Judge is shown the DC and the verdict (#1169).
+  // Read loosely: a near-miss such as `secret=True` must not publish the DC.
+  const wantsSecret = dc !== null && String(parsed.secret ?? '').toLowerCase() === 'true'
 
   let key
   let baseLabel
@@ -202,8 +206,12 @@ export function buildEnricherData ({ type, config, label }) {
     return null
   }
 
+  // A roll-under check has no DC to beat and ignores one, so there is
+  // nothing to keep secret or to give a verdict on.
+  const secretDc = wantsSecret && !rollUnder
+
   const displayLabel = label ||
-    (dc !== null && !secretDc ? `${game.i18n.format('DCC.SaveDC', { dc })} ${baseLabel}` : baseLabel)
+    (dc !== null && !wantsSecret ? `${game.i18n.format('DCC.SaveDC', { dc })} ${baseLabel}` : baseLabel)
 
   return { type, key, dc, secretDc, rollUnder, actorUuid, displayLabel }
 }

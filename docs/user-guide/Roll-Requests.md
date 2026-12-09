@@ -20,11 +20,11 @@ Each player only gets a clickable link for **their own** characters. On a card a
 
 ## Keeping the DC secret
 
-With **Keep the DC secret** ticked, the request link reads *"Agility Check"* instead of *"DC 10 Agility Check"*, and the player's result card shows the roll with no DC and no Success or Failure. You still see both: your copy of the link carries the DC behind a crossed-out eye, and your copy of the result card adds a line such as *"DC 10 — Success"* that no player's screen shows. The verdict follows the card's current total, so it updates if the player burns Luck afterwards.
+With **Keep the DC secret** ticked, the request link reads *"Agility Check"* instead of *"DC 10 Agility Check"*, and the player's result card shows the roll with no DC and no Success or Failure. You still see both: your copy of the link carries the DC behind a crossed-out eye, and your copy of the result card adds a line such as *"DC 10 — Success"* that no player's screen shows. Luck the player burns on the card afterwards counts: your line updates when the burn is posted.
 
 From a macro or a region script, pass `secretDc: true` to `game.dcc.postRollRequest`.
 
-The DC is kept off the players' screens, not out of the data their browsers receive. A player who goes looking with the browser's developer tools can find it.
+The DC is kept off the players' screens, not out of the data their browsers receive. A player who goes looking with the browser's developer tools can find it, and it appears in an exported chat log.
 
 ## Requesting rolls from a Scene Region (traps, hazards, thresholds)
 

@@ -27,7 +27,8 @@ vi.mock('../chat.js', () => ({
   emoteSavingThrowRoll: vi.fn(),
   emoteSkillCheckRoll: vi.fn(),
   attachMightyDeedListeners: vi.fn(),
-  addSecretDcVerdict: vi.fn()
+  addSecretDcVerdict: vi.fn(),
+  refreshSecretDcVerdict: vi.fn()
 }))
 
 vi.mock('../parser.js', () => ({
@@ -785,11 +786,12 @@ describe('CHAT_AND_HOOK_WIRING_HOOKS dispatch table', () => {
     expect(CHAT_AND_HOOK_WIRING_HOOKS.getProseMirrorMenuDropDowns.handler).toBe(onGetProseMirrorMenuDropDowns)
   })
 
-  test('covers exactly the twenty-five documented hook names', () => {
+  test('covers exactly the twenty-six documented hook names', () => {
     expect(Object.keys(CHAT_AND_HOOK_WIRING_HOOKS).sort()).toEqual([
       'applyActiveEffect',
       'combatRound',
       'combatTurn',
+      'createChatMessage',
       'createCombatant',
       'dcc.modifyAttackRollTerms',
       'deleteCombat',
@@ -868,13 +870,13 @@ describe('registerChatAndHookWiring', () => {
     expect(globalThis.Hooks.once).toHaveBeenCalledWith('item-piles-ready', onItemPilesReady)
   })
 
-  test('registers exactly twenty-six Hooks.on listeners and one Hooks.once listener', () => {
+  test('registers exactly twenty-seven Hooks.on listeners and one Hooks.once listener', () => {
     registerChatAndHookWiring()
 
-    // Twenty-four dispatch-table listeners (incl. the seven action-dice combat
+    // Twenty-five dispatch-table listeners (incl. the seven action-dice combat
     // hooks and the two morale context menus) + the two extra preUpdateActor
     // listeners (ability-score-log fallback logger, morale pre-update HP)
-    expect(globalThis.Hooks.on).toHaveBeenCalledTimes(26)
+    expect(globalThis.Hooks.on).toHaveBeenCalledTimes(27)
     expect(globalThis.Hooks.once).toHaveBeenCalledTimes(1)
   })
 })

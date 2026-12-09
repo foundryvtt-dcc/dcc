@@ -253,7 +253,7 @@ export function buildModifierBreakdownHtml (modifiers, heading = '') {
  * `options.dc` opts in; `options.showDc` additionally shows the DC value
  * itself (a GM may want a hidden threshold). `options.secretDc` (#1169)
  * drops the suffix altogether: the verdict would give the DC away, so it
- * is shown to the Judge only, from the flag {@link secretDcFlag} sets.
+ * is shown to the Judge only, from the flag {@link applySecretDcFlag} sets.
  *
  * @param {number} total - The evaluated roll total to classify.
  * @param {Object} options - Roll options carrying `dc` / `showDc`.
