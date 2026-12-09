@@ -548,6 +548,7 @@
   }
 
   label.roll-request-all,
+  label.roll-request-secret-dc,
   label.roll-request-actor {
     align-items: center;
     cursor: pointer;

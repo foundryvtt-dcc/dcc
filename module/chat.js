@@ -5,6 +5,7 @@ import { getCritTableResult, getFumbleTableResult, getNPCFumbleTableResult, getT
 import ApplyDamageDialog from './apply-damage-dialog.js'
 import { burnLuckAfterRoll, burnLuckForAlly, luckBurnAllyBurners, luckBurnMessageActor } from './luck-burn.mjs'
 import { checkPenaltyNoteHtml } from './adapter/chat-renderer.mjs'
+import { secretDcTagHtml } from './journal-enrichers.mjs'
 import { messageDealsSubdualDamage } from './subdual-damage.mjs'
 
 const { TextEditor } = foundry.applications.ux
@@ -210,6 +211,51 @@ export const enforceMinimumDamage = function (message, html) {
       }
     })
   }
+}
+
+/**
+ * Show the Judge the verdict of a check rolled against a secret DC (#1169).
+ *
+ * The roll's flavor is shared by every client, so a secret-DC card carries
+ * no DC and no Success / Failure. Each GM client adds them here instead,
+ * as a note under the roll. Luck burned on the card afterwards counts: a
+ * burn posts its own follow-up card (`luckBurnFor` / `luckBurnBonus`,
+ * module/luck-burn.mjs) rather than changing this one, so those bonuses
+ * are added to the total here, and `refreshSecretDcVerdict` re-renders
+ * this card when one arrives.
+ *
+ * The DC is hidden from the cards, not from the data: it rides on the
+ * message flags, which every client receives.
+ *
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+export const addSecretDcVerdict = function (message, html) {
+  if (!game.user.isGM) return
+  const dc = message.getFlag('dcc', 'secretDc')
+  const rolled = message.rolls?.[0]?.total
+  if (!Number.isFinite(dc) || !Number.isFinite(rolled)) return
+  const messageContent = html.querySelector('.message-content')
+  if (!messageContent) return
+  const burned = (game.messages?.contents ?? [])
+    .filter(m => m.getFlag?.('dcc', 'luckBurnFor') === message.id)
+    .reduce((sum, m) => sum + (Number(m.getFlag('dcc', 'luckBurnBonus')) || 0), 0)
+  const total = rolled + burned
+  const verdict = game.i18n.localize(total >= dc ? 'DCC.SaveSuccess' : 'DCC.SaveFailure')
+  messageContent.insertAdjacentHTML('beforeend', `<p class="dcc-secret-dc-note">${secretDcTagHtml(dc, verdict)}</p>`)
+}
+
+/**
+ * `createChatMessage` handler: when Luck is burned on a secret-DC card, the
+ * burn lands as a new card, so re-render the original on GM clients for its
+ * verdict note to pick the bonus up (#1169).
+ * @param {ChatMessage} message  The message just created
+ */
+export const refreshSecretDcVerdict = function (message) {
+  if (!game.user.isGM) return
+  const original = game.messages?.get(message.getFlag?.('dcc', 'luckBurnFor'))
+  if (original?.getFlag('dcc', 'secretDc') === undefined) return
+  ui.chat?.updateMessage?.(original)
 }
 
 /**
