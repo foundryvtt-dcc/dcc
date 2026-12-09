@@ -18,15 +18,10 @@ const MEMBERS = [
 class Base {}
 const Mixed = DerivedStatsMixin(Base)
 
-// Real DCC RAW modifier table thresholds used by the otherMod tests below
-const ABILITY_MODIFIERS = {
-  0: -4, 1: -4, 2: -3, 3: -3, 4: -2, 5: -2, 6: -1, 7: -1, 8: -1, 9: 0, 10: 0, 11: 0, 12: 0, 13: 1, 14: 1, 15: 1, 16: 2, 17: 2, 18: 3
-}
-
 describe('DerivedStatsMixin extraction', () => {
   beforeEach(() => {
     globalThis.Hooks = { callAll: vi.fn() }
-    globalThis.CONFIG = { DCC: { abilityModifiers: ABILITY_MODIFIERS } }
+    globalThis.CONFIG = { DCC: {} }
   })
 
   test('is a mixin factory carrying all compute helpers', () => {
@@ -96,24 +91,24 @@ describe('DerivedStatsMixin extraction', () => {
     inst.system = {
       abilities: {
         sta: { value: 0, otherMod: -1, max: 10 }, // effective -1 -> clamp to 0 -> -4 (not 0)
-        str: { value: 18, otherMod: 5, max: 18 } // effective 23 -> beyond this table (top 18) -> +3
+        str: { value: 18, otherMod: 9, max: 18 } // effective 27 -> past the table (top 24) -> +6
       }
     }
     inst.computeAbilityModifiers()
     expect(inst.system.abilities.sta.mod).toBe(-4)
     expect(inst.system.abilities.sta.effectiveValue).toBe(-1) // display keeps the raw arithmetic
-    expect(inst.system.abilities.str.mod).toBe(3)
+    expect(inst.system.abilities.str.mod).toBe(6)
   })
 
   test('computeAbilityModifiers clamps an off-table max for maxMod instead of falling back to base (#801)', () => {
     const inst = new Mixed()
     inst.system = {
       abilities: {
-        lck: { value: 10, max: 20 } // max 20 beyond this table (top 18) -> clamp to +3, not base-derived 0
+        lck: { value: 10, max: 30 } // max 30 past the table (top 24) -> clamp to +6, not base-derived 0
       }
     }
     inst.computeAbilityModifiers()
-    expect(inst.system.abilities.lck.maxMod).toBe(3)
+    expect(inst.system.abilities.lck.maxMod).toBe(6)
   })
 
   test('computeSavingThrows sums ability mod + class/other bonuses and honors override', () => {

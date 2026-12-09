@@ -1,6 +1,7 @@
 /* global foundry, game, CONFIG, console */
 
 import { critTableDocCache, critTableLinkCache } from './adapter/table-cache.mjs'
+import { getAbilityModifier } from './vendor/dcc-core-lib/index.js'
 
 /**
  * Remove keys from an update data object that are overridden by active effects
@@ -138,6 +139,28 @@ export function findPackEntryByName (pack, names, options = {}) {
 export function formatMercurialDescriptionHTML (description) {
   if (!description) { return '' }
   return description.split('\n\n').map((block) => `<p>${block}</p>`).join('')
+}
+
+/**
+ * Ability modifier for a score, from the lib's `getAbilityModifier` (#987)
+ *
+ * The lib clamps: its table spans 0-24, and a score past either edge takes
+ * that edge's modifier. A bare `table[score] ?? 0` reads such a score as
+ * modifier 0, which is a real value in the 9-12 band, so the miss looks like
+ * a hit: a score of 25 came out as +0 rather than +6.
+ *
+ * System lookups go through here or call the lib function directly, which is
+ * also what the lib's own checks use, so the sheet and the rolls agree. `CONFIG.DCC.abilityModifiers`
+ * is a copy of the same table kept for modules that read it; changing it does
+ * not change what the system computes.
+ *
+ * @param {number|string} score - The ability score to look up
+ * @return {number} - The modifier (0 for a missing or non-numeric score)
+ */
+export function abilityModifier (score) {
+  // parseFloat, not Number: null and '' must read as "no score" (0), not as a
+  // score of 0 (-4).
+  return getAbilityModifier(typeof score === 'number' ? score : parseFloat(score))
 }
 
 /**

@@ -89,6 +89,11 @@ describe('PC Parser Comprehensive Tests', () => {
         expect(result[0]['saves.frt.value']).toBe('-1')
         expect(result[0]['saves.frt.classBonus']).toBe(0) // -1 save - (-1 sta mod) = 0 class bonus
       })
+
+      it('should read an ability score past the modifier table as the top modifier, not +0 (#987)', async () => {
+        const result = parsePCs('{"className": "Warrior", "saveReflex": "+7", "agilityScore": "25"}')
+        expect(result[0]['saves.ref.classBonus']).toBe(1) // +7 save - +6 agi mod (25 clamps to 24) = +1 class bonus
+      })
     })
 
     describe('Multiple Character JSON Tests', () => {

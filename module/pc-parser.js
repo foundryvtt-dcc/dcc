@@ -1,8 +1,7 @@
 /* global game, ui, CONFIG */
 
 import EntityImages from './entity-images.js'
-import { ensurePlus, getFirstDie, getFirstMod, getSingleActionDie, inferWeaponDie } from './utilities.js'
-import DCC from './config.js'
+import { abilityModifier, ensurePlus, getFirstDie, getFirstMod, getSingleActionDie, inferWeaponDie } from './utilities.js'
 
 /**
  *  Parses Player Stat Blocks (e.g. from Purple Sorcerer) into an Actor sheet
@@ -88,7 +87,7 @@ function _parseJSONPCs (pcObject) {
       // (#907). Conservative: only a bare die or die + the imported Str mod
       // is attributed — anything else (a damage-affecting birth augur, a
       // die outside getFirstDie's range) records no die and rolls as stored.
-      const strMod = DCC.abilityModifiers[pcObject.strengthScore] ?? 0
+      const strMod = abilityModifier(pcObject.strengthScore)
       pc.items.push({
         name: pcObject.weapon,
         type: 'weapon',
@@ -116,21 +115,21 @@ function _parseJSONPCs (pcObject) {
     if (pcObject.saveReflex) {
       pc['saves.ref.value'] = pcObject.saveReflex
       if (pcObject.className) {
-        const agilityMod = pcObject.agilityScore ? (DCC.abilityModifiers[pcObject.agilityScore] ?? 0) : 0
+        const agilityMod = pcObject.agilityScore ? abilityModifier(pcObject.agilityScore) : 0
         pc['saves.ref.classBonus'] = parseInt(pcObject.saveReflex) - agilityMod - augurSaveAdj.ref
       }
     }
     if (pcObject.saveFort) {
       pc['saves.frt.value'] = pcObject.saveFort
       if (pcObject.className) {
-        const staminaMod = pcObject.staminaScore ? (DCC.abilityModifiers[pcObject.staminaScore] ?? 0) : 0
+        const staminaMod = pcObject.staminaScore ? abilityModifier(pcObject.staminaScore) : 0
         pc['saves.frt.classBonus'] = parseInt(pcObject.saveFort) - staminaMod - augurSaveAdj.frt
       }
     }
     if (pcObject.saveWill) {
       pc['saves.wil.value'] = pcObject.saveWill
       if (pcObject.className) {
-        const personalityMod = pcObject.personalityScore ? (DCC.abilityModifiers[pcObject.personalityScore] ?? 0) : 0
+        const personalityMod = pcObject.personalityScore ? abilityModifier(pcObject.personalityScore) : 0
         pc['saves.wil.classBonus'] = parseInt(pcObject.saveWill) - personalityMod - augurSaveAdj.wil
       }
     }

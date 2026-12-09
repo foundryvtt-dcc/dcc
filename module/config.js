@@ -1,6 +1,7 @@
 // Namespace DCC Configuration Values
 // noinspection HtmlRequiredAltAttribute,HtmlUnknownTarget
 
+import { ABILITY_MODIFIERS } from './vendor/dcc-core-lib/index.js'
 import {
   giants,
   giantsNotGiants,
@@ -51,36 +52,15 @@ DCC.abilities = {
 }
 
 /**
- * The set of Ability Score Modifiers used within the system
+ * The set of Ability Score Modifiers used within the system.
+ *
+ * A copy of the lib's table, kept on the config for modules that read it. The
+ * system itself looks modifiers up with `abilityModifier` (utilities.js),
+ * which goes to the lib, so changing this object does not change any roll or
+ * derived value.
  * @type {Object}
  */
-DCC.abilityModifiers = {
-  0: -4,
-  1: -4,
-  2: -3,
-  3: -3,
-  4: -2,
-  5: -2,
-  6: -1,
-  7: -1,
-  8: -1,
-  9: 0,
-  10: 0,
-  11: 0,
-  12: 0,
-  13: 1,
-  14: 1,
-  15: 1,
-  16: 2,
-  17: 2,
-  18: 3,
-  19: 3,
-  20: 4,
-  21: 4,
-  22: 5,
-  23: 5,
-  24: 6
-}
+DCC.abilityModifiers = { ...ABILITY_MODIFIERS }
 
 /* -------------------------------------------- */
 

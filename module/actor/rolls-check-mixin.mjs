@@ -1,6 +1,6 @@
 /* global game, CONFIG, Roll, ChatMessage, ui */
 
-import { ensurePlus } from '../utilities.js'
+import { abilityModifier, ensurePlus } from '../utilities.js'
 import {
   calculateMoraleModifier,
   makeMoraleCheck,
@@ -329,7 +329,7 @@ export const RollsCheckMixin = (Base) => class extends Base {
     // Use the prepared mod (derived from value + otherMod, #801) rather than
     // re-deriving from the raw base value, which would drop effect-driven
     // otherMod contributions from the dialog's ability-modifier term.
-    const abilityMod = parseInt(ability.mod ?? CONFIG.DCC.abilityModifiers[ability.value]) || 0
+    const abilityMod = parseInt(ability.mod ?? abilityModifier(ability.value)) || 0
     const flavor = `${abilityLabel} ${game.i18n.localize('DCC.Check')}`
 
     // Multiple action dice (Phase 3) — default the dialog's action die to the
