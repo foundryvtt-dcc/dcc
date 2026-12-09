@@ -149,16 +149,18 @@ export function formatMercurialDescriptionHTML (description) {
  * modifier 0, which is a real value in the 9-12 band, so the miss looks like
  * a hit: a score of 25 came out as +0 rather than +6.
  *
- * Every system lookup goes through here, which is also what the lib's own
- * checks use, so the sheet and the rolls agree. `CONFIG.DCC.abilityModifiers`
+ * System lookups go through here or call the lib function directly, which is
+ * also what the lib's own checks use, so the sheet and the rolls agree. `CONFIG.DCC.abilityModifiers`
  * is a copy of the same table kept for modules that read it; changing it does
  * not change what the system computes.
  *
  * @param {number|string} score - The ability score to look up
- * @return {number} - The modifier (0 for a score that is not a number)
+ * @return {number} - The modifier (0 for a missing or non-numeric score)
  */
 export function abilityModifier (score) {
-  return getAbilityModifier(Number(score))
+  // parseFloat, not Number: null and '' must read as "no score" (0), not as a
+  // score of 0 (-4).
+  return getAbilityModifier(typeof score === 'number' ? score : parseFloat(score))
 }
 
 /**

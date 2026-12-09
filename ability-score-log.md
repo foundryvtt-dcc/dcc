@@ -164,7 +164,7 @@ silent on whether mid-career Stamina loss retroactively reduces HP, so this is
 **offered, never silent**:
 
 - When a Stamina edit in the dialog crosses a modifier threshold
-  (`CONFIG.DCC.abilityModifiers` lookup, old mod vs. new), the dialog shows a
+  (`abilityModifier` lookup, old mod vs. new), the dialog shows a
   pre-checked checkbox: *"Also adjust hit points by −2 (Stamina modifier +1 → 0,
   level 2)"*. ΔHP = (newMod − oldMod) × max(1, level), applied to both `hp.max` and
   `hp.value` (value clamped ≥ 0, max clamped ≥ max(1, level) per the

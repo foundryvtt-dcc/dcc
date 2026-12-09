@@ -1317,11 +1317,12 @@ class ActorMock {
   }
 
   prepareBaseData () {
-    // Calculate ability modifiers using CONFIG.DCC.abilityModifiers like the real actor
+    // Calculate ability modifiers from CONFIG.DCC.abilityModifiers, a copy of
+    // the lib table the real actor reads through `abilityModifier` (#987)
     // (effective score = value + otherMod, #801)
     const abilities = this.system.abilities
     const config = global.CONFIG?.DCC?.abilityModifiers || DCC.abilityModifiers
-    // Mirror the real computeAbilityModifiers (derived-stats-mixin.mjs):
+    // Same results as the real computeAbilityModifiers (derived-stats-mixin.mjs):
     // clamp out-of-table scores to the table edges, maxMod from raw max.
     const lookupMod = (score) => {
       if (config[score] !== undefined) return config[score]

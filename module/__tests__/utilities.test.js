@@ -6,6 +6,7 @@ import {
   resolveMercurialMagicRollTable,
   mercurialMagicWorldTableNames,
   docNameMatches,
+  abilityModifier,
   ensurePlus,
   findPackEntryByName,
   formatMercurialDescriptionHTML,
@@ -154,6 +155,15 @@ describe('Utilities', () => {
     it('returns the formula unchanged without a deed die', () => {
       expect(substituteDeedDieResult('1d8+2', 'd4', 3)).toBe('1d8+2')
       expect(substituteDeedDieResult('1d8+d4', '', 3)).toBe('1d8+d4')
+    })
+  })
+
+  describe('abilityModifier', () => {
+    it('clamps past the table and reads a missing score as no modifier (#987)', () => {
+      expect(abilityModifier(25)).toBe(6)
+      expect(abilityModifier('16')).toBe(2)
+      expect(abilityModifier(-1)).toBe(-4)
+      for (const missing of [null, undefined, '']) expect(abilityModifier(missing)).toBe(0)
     })
   })
 
