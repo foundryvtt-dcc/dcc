@@ -1,6 +1,7 @@
 /* global foundry, game, CONFIG, console */
 
 import { critTableDocCache, critTableLinkCache } from './adapter/table-cache.mjs'
+import { getAbilityModifier } from './vendor/dcc-core-lib/index.js'
 
 /**
  * Remove keys from an update data object that are overridden by active effects
@@ -141,25 +142,23 @@ export function formatMercurialDescriptionHTML (description) {
 }
 
 /**
- * Ability modifier for a score, clamped into the modifier table's domain
+ * Ability modifier for a score, from the lib's `getAbilityModifier` (#987)
  *
- * The table only spans 0-24. A bare `table[score] ?? 0` reads a score outside
- * it as modifier 0, which is a real value in the 9-12 band, so the miss looks
- * like a hit: a score of 25 came out as +0 rather than +6 (#987). A score past
- * either edge takes that edge's modifier instead.
+ * The lib clamps: its table spans 0-24, and a score past either edge takes
+ * that edge's modifier. A bare `table[score] ?? 0` reads such a score as
+ * modifier 0, which is a real value in the 9-12 band, so the miss looks like
+ * a hit: a score of 25 came out as +0 rather than +6.
  *
- * The table is read at call time, and from `CONFIG.DCC` by default, because
- * modules read and adjust `CONFIG.DCC.abilityModifiers` (xcc does).
+ * Every system lookup goes through here, which is also what the lib's own
+ * checks use, so the sheet and the rolls agree. `CONFIG.DCC.abilityModifiers`
+ * is a copy of the same table kept for modules that read it; changing it does
+ * not change what the system computes.
  *
  * @param {number|string} score - The ability score to look up
- * @param {Object<number, number>} [table] - Score to modifier table
- * @return {number} - The modifier, or 0 when there is no table
+ * @return {number} - The modifier (0 for a score that is not a number)
  */
-export function abilityModifier (score, table = CONFIG.DCC?.abilityModifiers) {
-  if (!table) return 0
-  if (table[score] !== undefined) return table[score]
-  const keys = Object.keys(table).map(Number)
-  return table[Math.max(Math.min(score, Math.max(...keys)), Math.min(...keys))] ?? 0
+export function abilityModifier (score) {
+  return getAbilityModifier(Number(score))
 }
 
 /**
