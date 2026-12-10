@@ -80,9 +80,10 @@ class DiceChain {
   }
 
   /**
-   * Return the rank in the dice chain of the first die in an expression
+   * Return the rank in the dice chain of the die that leads an expression
    *
-   * An expression with no die, or with a die that is not on the chain, ranks
+   * An expression that does not start with a die ("2+1d6"), or whose die is
+   * not on the chain, ranks
    * 0. Callers compare ranks to find the largest die, so "not on the chain"
    * must never outrank a real die.
    *
@@ -90,8 +91,7 @@ class DiceChain {
    * @returns {number}           Rank of the die
    */
   static rankDiceExpression (expression) {
-    const text = leadingDie(expression)
-    const parsed = parseDiceExpression(text) ?? parseDiceExpression(splitAtFirstDie(text).dice)
+    const parsed = parseDiceExpression(leadingDie(expression))
     if (!parsed) {
       return 0
     }
@@ -134,10 +134,11 @@ class DiceChain {
    */
   static bumpDieCount (expression, modifier, maxCount) {
     const { lead, dice, bare } = splitAtFirstDie(expression)
-    if (!dice || bare) {
+    const adjustment = parseInt(modifier)
+    if (!dice || bare || isNaN(adjustment)) {
       return expression
     }
-    const bumped = libBumpDieCount(dice, parseInt(modifier), maxCount || undefined)
+    const bumped = libBumpDieCount(dice, adjustment, maxCount || undefined)
     return bumped === dice ? expression : `${lead}${bumped}`
   }
 

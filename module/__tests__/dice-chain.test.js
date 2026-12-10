@@ -101,6 +101,7 @@ describe('DiceChain', () => {
     it('ranks an empty expression or an off-chain die 0', () => {
       expect(DiceChain.rankDiceExpression('')).toBe(0)
       expect(DiceChain.rankDiceExpression('1d9')).toBe(0)
+      expect(DiceChain.rankDiceExpression('2+1d6')).toBe(0)
     })
   })
 
@@ -114,6 +115,7 @@ describe('DiceChain', () => {
       expect(DiceChain.bumpDieCount('1d20', 1)).toBe('2d20')
       expect(DiceChain.bumpDieCount('2d20', 2, 3)).toBe('3d20')
       expect(DiceChain.bumpDieCount('1d20', -1)).toBe('1d20')
+      expect(DiceChain.bumpDieCount('1d20', 'x')).toBe('1d20')
     })
   })
 

@@ -304,7 +304,8 @@ DCC.currencyValue = {
 // Dice config (diceTypes / DICE_CHAIN / effectChangeTypes) is extracted into
 // ./config/dice.mjs and re-composed onto DCC here so the public CONFIG.DCC
 // shape is unchanged. Consumed by module/dcc.js (CONFIG.Dice.fulfillment.dice),
-// module/dice-chain.js, and module/active-effect.js.
+// module/dice-chain.js, module/init-hook.mjs and
+// module/actor/active-effects-mixin.mjs.
 DCC.diceTypes = diceTypes
 
 // Hit Die Per Class
