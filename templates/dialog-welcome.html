@@ -4,7 +4,7 @@
     {{{info}}}
   </div>
   <div class="grid-just-center">
-    <img style="border:0" src="{{{logoURL}}}" alt="{{{logoAlt}}}" width="337px" height="200px"/>
+    <img style="border:0" src="{{logoURL}}" alt="{{logoAlt}}" width="337px" height="200px"/>
   </div>
   <div class="mt-8">
     {{{credits}}}
@@ -13,24 +13,17 @@
     {{{copyright}}}
   </div>
   <div class="mt-8 mb-8 grid-tpl-max-auto">
-    <input name="showWelcomeDialog" id="showWelcomeDialog" type="checkbox" data-action="doNotShow" title="{{showWelcomeDialogLabelHint}}" {{checked showWelcomeDialog}}>
-    <label for="showWelcomeDialog" style="margin-left: 8px; margin-top: 3px;" title="{{showWelcomeDialogLabelHint}}">{{{showWelcomeDialogLabel}}}</label>
+    <input name="showWelcomeDialog" id="{{name}}-showWelcomeDialog" type="checkbox" data-action="doNotShow" title="{{showWelcomeDialogHint}}" {{checked showWelcomeDialog}}>
+    <label for="{{name}}-showWelcomeDialog" style="margin-left: 8px; margin-top: 3px;" title="{{showWelcomeDialogHint}}">{{showWelcomeDialogLabel}}</label>
   </div>
   <footer class="mt-8 grid-just-center">
     {{#if importContentLabel}}
-      <button type="submit" data-action="importContent">
-        <i class="fas fa-file-import"></i>{{{importContentLabel}}}
+      <button type="button" data-action="importContent">
+        <i class="fas fa-file-import"></i>{{importContentLabel}}
       </button>
     {{/if}}
-    {{#if submitLabel}}
-      <button type="submit">
-        <i class="fas fa-save"></i>{{{submitLabel}}}
-      </button>
-    {{/if}}
-    {{#if closeLabel}}
-      <button data-action="close" class="mt-8">
-        <i class="fas fa-xmark"></i>{{{closeLabel}}}
-      </button>
-    {{/if}}
+    <button type="button" data-action="close" class="mt-8">
+      <i class="fas fa-xmark"></i>{{closeLabel}}
+    </button>
   </footer>
 </aside>

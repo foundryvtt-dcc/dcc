@@ -15,6 +15,7 @@ Quick reference for Claude Code working with the DCC system for FoundryVTT.
 | `pnpm run format` | Format code (ESLint with neostandard + StyleLint) |
 | `pnpm run todb` | Compile JSON → LevelDB packs (Foundry must be shut down) |
 | `pnpm run tojson` | Extract LevelDB → JSON packs |
+| `npm run todb` / `npm run tojson` in a content module | Same, for that module's packs: they call this checkout's `scripts/content-module/packs.mjs` ([Content Modules](docs/dev/CONTENT_MODULES.md)) |
 | `pnpm run compare-lang` | Check translation coverage |
 
 ## Critical Rules
@@ -144,6 +145,7 @@ All project skills live in `.claude/skills/<name>/SKILL.md` (there is no
 - [Development](docs/dev/DEVELOPMENT.md) - Workflow, commands, code standards
 - [Testing](docs/dev/TESTING.md) - Test suite, mocks, coverage
 - [Pack Management](docs/dev/PACKS.md) - Compendium JSON/LevelDB workflow
+- [Content Modules](docs/dev/CONTENT_MODULES.md) - Script-free adventure / source-book modules: welcome + import manifest flag, shared pack scripts
 - [Rules Automation Policy](docs/dev/RULES_AUTOMATION.md) - Note / Offer / Decide tiers for automating rules
 - [Internationalization](docs/dev/I18N.md) - Translation system
 - [DCC-QOL Integration](docs/dev/DCC_QOL_INTEGRATION.md) - Analysis: folding dcc-qol features into core behind settings

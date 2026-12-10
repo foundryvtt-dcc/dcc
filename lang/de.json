@@ -1196,6 +1196,8 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Beide Hände haben in dieser Runde eine natürliche 1 gewürfelt: Patzer.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Beide Hände haben in dieser Runde eine natürliche 1 gewürfelt: Der Patzer wird beim Angriff der anderen Hand gewürfelt.",
   "DCC.WeaponWarningUnequipped": "Kein Angriff möglich; Waffe nicht angelegt.",
+  "DCC.ContentWelcomeImportContent": "Inhalte importieren",
+  "DCC.ContentWelcomePackNotFound": "Das Kompendium {pack} wurde nicht gefunden.",
   "DCC.Welcome": {
     "Title": "Dungeon Crawl Classics",
     "Heading": "Willkommen beim DCC-System!",

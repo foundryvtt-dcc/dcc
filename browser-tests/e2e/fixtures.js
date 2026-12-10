@@ -148,9 +148,9 @@ async function waitForGameReady (page) {
  */
 async function closeWelcomeDialogs (page) {
   await page.evaluate(async () => {
-    for (const id of ['dcc-welcome-dialog', 'dcc-core-book-welcome-dialog']) {
-      const app = foundry.applications.instances.get(id)
-      if (app?.rendered) await app.close()
+    // The system's own, plus one per content module (docs/dev/CONTENT_MODULES.md)
+    for (const app of [...foundry.applications.instances.values()]) {
+      if (app.id.endsWith('-welcome-dialog') && app.rendered) await app.close()
     }
   })
 }

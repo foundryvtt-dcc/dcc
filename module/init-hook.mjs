@@ -55,6 +55,7 @@ import { processSpellCheck } from './spell-check-processor.mjs'
 import { applySpellburn, buildSpellburnTerm } from './spellburn.mjs'
 import { buildLuckBurnTerm } from './luck-burn.mjs'
 import { getSkillTable } from './table-loading.mjs'
+import { registerContentWelcome } from './content-welcome.mjs'
 import { attachMightyDeedListeners, buildMightyDeedPrompt } from './chat.js'
 import { registerClassProgression, registerClassProgressions } from './vendor/dcc-core-lib/data/classes/progression-utils.js'
 
@@ -269,6 +270,7 @@ export function assembleGameDccNamespace () {
     registerClassProgression, // Stable extension API — see docs/dev/EXTENSION_API.md
     registerClassProgressions, // Stable extension API — see docs/dev/EXTENSION_API.md
     registerClassStartingItems, // Stable extension API — see docs/dev/EXTENSION_API.md
+    registerContentWelcome, // Stable extension API — see docs/dev/CONTENT_MODULES.md
     registerClassTraits, // Stable extension API — see docs/dev/EXTENSION_API.md
     registerHomebrewClassForProgressionLoad, // Stable extension API — see docs/dev/EXTENSION_API.md
     registerItemSheet, // Stable extension API — see docs/dev/EXTENSION_API.md

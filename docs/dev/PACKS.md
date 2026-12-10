@@ -31,6 +31,26 @@ packs/
 | `pnpm run tojson` | Extract LevelDB packs → JSON source files |
 | `pnpm run todb` | Compile JSON source files → LevelDB packs |
 
+Both run `scripts/content-module/packs.mjs`, which converts every pack listed
+in the manifest of the directory it is run from. Foundry must not have the
+world open while compiling.
+
+### Packs of a content module
+
+Content modules (adventures, source books) carry no pack scripts and no
+`node_modules`. They use the same script from this checkout, so the module
+must sit in `Data/modules/` beside `Data/systems/dcc`, and this checkout must
+have had `pnpm install` run. From the module's directory:
+
+```bash
+npm run todb     # or: node ../../systems/dcc/scripts/content-module/packs.mjs compile
+npm run tojson   # or: node ../../systems/dcc/scripts/content-module/packs.mjs extract
+```
+
+A module that has not been converted yet still has its own `module/compile*.js`
+scripts and needs `npm install` first. See
+[CONTENT_MODULES.md](CONTENT_MODULES.md).
+
 ## Development Workflow
 
 ### Making Changes to Pack Content
@@ -76,13 +96,12 @@ If you prefer editing content in FoundryVTT's UI:
 - **DO NOT commit**: LevelDB files (`*.db`) - these are in `.gitignore`
 
 ### Release Process
-The GitHub release workflow automatically runs `pnpm run todb` before packaging, so releases always have compiled packs.
+The GitHub release workflow (`foundry-release-action`) compiles every pack in the manifest itself before packaging, so releases always have compiled packs. It does not use the scripts above.
 
 ### Prerequisites
-Install the [foundry-cli](https://github.com/foundryvtt/foundryvtt-cli) for pack compilation:
-```bash
-pnpm install -g @foundryvtt/foundryvtt-cli
-```
+Run `pnpm install` in this checkout. That installs
+[foundry-cli](https://github.com/foundryvtt/foundryvtt-cli), which the pack
+script uses; no global install is needed.
 
 ## Pack Types
 

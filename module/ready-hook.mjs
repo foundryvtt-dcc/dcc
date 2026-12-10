@@ -7,7 +7,8 @@
  * registers the world settings (which need the packs initialised), seeds the
  * KeyState tracker, posts the per-user release-notes chat card, awaits world
  * migration, registers the world tables, initialises Fleeting Luck + Spell
- * Duel, applies the theme body classes, optionally shows the welcome dialog,
+ * Duel, applies the theme body classes, optionally shows the welcome dialog
+ * (and those of content modules),
  * loads class progressions from level-data packs, and finally fires the
  * `dcc.ready` hook (threading the migration status onto the payload).
  *
@@ -23,6 +24,7 @@ import KeyState from './key-state.js'
 import { defineStatusIcons } from './status-icons.js'
 import { pubConstants, registerSystemSettings } from './settings.js'
 import WelcomeDialog from './welcomeDialog.js'
+import { showContentWelcomes } from './content-welcome.mjs'
 import { registerTables, setupCoreBookCompendiumLinks } from './table-loading.mjs'
 import { registerClassProgressionsFromPacks } from './adapter/foundry-data-loader.mjs'
 import { registerSocket } from './socket.mjs'
@@ -126,6 +128,9 @@ export async function onReady () {
   if (game.user.isGM && game.settings.get(pubConstants.name, 'showWelcomeDialog')) {
     new WelcomeDialog().render(true)
   }
+
+  // Welcome dialogs (and their settings) for content modules that declare one
+  showContentWelcomes()
 
   // Set up compendium links for the equipment tab if dcc-core-book is active
   setupCoreBookCompendiumLinks()

@@ -1196,6 +1196,8 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Ambas manos sacaron un 1 natural en este asalto: fallo crítico.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Ambas manos sacaron un 1 natural en este asalto: el fallo crítico se tira en el ataque de la otra mano.",
   "DCC.WeaponWarningUnequipped": "No puedes atacar con un arma no equipada",
+  "DCC.ContentWelcomeImportContent": "Importar contenido",
+  "DCC.ContentWelcomePackNotFound": "No se encontró el compendio {pack}.",
   "DCC.Welcome": {
     "Title": "Dungeon Crawl Classics",
     "Heading": "¡Bienvenido al sistema DCC!",

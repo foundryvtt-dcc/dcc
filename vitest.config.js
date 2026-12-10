@@ -81,8 +81,6 @@ export default defineConfig({
         'module/__integration__/**',
         'module/__mocks__/**',
         'module/vendor/**',
-        'module/compilePacks.js',
-        'module/extractPacks.js',
         'module/compare-lang-files.js',
         'module/sync-v13-updates.js',
         '**/*.test.js'

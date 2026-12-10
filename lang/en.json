@@ -1196,6 +1196,8 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Both hands rolled a natural 1 this round: fumble.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Both hands rolled a natural 1 this round: the fumble is rolled on the other hand's attack.",
   "DCC.WeaponWarningUnequipped": "Cannot attack with unequipped weapon",
+  "DCC.ContentWelcomeImportContent": "Import Content",
+  "DCC.ContentWelcomePackNotFound": "Compendium pack {pack} was not found.",
   "DCC.Welcome": {
     "Title": "Dungeon Crawl Classics",
     "Heading": "Welcome to the DCC system!",
