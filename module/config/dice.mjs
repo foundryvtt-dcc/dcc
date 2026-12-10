@@ -3,7 +3,7 @@
 // Extracted from `module/config.js` (Phase 7 — Appendix-A config.js
 // shrinkage arc). Three dice-related tables: the dice-fulfillment
 // label/icon map (`diceTypes`, wired into `CONFIG.Dice.fulfillment.dice` by
-// `module/dcc.js`), the DCC dice-chain progression array (`DICE_CHAIN`, read
+// `module/init-hook.mjs`), the DCC dice-chain progression array (`DICE_CHAIN`, read
 // by `module/dice-chain.js`), and the custom Active-Effect change type
 // (`effectChangeTypes`, registered by `module/init-hook.mjs`). All are consumed
 // via the `DCC.*` config object onto which `config.js` re-composes them, so
