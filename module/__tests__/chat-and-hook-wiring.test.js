@@ -560,7 +560,7 @@ describe('onApplyActiveEffect', () => {
     expect(globalThis.foundry.utils.setProperty).not.toHaveBeenCalled()
   })
 
-  test('bumps the die when the value matches a [+-]?\\d+d pattern on a string current', () => {
+  test('bumps the die when the whole value is a step count and a d', () => {
     globalThis.foundry.utils.getProperty.mockReturnValue('1d6')
     globalThis.game.dcc.DiceChain.bumpDie.mockReturnValue('1d8')
 
@@ -570,6 +570,16 @@ describe('onApplyActiveEffect', () => {
     expect(globalThis.game.dcc.DiceChain.bumpDie).toHaveBeenCalledWith('1d6', 1)
     expect(globalThis.foundry.utils.setProperty).toHaveBeenCalledWith(actor, 'system.attack', '1d8')
     expect(result).toBe('1d8')
+  })
+
+  // A Custom change can carry a module's formula fragment ('+1d3', or a bare
+  // number); only a whole-value step count is a dice-chain bump (#987).
+  test('leaves a formula fragment or a non-string value alone', () => {
+    globalThis.foundry.utils.getProperty.mockReturnValue('+1d3')
+
+    expect(onApplyActiveEffect({ id: 'A' }, { key: 'system.mod', value: '+1d3' })).toBeNull()
+    expect(onApplyActiveEffect({ id: 'A' }, { key: 'system.mod', value: 2 })).toBeNull()
+    expect(globalThis.foundry.utils.setProperty).not.toHaveBeenCalled()
   })
 
   test('returns null when the value has no dice-chain pattern', () => {

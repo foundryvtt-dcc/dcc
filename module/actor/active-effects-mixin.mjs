@@ -45,8 +45,7 @@ export const ActiveEffectsMixin = (Base) => class extends Base {
     // Note: Do NOT call super.applyActiveEffects() here
     // This custom implementation replaces the core behavior to handle equipped item effects
     // and DCC-specific change types (diceChain, subtract). Calling super would cause effects
-    // to be applied twice. DCCActiveEffect.apply() exists as a fallback for non-actor contexts
-    // (e.g. if core Foundry applies effects outside this method) but is not called here.
+    // to be applied twice. This is the only place the system applies actor changes (#987).
 
     // Track which fields are modified by effects so form submission can exclude them (#714)
     this.overrides = {}
@@ -149,7 +148,7 @@ export const ActiveEffectsMixin = (Base) => class extends Base {
 
             case 'diceChain':
               // DCC dice chain type - moves dice up/down the chain (e.g. d20 → d24)
-              this._applyAddEffect(key, value, overrides)
+              this._applyDiceChainEffect(key, value, overrides)
               break
           }
         } catch (err) {
@@ -201,27 +200,54 @@ export const ActiveEffectsMixin = (Base) => class extends Base {
   }
 
   /**
+   * Move the die at `key` along the dice chain
+   *
+   * The one place an actor change bumps a die (#987). Reached three ways: a
+   * Dice Chain change, and an Add or Subtract change whose target already
+   * holds a die (see `_isDiceValue`). A target with no die is left alone.
+   * @param {string} key - The property to change
+   * @param {*} value - Steps up the chain (negative for down)
+   * @param {Object} overrides - Accumulator of effect-modified fields
+   * @param {number} [direction=1] - -1 to move down for a positive value
+   * @private
+   */
+  _applyDiceChainEffect (key, value, overrides, direction = 1) {
+    const current = foundry.utils.getProperty(this, key)
+    if (!this._isDiceValue(current)) return
+
+    const steps = parseInt(value)
+    if (isNaN(steps)) return
+
+    const currentStr = String(current)
+    const newValue = DiceChain.bumpDie(currentStr, steps * direction)
+    if (newValue !== currentStr) {
+      foundry.utils.setProperty(this, key, newValue)
+      overrides[key] = newValue
+    }
+  }
+
+  /**
+   * Whether a stored value is a dice expression, which Add and Subtract
+   * changes bump along the dice chain where they would add to a number
+   * @param {*} value - The current value of the target property
+   * @returns {boolean}
+   * @private
+   */
+  _isDiceValue (value) {
+    return String(value ?? '').includes('d')
+  }
+
+  /**
    * Apply an additive active effect
-   * Automatically detects dice expressions and uses dice chain logic
+   * A target holding a die is bumped up the dice chain instead
    * @private
    */
   _applyAddEffect (key, value, overrides) {
     // Treat null/undefined as 0 for ADD operations (e.g. cleric spellCheckOtherMod starts as null)
     const current = foundry.utils.getProperty(this, key) ?? 0
 
-    const currentStr = String(current)
-
-    // Check if the current value is a dice expression (contains 'd')
-    // If so, use dice chain logic instead of numeric addition
-    if (currentStr.includes('d')) {
-      const steps = parseInt(value)
-      if (isNaN(steps)) return
-
-      const newValue = DiceChain.bumpDie(currentStr, steps)
-      if (newValue !== currentStr) {
-        foundry.utils.setProperty(this, key, newValue)
-        overrides[key] = newValue
-      }
+    if (this._isDiceValue(current)) {
+      this._applyDiceChainEffect(key, value, overrides)
       return
     }
 
@@ -239,26 +265,14 @@ export const ActiveEffectsMixin = (Base) => class extends Base {
 
   /**
    * Apply a subtractive active effect
-   * Automatically detects dice expressions and uses dice chain logic
+   * A target holding a die is bumped down the dice chain instead
    * @private
    */
   _applySubtractEffect (key, value, overrides) {
     const current = foundry.utils.getProperty(this, key) ?? 0
 
-    const currentStr = String(current)
-
-    // Check if the current value is a dice expression (contains 'd')
-    // If so, use dice chain logic (negative steps = move down the chain)
-    if (currentStr.includes('d')) {
-      const steps = parseInt(value)
-      if (isNaN(steps)) return
-
-      // Subtract = move down the chain (negative steps)
-      const newValue = DiceChain.bumpDie(currentStr, -steps)
-      if (newValue !== currentStr) {
-        foundry.utils.setProperty(this, key, newValue)
-        overrides[key] = newValue
-      }
+    if (this._isDiceValue(current)) {
+      this._applyDiceChainEffect(key, value, overrides, -1)
       return
     }
 

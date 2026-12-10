@@ -378,6 +378,23 @@ function constructDCCTerm (type, data = {}, options = {}) {
   return []
 }
 
+/**
+ * Give a term after the first a leading sign, so it joins the formula
+ *
+ * The dice chain keeps whatever sign the term already has, so a sign is added
+ * only when there is none: adding one each click stacked them ("++1d5"), and a
+ * subtracted die ("-1d4") must stay subtracted.
+ * @param {string} termFormula - The term's formula after a bump
+ * @param {string|number} index - The term's position in the roll
+ * @returns {string}
+ */
+export function signLaterTerm (termFormula, index) {
+  if (index === '0' || index === 0 || /^\s*[+-]/.test(termFormula)) {
+    return termFormula
+  }
+  return '+' + termFormula
+}
+
 class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
    * Construct a Roll Modifier Dialog
@@ -695,12 +712,8 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const index = target.dataset.term
     const mod = target.dataset.mod
     const formField = this.element.querySelector('#term-' + index)
-    let termFormula = game.dcc.DiceChain.bumpDie(formField.value, parseInt(mod))
-    if (index !== '0' && index !== 0) {
-      // Add a sign if this isn't the first term in the expression
-      termFormula = '+' + termFormula
-    }
-    formField.value = termFormula
+    const termFormula = game.dcc.DiceChain.bumpDie(formField.value, parseInt(mod))
+    formField.value = signLaterTerm(termFormula, index)
   }
 
   /**
@@ -716,13 +729,8 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const mod = target.dataset.mod
     const term = this.getTermByIndex(index)
     const formField = this.element.querySelector('#term-' + index)
-    let termFormula = game.dcc.DiceChain.bumpDieCount(formField.value, parseInt(mod), term.maxCount)
-    if (index !== '0' && index !== 0) {
-      // Add a sign if this isn't the first term in the expression
-      termFormula = '+' + termFormula
-    }
-
-    formField.value = termFormula
+    const termFormula = game.dcc.DiceChain.bumpDieCount(formField.value, parseInt(mod), term.maxCount)
+    formField.value = signLaterTerm(termFormula, index)
   }
 
   /**

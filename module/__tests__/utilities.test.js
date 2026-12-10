@@ -210,6 +210,13 @@ describe('Utilities', () => {
       expect(ensurePlus('05')).toBe('+05')
       expect(ensurePlus('00')).toBe('+00')
     })
+
+    // The lib's ensurePlus takes a string; system callers pass computed numbers (#987)
+    it('accepts a number', () => {
+      expect(ensurePlus(3)).toBe('+3')
+      expect(ensurePlus(-2)).toBe('-2')
+      expect(ensurePlus(0, false)).toBe('')
+    })
   })
 
   describe('getFirstDie', () => {
