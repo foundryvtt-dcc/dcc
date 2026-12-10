@@ -37,14 +37,18 @@ function splitAtFirstDie (expression) {
 }
 
 /**
- * Give a bare leading die its count ("d8" becomes "1d8") and leave the rest of
- * the expression alone, for the lib functions that read the whole expression.
+ * Prepare an expression for the lib functions that read its leading die: drop
+ * leading space and a leading sign ("+1d3" is a d3), accept "D" for "d", and
+ * give a bare die its count ("d8" becomes "1d8"). Foundry's own parser, which
+ * these reads used to go through, allowed all three.
  * @param {string} expression  Roll expression
  * @returns {string}
  */
-function countBareDie (expression) {
-  const text = String(expression ?? '')
-  return /^d\d/.test(text) ? `1${text}` : text
+function leadingDie (expression) {
+  return String(expression ?? '')
+    .replace(/^\s*[+-]?\s*/, '')
+    .replace(/^(\d*)D(?=\d)/, '$1d')
+    .replace(/^d(?=\d)/, '1d')
 }
 
 /**
@@ -63,7 +67,7 @@ class DiceChain {
    *   expression has no die, null when the die cannot be read
    */
   static getPrimaryDie (expression) {
-    return libGetPrimaryDie(countBareDie(expression))
+    return libGetPrimaryDie(leadingDie(expression))
   }
 
   /**
@@ -72,7 +76,7 @@ class DiceChain {
    * @returns {number}           Faces of the primary die, 20 when there is none
    */
   static getPrimaryDieFaces (expression) {
-    return libGetPrimaryDieFaces(countBareDie(expression))
+    return libGetPrimaryDieFaces(leadingDie(expression))
   }
 
   /**
@@ -86,7 +90,8 @@ class DiceChain {
    * @returns {number}           Rank of the die
    */
   static rankDiceExpression (expression) {
-    const parsed = parseDiceExpression(splitAtFirstDie(expression).dice)
+    const text = leadingDie(expression)
+    const parsed = parseDiceExpression(text) ?? parseDiceExpression(splitAtFirstDie(text).dice)
     if (!parsed) {
       return 0
     }

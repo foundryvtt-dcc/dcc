@@ -78,6 +78,13 @@ describe('DiceChain', () => {
       expect(DiceChain.getPrimaryDie('d8')).toBe('d8')
     })
 
+    // A deed die is stored signed ('+1d3'); Foundry's parser, which this read
+    // used to go through, dropped the sign and accepted 'D'
+    it('reads a signed or upper-case die', () => {
+      expect(DiceChain.getPrimaryDie('+1d3')).toBe('d3')
+      expect(DiceChain.rankDiceExpression('1D8')).toBe(5)
+    })
+
     it('defaults to d20 when the expression has no die', () => {
       expect(DiceChain.getPrimaryDie('5')).toBe('d20')
     })

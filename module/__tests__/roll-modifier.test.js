@@ -136,3 +136,15 @@ describe('Roll Modifier - Compound Term Parsing', () => {
     })
   })
 })
+
+// The dice-chain buttons bump a term and re-sign it. The dice chain keeps a
+// term's own sign, so adding one on every click stacked them (#987).
+describe('signLaterTerm', () => {
+  it('signs an unsigned later term and leaves the rest alone', () => {
+    const { signLaterTerm } = RollModifierModule
+    expect(signLaterTerm('1d5', '1')).toBe('+1d5')
+    expect(signLaterTerm('+1d5', '1')).toBe('+1d5')
+    expect(signLaterTerm('-1d4', '2')).toBe('-1d4')
+    expect(signLaterTerm('1d20', '0')).toBe('1d20')
+  })
+})
