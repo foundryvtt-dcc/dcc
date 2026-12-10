@@ -74,7 +74,17 @@ allowBuilds:
 # daily (#1096). It is dev-only — the Remotion video pipeline validates only
 # our own compositions — and nothing under tools/video ships to Foundry users.
 # Remove this entry once Remotion depends on zod >= 4.6.6.
+# GHSA-c6wh-w8c3-cv3g (glob <= 14.0.5, an absolute `ignore` pattern is skipped
+# when the root path contains braces): the lockfile has glob 7.2.3, and the
+# first patched release is 14.0.6, so no in-range update exists (#1163). The
+# only path to it is ESLint 8's lint cache (standard > eslint >
+# file-entry-cache > flat-cache > rimraf), and rimraf 3 calls glob with only
+# `nosort` and `silent`, never `ignore`, so the flawed code is not reached. It
+# is dev-only and nothing ships to Foundry users. Remove this entry once the
+# linter no longer pulls in rimraf and glob (ESLint 9 and later use
+# flat-cache 4, which has neither).
 auditConfig:
   ignoreGhsas:
     - GHSA-vfj7-8cjw-p6xm
     - GHSA-mrhx-c7xc-m3w5
+    - GHSA-c6wh-w8c3-cv3g
