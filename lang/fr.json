@@ -1184,6 +1184,8 @@
   "DCC.WeaponWarningUnequipped": "Ne peut pas attaquer avec une arme non équipée",
   "DCC.WeaponsAndArmor": "Armes et Armures",
   "DCC.Weight": "Poids",
+  "DCC.ContentWelcomeImportContent": "Importer le contenu",
+  "DCC.ContentWelcomePackNotFound": "Le compendium {pack} est introuvable.",
   "DCC.Welcome": {
     "CloseLabel": "Fermer",
     "Copyright": "<h2>Informations de Licence et Copyright</h2><p>Ce module contient du matériel de Goodman Games, utilisé avec permission.</p><p>DCC RPG est © 2012 Goodman Games.</p><p>Dungeon Crawl Classics est une marque de Goodman Games.</p><p>DCC RPG est publié sous la Open Game License, référez-vous à l'OGL pour des informations supplémentaires.</p><p>Foundry Virtual Tabletop ©2025, Foundry Gaming LLC.</p>",

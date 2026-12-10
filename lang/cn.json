@@ -1196,6 +1196,8 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "本轮双手均投出自然 1：大失败。",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "本轮双手均投出自然 1：大失败在另一只手的攻击上投掷。",
   "DCC.WeaponWarningUnequipped": "无法使用未穿戴武器攻击",
+  "DCC.ContentWelcomeImportContent": "导入内容",
+  "DCC.ContentWelcomePackNotFound": "未找到合集包 {pack}。",
   "DCC.Welcome": {
     "Title": "地城探险经典",
     "Heading": "欢迎使用 DCC 系统！",

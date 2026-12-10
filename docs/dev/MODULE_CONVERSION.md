@@ -100,9 +100,15 @@ Foundry recognizes. Copy the structure from an existing adventure module
 - `module.json` — id, title, authors, version (see [Phase 3](#phase-3-package-the-module))
 - `packs/` directories — one per content type (scenes, journals, actors,
   items, tables, adventures)
-- `lang/en.json` — any UI strings the module adds
+- `lang/en.json` — the welcome dialog's text
+- `package.json` — `todb` / `tojson` scripts pointing at the system's shared
+  pack scripts
 
-Run `pnpm run todb` to compile the (empty) packs, then start Foundry.
+An adventure module carries no JavaScript: the DCC system supplies the
+welcome dialog, the adventure import and the pack scripts. See
+[CONTENT_MODULES.md](CONTENT_MODULES.md).
+
+Run `npm run todb` to compile the (empty) packs, then start Foundry.
 
 ### Make Journals
 
@@ -247,16 +253,14 @@ revealed when the encounter begins:
 
 ## Phase 3: Package the Module
 
-### Constants File
+### Welcome Dialog and Import
 
-If the module has any custom JavaScript (rare for an adventure module,
-common for a rules-extension module), set up a constants file:
+Declare the welcome dialog and its Import Content button in `module.json`
+under `flags.dcc.welcome`, and put its text in `lang/en.json`. The DCC
+system renders it; the module needs no script. See
+[CONTENT_MODULES.md](CONTENT_MODULES.md) for the options.
 
-- `module/constants.js` — module id, settings keys, hook names
-- Import from this file rather than hard-coding strings; it makes
-  refactors and i18n cleanup vastly easier.
-
-Pure-content adventure modules can skip this step.
+Only a rules-extension module needs JavaScript of its own.
 
 ### Set Up module.json
 
@@ -280,8 +284,16 @@ but `module.json` has its own required keys. Minimum viable manifest:
   ],
   "relationships": {
     "systems": [
-      { "id": "dcc", "type": "system", "compatibility": { "minimum": "0.67.0" } }
+      { "id": "dcc", "type": "system", "compatibility": { "minimum": "0.70.91" } }
     ]
+  },
+  "flags": {
+    "dcc": {
+      "welcome": {
+        "langRoot": "DCC.AdventureShortcode.Welcome",
+        "import": { "adventures": "adventure" }
+      }
+    }
   },
   "packs": [
     {
@@ -318,7 +330,7 @@ actors, items, and tables into a single importable package:
    contents and all internal `@UUID` links.
 3. Save the Adventure.
 4. Exit Foundry.
-5. Run `pnpm run tojson` to extract LevelDB → JSON for git.
+5. Run `npm run tojson` to extract LevelDB → JSON for git.
 6. Commit JSON to the branch.
 
 Rebuilds after future edits: see

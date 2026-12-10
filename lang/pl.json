@@ -1196,6 +1196,8 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Obie ręce wyrzuciły naturalną 1 w tej rundzie: błąd krytyczny.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Obie ręce wyrzuciły naturalną 1 w tej rundzie: błąd krytyczny rzucany jest przy ataku drugiej ręki.",
   "DCC.WeaponWarningUnequipped": "Nie można atakować nieoddaną bronią",
+  "DCC.ContentWelcomeImportContent": "Importuj zawartość",
+  "DCC.ContentWelcomePackNotFound": "Nie znaleziono kompendium {pack}.",
   "DCC.Welcome": {
     "Title": "Dungeon Crawl Classics",
     "Heading": "Witaj w systemie DCC!",

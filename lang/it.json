@@ -1196,6 +1196,8 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Entrambe le mani hanno ottenuto un 1 naturale in questo round: fallimento critico.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Entrambe le mani hanno ottenuto un 1 naturale in questo round: il fallimento critico si tira sull'attacco dell'altra mano.",
   "DCC.WeaponWarningUnequipped": "Non puoi attaccare se l'arma non è in uso",
+  "DCC.ContentWelcomeImportContent": "Importa contenuti",
+  "DCC.ContentWelcomePackNotFound": "Il compendio {pack} non è stato trovato.",
   "DCC.Welcome": {
     "Title": "Dungeon Crawl Classics",
     "Heading": "Benvenuto nel sistema DCC!",

@@ -22,6 +22,7 @@ vi.mock('../welcomeDialog.js', () => {
   const render = vi.fn()
   return { default: class WelcomeDialog { render (...args) { return render(...args) } }, __render: render }
 })
+vi.mock('../content-welcome.mjs', () => ({ showContentWelcomes: vi.fn() }))
 vi.mock('../table-loading.mjs', () => ({ registerTables: vi.fn(), setupCoreBookCompendiumLinks: vi.fn() }))
 vi.mock('../adapter/foundry-data-loader.mjs', () => ({ registerClassProgressionsFromPacks: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('../party-token.mjs', () => ({ registerPartyTokenSocket: vi.fn() }))

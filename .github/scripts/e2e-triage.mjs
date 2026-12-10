@@ -45,7 +45,6 @@ export const PROTECTED_PATTERNS = [
   /^\.npmrc$/,
   /^\.nvmrc$/,
   /^[^/]+\.(c|m)?js$/, // root-level JS (vitest/eslint configs etc.)
-  /^module\/compilePacks\.js$/,
   /^browser-tests\/e2e\/package\.json$/,
   /^browser-tests\/e2e\/playwright\.config\.js$/,
   /^browser-tests\/e2e\/global-setup\.js$/,

@@ -72,6 +72,7 @@ vi.mock('../death-clock-tracker.mjs', () => ({
 vi.mock('../token-vision.mjs', () => ({ registerTokenVision: vi.fn() }))
 vi.mock('../macros.mjs', () => ({ getMacroActor: vi.fn(), getMacroOptions: vi.fn(), rollDCCWeaponMacro: vi.fn() }))
 vi.mock('../spell-check-processor.mjs', () => ({ processSpellCheck: vi.fn() }))
+vi.mock('../content-welcome.mjs', () => ({ registerContentWelcome: vi.fn() }))
 vi.mock('../table-loading.mjs', () => ({ getSkillTable: vi.fn() }))
 vi.mock('../chat.js', () => ({ attachMightyDeedListeners: vi.fn(), buildMightyDeedPrompt: vi.fn() }))
 vi.mock('../vendor/dcc-core-lib/data/classes/progression-utils.js', () => ({

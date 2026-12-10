@@ -3635,3 +3635,52 @@ test.describe('DCC Extension API', () => {
     expect(result.createdName.length).toBeGreaterThan(0)
   })
 })
+
+/**
+ * Content-module welcome (docs/dev/CONTENT_MODULES.md). Script-free content
+ * modules declare theirs in the manifest; here it is registered from code for
+ * dcc-core-book, the one content module every test world has active, to drive
+ * the real dialog: per-module window, the module's text, the import action.
+ */
+test.describe('DCC content-module welcome', () => {
+  test('a registered welcome renders for its module and runs its import', async ({ page }) => {
+    const dialogId = 'dcc-core-book-welcome-dialog'
+
+    const before = await page.evaluate(async () => {
+      const { registerContentWelcome, showContentWelcomes } = await import('/systems/dcc/module/content-welcome.mjs')
+      globalThis.dccContentWelcomeImports = 0
+      registerContentWelcome('dcc-core-book', {
+        langRoot: 'DCC.Welcome',
+        import: () => { globalThis.dccContentWelcomeImports++ }
+      })
+      const showWelcomeDialog = game.settings.get('dcc-core-book', 'showWelcomeDialog')
+      await game.settings.set('dcc-core-book', 'showWelcomeDialog', true)
+      showContentWelcomes()
+      return { showWelcomeDialog }
+    })
+
+    await page.waitForFunction(id => foundry.applications.instances.get(id)?.rendered, dialogId, { timeout: 10000 })
+
+    const result = await page.evaluate(async ({ id, showWelcomeDialog }) => {
+      const app = foundry.applications.instances.get(id)
+      const el = app.element
+      const observed = {
+        title: app.title,
+        moduleTitle: game.modules.get('dcc-core-book').title,
+        heading: el.querySelector('h3.heading-font')?.textContent.trim(),
+        checkboxChecked: el.querySelector('input[data-action="doNotShow"]')?.checked
+      }
+      el.querySelector('button[data-action="importContent"]').click()
+      observed.imports = globalThis.dccContentWelcomeImports
+      await app.close()
+      await game.settings.set('dcc-core-book', 'showWelcomeDialog', showWelcomeDialog)
+      delete globalThis.dccContentWelcomeImports
+      return observed
+    }, { id: dialogId, showWelcomeDialog: before.showWelcomeDialog })
+
+    expect(result.title).toBe(result.moduleTitle)
+    expect(result.heading).toBe('Welcome to the DCC system!')
+    expect(result.checkboxChecked).toBe(true)
+    expect(result.imports).toBe(1)
+  })
+})
