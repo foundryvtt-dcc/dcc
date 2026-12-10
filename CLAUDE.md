@@ -12,7 +12,7 @@ Quick reference for Claude Code working with the DCC system for FoundryVTT.
 | `pnpm run setup:foundry` | Setup Foundry for integration tests |
 | `pnpm run e2e:env <up\|status\|reset\|down\|destroy\|test>` | Isolated per-worktree Foundry server for E2E (#893) |
 | `pnpm run work:<start\|list\|sync\|finish>` | Parallel-issue workflow: issue → worktree + env + Claude session (#893) |
-| `pnpm run format` | Format code (StandardJS + StyleLint) |
+| `pnpm run format` | Format code (ESLint with neostandard + StyleLint) |
 | `pnpm run todb` | Compile JSON → LevelDB packs (Foundry must be shut down) |
 | `pnpm run tojson` | Extract LevelDB → JSON packs |
 | `pnpm run compare-lang` | Check translation coverage |

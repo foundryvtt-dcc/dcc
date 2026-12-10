@@ -32,7 +32,7 @@ use pnpm.
 | Command | Description |
 |---------|-------------|
 | `pnpm test` | Run unit tests using Vitest |
-| `pnpm run format` | Format code with StandardJS and StyleLint (includes --fix) |
+| `pnpm run format` | Format code with ESLint (neostandard rules) and StyleLint (includes --fix) |
 
 ### Styles
 
@@ -95,7 +95,7 @@ live server as a duplicate `dcc` system.
 ## Code Standards
 
 ### JavaScript
-- **StandardJS** for code formatting
+- **JavaScript Standard Style** for code formatting, enforced by ESLint with the `neostandard` config (`eslint.config.js`)
 - ES modules (`type: "module"` in package.json)
 - No unused variables in catch blocks (use `catch` instead of `catch (e)`)
 

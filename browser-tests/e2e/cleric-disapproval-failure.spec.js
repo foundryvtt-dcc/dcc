@@ -1,4 +1,3 @@
-/* eslint-disable no-undef -- Browser globals used in page.evaluate */
 const { expect, createSessionTest } = require('./fixtures')
 
 /**
