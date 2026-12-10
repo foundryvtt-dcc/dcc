@@ -1,4 +1,3 @@
-/* eslint-disable no-undef -- `o` is a DOM <option> inside page.evaluate */
 /**
  * Playwright global setup — a fast-fail smoke check that runs ONCE before the
  * entire e2e suite. Its job is to turn the two slow, opaque failure modes

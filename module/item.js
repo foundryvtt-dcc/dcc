@@ -424,6 +424,7 @@ class DCCItem extends SpellItemMixin(CurrencyItemMixin(ContainerItemMixin(Item))
     }
     let spell
     try {
+      // eslint-disable-next-line new-cap -- same class as this item, not a lowercase constructor
       spell = new this.constructor(data, { parent: actor })
     } catch (err) {
       // A stale snapshot can fail schema validation after a system upgrade

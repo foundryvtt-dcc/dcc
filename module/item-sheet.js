@@ -9,7 +9,6 @@ import { setupResponsiveTabs } from './responsive-tabs.mjs'
 const { ApplicationTabsConfiguration } = foundry.applications.types
 const { HandlebarsApplicationMixin } = foundry.applications.api
 const { ItemSheetV2 } = foundry.applications.sheets
-// eslint-disable-next-line no-unused-vars
 const { TextEditor, DragDrop } = foundry.applications.ux
 
 /**
