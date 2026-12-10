@@ -1,138 +1,161 @@
-/* global CONFIG, Roll */
+/* global CONFIG */
 
-/*
- * Model the dice chain
+import {
+  bumpDie as libBumpDie,
+  bumpDieCount as libBumpDieCount,
+  calculateCritAdjustment as libCalculateCritAdjustment,
+  calculateProportionalCritRange as libCalculateProportionalCritRange,
+  countDice as libCountDice,
+  getDieRank,
+  getPrimaryDie as libGetPrimaryDie,
+  getPrimaryDieFaces as libGetPrimaryDieFaces,
+  parseDiceExpression
+} from './vendor/dcc-core-lib/index.js'
+
+/**
+ * The lib reads a dice expression from its first character and wants a die
+ * count ("1d8"). System values are looser: a die can be written bare ("d8")
+ * and can sit behind a sign or other text ("+1d6"). Split the expression at
+ * its first die so the lib sees the form it expects.
+ *
+ * @param {string} expression  Roll expression
+ * @returns {{lead: string, dice: string, bare: boolean}}  Text before the
+ *   first die, the expression from that die on ('' when there is no die), and
+ *   whether the die was written without a count
+ */
+function splitAtFirstDie (expression) {
+  const text = String(expression ?? '')
+  // A die at the very start may omit its count
+  if (/^d\d/.test(text)) {
+    return { lead: '', dice: `1${text}`, bare: true }
+  }
+  const index = text.search(/\d+d\d/)
+  if (index < 0) {
+    return { lead: text, dice: '', bare: false }
+  }
+  return { lead: text.slice(0, index), dice: text.slice(index), bare: false }
+}
+
+/**
+ * Give a bare leading die its count ("d8" becomes "1d8") and leave the rest of
+ * the expression alone, for the lib functions that read the whole expression.
+ * @param {string} expression  Roll expression
+ * @returns {string}
+ */
+function countBareDie (expression) {
+  const text = String(expression ?? '')
+  return /^d\d/.test(text) ? `1${text}` : text
+}
+
+/**
+ * The dice chain: the system's wrapper over the lib's dice-chain functions
+ * (#987). Exposed to modules as `game.dcc.DiceChain`.
+ *
+ * The rules live in the lib. This class adapts system values to it (see
+ * `splitAtFirstDie`) and passes in `CONFIG.DCC.DICE_CHAIN`, so a module that
+ * changes the chain changes every bump.
  */
 class DiceChain {
-  /*
-   * Return the name of the primary dice in an expression
-   * @param expression {String}    Roll expression
-   * @returns {Number}             Primary dice (e.g. d3, d8, d14)
+  /**
+   * Return the name of the primary die in an expression
+   * @param {string} expression  Roll expression
+   * @returns {string|null}      Primary die (e.g. d3, d8, d14), d20 when the
+   *   expression has no die, null when the die cannot be read
    */
   static getPrimaryDie (expression) {
-    const faces = this.getPrimaryDieFaces(expression)
-    if (faces) {
-      return 'd' + faces
-    }
-    return null
+    return libGetPrimaryDie(countBareDie(expression))
   }
 
-  /*
-   * Return the number of faces on the primary dice in an expression
-   * @param expression {String}    Roll expression
-   * @returns {Number}             Number of faces of the largest die
+  /**
+   * Return the number of faces on the primary die in an expression
+   * @param {string} expression  Roll expression
+   * @returns {number}           Faces of the primary die, 20 when there is none
    */
   static getPrimaryDieFaces (expression) {
-    if (!expression.includes('d')) {
-      return 20
-    }
-
-    const roll = new Roll(expression)
-    return roll.terms[0].faces
+    return libGetPrimaryDieFaces(countBareDie(expression))
   }
 
-  /*
-   * Return the rank in the dice chain of the largest die in an expression
-   * Dice of sizes not in the dice chain are ignored
+  /**
+   * Return the rank in the dice chain of the first die in an expression
    *
-   * @param expression {String}    Roll expression
-   * @returns {Number}             Rank of the largest die
+   * An expression with no die, or with a die that is not on the chain, ranks
+   * 0. Callers compare ranks to find the largest die, so "not on the chain"
+   * must never outrank a real die.
+   *
+   * @param {string} expression  Roll expression
+   * @returns {number}           Rank of the die
    */
   static rankDiceExpression (expression) {
-    const rollParts = Roll.parse(expression)
-    let rank = 0
-    const die = rollParts[0].faces
-    const dieRank = CONFIG.DCC.DICE_CHAIN.indexOf(die)
-    if (dieRank > rank) {
-      rank = dieRank
+    const parsed = parseDiceExpression(splitAtFirstDie(expression).dice)
+    if (!parsed) {
+      return 0
     }
-    return rank
+    return Math.max(0, getDieRank(parsed.faces, CONFIG.DCC.DICE_CHAIN))
   }
 
-  /* Count the number of dice in an expression
-   * @param expression {String}   Die term formula
-   * @return {String}             New die term formula
+  /**
+   * Count the number of dice in the first die term of an expression
+   * @param {string} expression  Die term formula
+   * @returns {number}           Number of dice, 0 when there is no die
    */
   static countDice (expression) {
-    const regex = /(\d+)d(\d+).*/
-    const match = expression.match(regex)
-    if (match) {
-      return parseInt(match[1])
-    }
-    return 0
+    return libCountDice(splitAtFirstDie(expression).dice)
   }
 
-  /* Bump a dice expression up or down the dice chain
-   * @param expression {String}   Die term formula
-   * @param modifier {Number}     The amount of steps up or down the chain to adjust
-   * @return {String}             New die term formula
+  /**
+   * Bump a dice expression up or down the dice chain
+   * @param {string} expression       Die term formula
+   * @param {number|string} modifier  Steps up (positive) or down the chain
+   * @returns {string}                New formula, or the original when the die
+   *   is not on the chain or the bump would run off either end
    */
   static bumpDie (expression, modifier) {
-    const diceChain = CONFIG.DCC.DICE_CHAIN
-    const regex = /(\d+)d(\d+)(.*)/
-    const match = expression.match(regex)
-    if (match) {
-      const dieRank = diceChain.indexOf(parseInt(match[2]))
-      if (dieRank >= 0) {
-        const newIndex = dieRank + parseInt(modifier)
-        if (newIndex >= 0 && newIndex < diceChain.length) {
-          return `${match[1]}d${diceChain[newIndex]}${match[3]}`
-        }
-      }
+    const { lead, dice, bare } = splitAtFirstDie(expression)
+    // A bare "d8" is left as written: only a counted die is bumped
+    if (!dice || bare) {
+      return expression
     }
-    return expression
+    const bumped = libBumpDie(dice, parseInt(modifier), CONFIG.DCC.DICE_CHAIN)
+    return bumped === dice ? expression : `${lead}${bumped}`
   }
 
-  /* Bump a dice expression adjusting the number of dice
-   * @param expression {String}   Die term formula
-   * @param modifier {Number}     The number of dice to add or remove
-   * @param maxCount {Number}     Optional maximum number of dice
-   * @return {String}             New die term formula
+  /**
+   * Bump a dice expression adjusting the number of dice
+   * @param {string} expression       Die term formula
+   * @param {number|string} modifier  The number of dice to add or remove
+   * @param {number} [maxCount]       Optional maximum number of dice
+   * @returns {string}                New formula, or the original when it has
+   *   no die or the count would drop below one
    */
   static bumpDieCount (expression, modifier, maxCount) {
-    const regex = /(\d+)d(\d+)(.*)/
-    const match = expression.match(regex)
-    if (match) {
-      const dieCount = parseInt(match[1]) + parseInt(modifier)
-      if (maxCount && dieCount > maxCount) {
-        return `${maxCount}d${match[2]}${match[3]}`
-      }
-      if (dieCount > 0) {
-        return `${dieCount}d${match[2]}${match[3]}`
-      }
+    const { lead, dice, bare } = splitAtFirstDie(expression)
+    if (!dice || bare) {
+      return expression
     }
-    return expression
+    const bumped = libBumpDieCount(dice, parseInt(modifier), maxCount || undefined)
+    return bumped === dice ? expression : `${lead}${bumped}`
   }
 
-  /* Calculate the adjustment to make to critRange based on the die sizes in a pair for formulae
-   * @param original {String}   Original die term formula
-   * @param adjusted {String}   Adjusted die term formula
+  /**
+   * The change in die size between two formulae, used to adjust a crit range
+   * @param {string} original  Original die term formula
+   * @param {string} adjusted  Adjusted die term formula
+   * @returns {number}         Adjusted faces minus original faces, 0 when
+   *   either formula has no die
    */
   static calculateCritAdjustment (original, adjusted) {
-    const regex = /(\d+)d(\d+)(.*)/
-    const originalMatch = original.match(regex)
-    const adjustedMatch = adjusted.match(regex)
-    if (originalMatch && adjustedMatch) {
-      return parseInt(adjustedMatch[2]) - parseInt(originalMatch[2])
-    }
-
-    // Default - no adjustment
-    return 0
+    return libCalculateCritAdjustment(splitAtFirstDie(original).dice, splitAtFirstDie(adjusted).dice)
   }
 
-  /* Calculate the proportional crit range for strict critical hit rules
-   * @param originalCritRange {Number}   Original crit range (e.g., 20 for normal, 18 for warrior)
-   * @param originalDieSize {Number}     Original die size (e.g., 20)
-   * @param newDieSize {Number}          New die size (e.g., 24)
+  /**
+   * Calculate the proportional crit range for strict critical hit rules
+   * @param {number} originalCritRange  Original crit range (e.g. 20 for normal, 18 for warrior)
+   * @param {number} originalDieSize    Original die size (e.g. 20)
+   * @param {number} newDieSize         New die size (e.g. 24)
+   * @returns {number}                  Lowest roll that crits on the new die
    */
   static calculateProportionalCritRange (originalCritRange, originalDieSize, newDieSize) {
-    // Calculate how many numbers were in the original crit range
-    const originalCritCount = originalDieSize - originalCritRange + 1
-
-    // Calculate the proportional crit range for the new die size
-    const newCritRange = newDieSize - originalCritCount + 1
-
-    return newCritRange
+    return libCalculateProportionalCritRange(originalCritRange, originalDieSize, newDieSize)
   }
 }
 

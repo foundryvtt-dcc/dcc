@@ -20,7 +20,7 @@ This is a **Dungeon Crawl Classics RPG system** for FoundryVTT, implementing the
 
 ### Dice Chain
 DCC uses non-standard dice progression: d3, d5, d7, d14, d16, d24, d30.
-- Implementation: `module/dice-chain.js`
+- Implementation: the lib's dice-chain functions. `module/dice-chain.js` (`game.dcc.DiceChain`) is a thin wrapper that accepts the looser dice strings the system stores and passes in `CONFIG.DCC.DICE_CHAIN`
 - Used for: Action dice adjustments, two-weapon fighting penalties, spell checks
 
 ### Fleeting Luck

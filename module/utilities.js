@@ -1,7 +1,17 @@
 /* global foundry, game, CONFIG, console */
 
 import { critTableDocCache, critTableLinkCache } from './adapter/table-cache.mjs'
-import { getAbilityModifier } from './vendor/dcc-core-lib/index.js'
+import {
+  ensurePlus as libEnsurePlus,
+  getAbilityModifier,
+  getFirstDie,
+  getFirstMod
+} from './vendor/dcc-core-lib/index.js'
+
+// The lib's formula helpers, re-exported under the names modules import from
+// here (#987): first die ("1d20" from "1d20+5+1d6") and first flat modifier
+// ("+5" from "1d20+5-2"), each '' when there is none.
+export { getFirstDie, getFirstMod }
 
 /**
  * Remove keys from an update data object that are overridden by active effects
@@ -165,23 +175,17 @@ export function abilityModifier (score) {
 
 /**
  * Ensure modifiers have a + on the front of them if they aren't negative
- * @param {string} value - value to ensure has a plus
+ *
+ * The lib's `ensurePlus` does the work (#987). It takes a string, and callers
+ * here pass numbers too (a computed modifier), so the value is converted on
+ * the way in.
+ *
+ * @param {string|number} value - value to ensure has a plus
  * @param {boolean} includeZero - if true, will return +0 if the value is 0
  * @return {string} - value with + on the front if zero or positive
  */
-// Force a + on the front of positive strings
 export function ensurePlus (value, includeZero = true) {
-  let sign = ''
-  if (parseInt(value) >= 0 && value[0] !== '+') {
-    sign = '+'
-  }
-  if (value[0] === 'd') {
-    sign = '+'
-  }
-  if (!includeZero && parseInt(value) === 0) {
-    return ''
-  }
-  return `${sign}${value}`
+  return libEnsurePlus(String(value ?? ''), includeZero)
 }
 
 /**
@@ -209,22 +213,6 @@ export function substituteDeedDieResult (formula, deedDieFormula, deedResult, we
     if (skip-- !== 0) return match
     return `${sign}${space}${deedResult}`
   })
-}
-
-/**
- * Get the first die in a string expression
- * @param {string} value - value to extract first die from
- * @return {string} - first die expression or an empty string if none
- */
-export function getFirstDie (value) {
-  if (!value) {
-    return ''
-  }
-  const firstDie = value.match(/\d\d?d\d\d?/)
-  if (!firstDie) {
-    return ''
-  }
-  return firstDie[0] || ''
 }
 
 /**
@@ -287,16 +275,6 @@ export function inferWeaponDie (damage, bonus = '') {
     return die
   }
   return ''
-}
-
-/**
- * Get the first modifier in a string expression
- * @param {string} value - value to extract first modifier from
- * @return {string} - first modifier expression or an empty string if none
- */
-export function getFirstMod (value) {
-  const firstMod = value.match(/[+-]\d\d?/)
-  return firstMod ? firstMod[0] : ''
 }
 
 /**

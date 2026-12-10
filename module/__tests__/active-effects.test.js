@@ -213,7 +213,7 @@ describe('NPC Active Effects - Save Bonuses', () => {
   })
 })
 
-// Note: DCCActiveEffect.apply() handles:
+// Note: DCCActor#applyActiveEffects handles:
 // 1. Equipped status filtering for item effects
 // 2. Signed string numeric operations for thief skills
 // These are tested via integration in the actual Foundry environment
@@ -933,6 +933,29 @@ describe('Active Effects - Overrides Tracking (#714)', () => {
     actor.applyActiveEffects()
 
     expect(actor.overrides['system.class.spellCheckOtherMod']).toBeDefined()
+  })
+})
+
+describe('Active Effects - Dice Chain change type (#987)', () => {
+  const applyChange = (actor, change) => {
+    actor.effects = new global.Collection([['e', { disabled: false, isSuppressed: false, changes: [change] }]])
+    actor.applyActiveEffects()
+  }
+
+  test('bumps a die along the chain', () => {
+    const actor = createNPC()
+    actor.system.attributes.actionDice = { value: '1d20' }
+    applyChange(actor, { key: 'system.attributes.actionDice.value', type: 'diceChain', value: '1' })
+    expect(actor.system.attributes.actionDice.value).toBe('1d24')
+    expect(actor.overrides['system.attributes.actionDice.value']).toBe('1d24')
+  })
+
+  test('leaves a target that holds no die alone', () => {
+    const actor = createNPC()
+    actor.system.attributes.init.otherMod = 2
+    applyChange(actor, { key: 'system.attributes.init.otherMod', type: 'diceChain', value: '1' })
+    expect(actor.system.attributes.init.otherMod).toBe(2)
+    expect(actor.overrides).toEqual({})
   })
 })
 

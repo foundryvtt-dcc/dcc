@@ -1,3 +1,5 @@
+/* global CONFIG */
+
 import { describe, expect, it } from 'vitest'
 import '../__mocks__/foundry.js'
 import DiceChain from '../dice-chain.js'
@@ -42,6 +44,69 @@ describe('DiceChain', () => {
 
     it('handles zero modifier', () => {
       expect(DiceChain.bumpDie('1d20', 0)).toBe('1d20')
+    })
+
+    // The lib reads an expression from its first character and wants a number
+    // of steps; system callers pass a signed die and steps typed into a form (#987)
+    it('bumps a die that sits behind a sign, keeping the sign', () => {
+      expect(DiceChain.bumpDie('+1d6', 1)).toBe('+1d7')
+    })
+
+    it('accepts the step count as a string', () => {
+      expect(DiceChain.bumpDie('1d20', '-1')).toBe('1d16')
+    })
+
+    it('leaves a die that is not on the chain, or has no count, as written', () => {
+      expect(DiceChain.bumpDie('1d9', 1)).toBe('1d9')
+      expect(DiceChain.bumpDie('d8', 1)).toBe('d8')
+    })
+
+    it('follows CONFIG.DCC.DICE_CHAIN', () => {
+      const chain = CONFIG.DCC.DICE_CHAIN
+      CONFIG.DCC.DICE_CHAIN = [...chain, 100]
+      try {
+        expect(DiceChain.bumpDie('1d30', 1)).toBe('1d100')
+      } finally {
+        CONFIG.DCC.DICE_CHAIN = chain
+      }
+    })
+  })
+
+  describe('getPrimaryDie', () => {
+    it('reads the first die, with or without a count', () => {
+      expect(DiceChain.getPrimaryDie('1d14+2')).toBe('d14')
+      expect(DiceChain.getPrimaryDie('d8')).toBe('d8')
+    })
+
+    it('defaults to d20 when the expression has no die', () => {
+      expect(DiceChain.getPrimaryDie('5')).toBe('d20')
+    })
+  })
+
+  describe('rankDiceExpression', () => {
+    it('ranks a die by its place on the chain', () => {
+      expect(DiceChain.rankDiceExpression('1d4')).toBe(1)
+      expect(DiceChain.rankDiceExpression('d8')).toBe(5)
+    })
+
+    // The lib ranks an unreadable expression as a d20 and an off-chain die as
+    // -1; the armor fumble-die pick needs both to lose to any real die.
+    it('ranks an empty expression or an off-chain die 0', () => {
+      expect(DiceChain.rankDiceExpression('')).toBe(0)
+      expect(DiceChain.rankDiceExpression('1d9')).toBe(0)
+    })
+  })
+
+  describe('countDice and bumpDieCount', () => {
+    it('counts the dice in the first die term', () => {
+      expect(DiceChain.countDice('2d20+5')).toBe(2)
+      expect(DiceChain.countDice('5')).toBe(0)
+    })
+
+    it('adds and removes dice within the limits', () => {
+      expect(DiceChain.bumpDieCount('1d20', 1)).toBe('2d20')
+      expect(DiceChain.bumpDieCount('2d20', 2, 3)).toBe('3d20')
+      expect(DiceChain.bumpDieCount('1d20', -1)).toBe('1d20')
     })
   })
 

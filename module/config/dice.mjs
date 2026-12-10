@@ -5,9 +5,11 @@
 // label/icon map (`diceTypes`, wired into `CONFIG.Dice.fulfillment.dice` by
 // `module/dcc.js`), the DCC dice-chain progression array (`DICE_CHAIN`, read
 // by `module/dice-chain.js`), and the custom Active-Effect change type
-// (`effectChangeTypes`, read by `module/active-effect.js`). All are consumed
+// (`effectChangeTypes`, registered by `module/init-hook.mjs`). All are consumed
 // via the `DCC.*` config object onto which `config.js` re-composes them, so
 // the public `CONFIG.DCC` shape is unchanged. Pure data — no behavior here.
+
+import { DEFAULT_DICE_CHAIN } from '../vendor/dcc-core-lib/index.js'
 
 /**
  * Dice label + icon map for the dice-configuration / fulfillment dialog.
@@ -55,18 +57,18 @@ export const diceTypes = {
 }
 
 /**
- * The DCC dice chain — the ordered progression of die sizes used for
- * dice-chain step-up / step-down (`module/dice-chain.js`).
+ * The DCC dice chain: the ordered progression of die sizes used for
+ * dice-chain step-up / step-down (`module/dice-chain.js`). A copy of the
+ * lib's `DEFAULT_DICE_CHAIN` (#987), published as `CONFIG.DCC.DICE_CHAIN`;
+ * `DiceChain` passes that array to the lib, so a module can extend it.
  * @type {number[]}
  */
-export const DICE_CHAIN = [
-  3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 30
-]
+export const DICE_CHAIN = [...DEFAULT_DICE_CHAIN]
 
 /**
  * Custom Active-Effect change types beyond the standard Foundry types. The
  * `DICE_CHAIN` type ('diceChain') drives dice-chain-aware effect application
- * in `module/active-effect.js`.
+ * in `module/actor/active-effects-mixin.mjs`.
  * @type {Object}
  */
 export const effectChangeTypes = {

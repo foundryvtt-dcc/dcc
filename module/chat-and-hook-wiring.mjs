@@ -15,7 +15,7 @@
  *   - `renderActiveEffectConfig` — attribute-key autocomplete datalist (#904)
  *   - `preCreateActor` / `preCreateItem` — default-image assignment + Player
  *     prototype-token actor-link
- *   - `applyActiveEffect` — DiceChain bump for string-valued dice expressions
+ *   - `applyActiveEffect` — DiceChain bump for a Custom change written as "+1d"
  *   - `preUpdateActor` — sync prototype-token texture when the actor image
  *     changes; record NPC pre-update HP for the half-HP morale prompt (#972)
  *   - `updateCombat` — Active Effect duration expiry on round advance, composed
@@ -310,19 +310,23 @@ export function onPreCreateItem (document, data, options) {
 }
 
 /**
- * Custom ActiveEffect application for dice-chain change types: when the
- * value matches a `[+-]?\d+d` pattern, bump the actor's existing string
- * via `game.dcc.DiceChain.bumpDie`.
+ * Dice-chain bump for a Custom change written as a step count and a "d"
+ * ("+1d", "-2d"): the older way to author one, from before the Dice Chain
+ * change type. Reached through the `applyActiveEffect` hook, which fires only
+ * for Custom changes, so it never runs for a change the actor has already
+ * bumped itself (#987).
+ *
+ * The whole value has to be the step count. Matching a die anywhere in the
+ * value also caught formula fragments that modules pass through Custom changes
+ * ("+1d3"), and bumped the die in whatever the target already held.
  */
 export function onApplyActiveEffect (actor, change) {
   const { key, value } = change
   let update = null
   // We're only interested in strings (dice expressions)
   const current = foundry.utils.getProperty(actor, key) ?? null
-  if (typeof (current) === 'string') {
-    // If this is a dice chain pattern (e.g. +1d) then we're interested
-    const diceChainPattern = /([+-]?\d+)[dD]/
-    const match = value.match(diceChainPattern)
+  if (typeof current === 'string' && typeof value === 'string') {
+    const match = value.trim().match(/^([+-]?\d+)d$/i)
     if (match) {
       update = game.dcc.DiceChain.bumpDie(current, parseInt(match[1]))
       foundry.utils.setProperty(actor, key, update)
