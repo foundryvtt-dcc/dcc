@@ -3,6 +3,7 @@
 import { RollCancelledError } from './roll-cancellation.mjs'
 import { staminaHpDeltaForLevel } from './ability-score-log.js'
 import { luckBurnFormula } from './luck-burn.mjs'
+import { descriptorAbilities } from './spellburn.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 
@@ -139,20 +140,37 @@ function DCCCheckPenaltyTerm (options) {
  * @return {Object}
  */
 function DCCSpellburnTerm (options) {
-  // The hit point row is opt-in via `level` (#921). Dependent modules build
-  // their own Spellburn terms with a bespoke apply callback (XCC's class
-  // sheets, for one) and never read the `adjustHP` flag, so offering them a
-  // checkbox that silently does nothing would be worse than not offering it.
+  // One column per ability the class burns from (#1187). A module's own
+  // Spellburn term without an `abilities` list gets Strength, Agility and
+  // Stamina, as before.
+  const abilities = descriptorAbilities(options)
+  // The hit point row is opt-in via `level` (#921), and only for a burn that
+  // can reach Stamina. Dependent modules build their own Spellburn terms
+  // with a bespoke apply callback (XCC's class sheets, for one) and never
+  // read the `adjustHP` flag, so offering them a checkbox that silently
+  // does nothing would be worse than not offering it.
   const level = parseInt(options.level)
-  const hpAdjustable = !isNaN(level)
+  const hpAdjustable = !isNaN(level) && abilities.includes('sta')
+  const scores = {}
+  for (const abilityId of abilities) {
+    scores[abilityId] = options[abilityId]
+  }
   return [{
     type: 'Spellburn',
     label: game.i18n.localize('DCC.RollModifierSpellburnTerm'),
     partial: 'systems/dcc/templates/roll-modifier-partial-spellburn.html',
     formula: _prependSign(_cleanFormula(options.formula)),
-    str: options.str,
-    agl: options.agl,
-    sta: options.sta,
+    abilities,
+    // The template's columns. `max` is the pre-burn score, fixed here so a
+    // re-render can't lower the cap to the mutated score
+    burnAbilities: abilities.map(abilityId => ({
+      id: abilityId,
+      label: game.i18n.localize(`DCC.Ability${abilityId.charAt(0).toUpperCase()}${abilityId.slice(1)}Short`),
+      max: parseInt(options[abilityId]) || 0
+    })),
+    // Per-ability scores, keyed by ability id and mutated in place as the
+    // +/- buttons are clicked
+    ...scores,
     // `staStart` is the pre-burn score; `sta` above is mutated in place as
     // the player clicks the +/- buttons, so the preview needs the original to
     // compare against. `level` scales the delta (ΔHP = Δmod × (level + 1), #983).
@@ -237,7 +255,10 @@ function _splitFormulaTerms (formula) {
 
 /**
  * Construct DCC term objects from a compound term
- * @params options {Object}
+ * @params options {Object}  `labels`, when it has one entry per piece of
+ *                           `formula`, names each piece's column; otherwise
+ *                           every die gets `dieLabel` and every modifier
+ *                           `modifierLabel`.
  * @return {Object}
  */
 function DCCCompoundTerm (options) {
@@ -256,6 +277,7 @@ function DCCCompoundTerm (options) {
   if (inputTerms.length !== rawTerms.length) {
     rawTerms = inputTerms
   }
+  const labels = options.labels?.length === inputTerms.length ? options.labels : []
 
   for (let index = 0; index < inputTerms.length; ++index) {
     const inputTerm = inputTerms[index]
@@ -264,8 +286,8 @@ function DCCCompoundTerm (options) {
       for (const term of DCCDieTerm({ formula: inputTerm })) {
         if (rawTerm.match(variableExpression)) {
           term.label = rawTerm
-        } else if (dieLabel) {
-          term.label = dieLabel
+        } else if (labels[index] || dieLabel) {
+          term.label = labels[index] || dieLabel
         }
         if (options.flavor) {
           term.flavor = options.flavor
@@ -277,8 +299,8 @@ function DCCCompoundTerm (options) {
       for (const term of DCCModifierTerm({ formula: modifier, flavor })) {
         if (rawTerm.match(variableExpression)) {
           term.label = rawTerm
-        } else if (modifierLabel) {
-          term.label = modifierLabel
+        } else if (labels[index] || modifierLabel) {
+          term.label = labels[index] || modifierLabel
         }
         terms.push(term)
       }
@@ -789,7 +811,8 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const mod = parseInt(target.dataset.mod)
     const stat = target.dataset.stat
     const formField = this.element.querySelector('#term-' + index)
-    const statField = this.element.querySelector('#' + stat)
+    const statField = this.element.querySelector(`#spellburn-${index}-${stat}`)
+    if (!statField) return
     const statMax = parseInt(statField.dataset.max)
     const statValue = parseInt(statField.value)
     const newValue = parseInt(formField.value) + mod
@@ -802,6 +825,9 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       formField.value = termFormula
       statField.value = newStat
+      // Kept on the term too, so a re-render shows the burn and its bonus
+      // together rather than the burned scores with a +0 bonus
+      this.terms[index].formula = termFormula
       this.terms[index][stat] = newStat
       if (stat === 'sta') {
         this._updateSpellburnHpRow(index)
@@ -986,6 +1012,10 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     // Construct and number the terms
     let index = 0
     for (const constructor of termConstructors) {
+      // A builder that offers no term returns null (`buildLuckBurnTerm` for
+      // an NPC, `buildSpellburnTerm` for a class that can't spellburn,
+      // #1187), and a module may push that straight into its terms
+      if (!constructor) continue
       const constructedTerms = constructDCCTerm(constructor.type, this.options.rollData, constructor)
       for (const term of constructedTerms) {
         if (term) {

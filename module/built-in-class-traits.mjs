@@ -39,6 +39,11 @@
  * - `luckyWeapon` (boolean): the 1st-level Luck modifier on the class tab
  *   (`system.class.luckyWeaponMod`) is added to attack rolls with the
  *   chosen kind of weapon (`system.class.luckyWeapon`) (#971).
+ * - `spellburnAbilities` (array of ability ids): the abilities the class's
+ *   spellburn draws from, e.g. `['per', 'int']`. Luck is not allowed (it is
+ *   spent through the Luck Burn term). An empty list means the
+ *   class can't spellburn. A class that doesn't register it burns Strength,
+ *   Agility and Stamina (#1187).
  */
 
 export const BUILT_IN_CLASS_TRAITS = {
@@ -49,7 +54,8 @@ export const BUILT_IN_CLASS_TRAITS = {
     luckyWeapon: true
   },
   elf: {
-    detectSecretDoorsBonus: '+4'
+    detectSecretDoorsBonus: '+4',
+    spellburnAbilities: Object.freeze(['str', 'agl', 'sta'])
   },
   halfling: {
     twoWeaponMinAgility: 16,
@@ -65,6 +71,9 @@ export const BUILT_IN_CLASS_TRAITS = {
   },
   warrior: {
     luckyWeapon: true
+  },
+  wizard: {
+    spellburnAbilities: Object.freeze(['str', 'agl', 'sta'])
   }
 }
 

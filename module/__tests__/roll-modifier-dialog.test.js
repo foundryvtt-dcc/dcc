@@ -224,6 +224,48 @@ describe('Spellburn term hit point opt-in (#921)', () => {
   })
 })
 
+describe('Compound term labels', () => {
+  const labelsFor = (extra) => new RollModifierDialog(null, null, [
+    { type: 'Compound', modifierLabel: 'Spell Check', formula: '+2+1', ...extra }
+  ], {}).terms.map(term => term.label)
+
+  test('one label per piece names each column', () => {
+    expect(labelsFor({ labels: ['Level', 'Intelligence'] })).toEqual(['Level', 'Intelligence'])
+  })
+
+  test('a label list that doesn\'t match the pieces falls back to modifierLabel', () => {
+    expect(labelsFor({ labels: ['Level'] })).toEqual(['Spell Check', 'Spell Check'])
+  })
+})
+
+describe('Spellburn term columns (#1187)', () => {
+  test('a null term (a builder offering no term) is skipped, not a crash', () => {
+    const dialog = new RollModifierDialog(null, null, [null, { type: 'Modifier', formula: '+1' }], {})
+    expect(dialog.terms).toHaveLength(1)
+  })
+
+  const spellburnTerm = (extra = {}) => new RollModifierDialog(null, null, [
+    { type: 'Spellburn', formula: '+0', str: 14, agl: 12, sta: 13, ...extra }
+  ], {}).terms[0]
+
+  test('a term with no abilities list (a module\'s own term) shows Str, Agl and Sta', () => {
+    expect(spellburnTerm().burnAbilities.map(a => a.id)).toEqual(['str', 'agl', 'sta'])
+  })
+
+  test('a hand-rolled Luck column is dropped: Luck burns through the Luck Burn term', () => {
+    expect(spellburnTerm({ abilities: ['per', 'lck'], per: 15, lck: 11 }).burnAbilities.map(a => a.id)).toEqual(['per'])
+  })
+
+  test('a class list shows one column per ability, with no HP row when Stamina isn\'t burnable', () => {
+    const term = spellburnTerm({ abilities: ['per', 'int'], per: 15, int: 11, level: 3 })
+    expect(term.burnAbilities).toEqual([
+      { id: 'per', label: 'AbilityPerShort', max: 15 },
+      { id: 'int', label: 'AbilityIntShort', max: 11 }
+    ])
+    expect(term).toMatchObject({ per: 15, int: 11, hpAdjustable: false })
+  })
+})
+
 // The +/- buttons are the only thing that refreshes the preview, so the wire
 // from #modifySpellburn to _updateSpellburnHpRow is load-bearing: without it
 // the row never appears no matter how much Stamina is burned.
@@ -240,8 +282,8 @@ describe('modifySpellburn refreshes the HP row', () => {
 
   const fieldsFor = (staValue) => ({
     '#term-0': { value: '+0' },
-    '#sta': { value: String(staValue), dataset: { max: String(staValue) } },
-    '#str': { value: '12', dataset: { max: '12' } }
+    '#spellburn-0-sta': { value: String(staValue), dataset: { max: String(staValue) } },
+    '#spellburn-0-str': { value: '12', dataset: { max: '12' } }
   })
 
   test('burning Stamina refreshes the row', async () => {
@@ -259,6 +301,8 @@ describe('modifySpellburn refreshes the HP row', () => {
     await action.call(ctx, new Event('click'), { dataset: { term: '0', mod: '+1', stat: 'str' } })
 
     expect(term.str).toBe(11)
+    // The bonus is kept on the term so a re-render doesn't reset it to +0
+    expect(term.formula).toBe('+1')
     expect(ctx._updateSpellburnHpRow).not.toHaveBeenCalled()
   })
 })

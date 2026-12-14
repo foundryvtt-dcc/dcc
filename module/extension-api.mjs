@@ -11,6 +11,7 @@
  */
 
 import { BUILT_IN_CLASS_TRAITS } from './built-in-class-traits.mjs'
+import { DCC_ABILITY_IDS } from './vendor/dcc-core-lib/index.js'
 
 /**
  * Register an Item sheet for the DCC system. Closes the
@@ -787,8 +788,17 @@ export const CLASS_TRAIT_TYPES = Object.freeze({
   luckBurnDie: 'boolean',
   luckBurnMultiplier: 'number',
   luckBurnForAllies: 'boolean',
-  luckyWeapon: 'boolean'
+  luckyWeapon: 'boolean',
+  spellburnAbilities: 'array'
 })
+
+/**
+ * The abilities a class's `spellburnAbilities` trait may list (#1187): any
+ * ability but Luck. Luck is always spent through the Roll Modifier dialog's
+ * Luck Burn term, and a second Luck control would let the same points be
+ * spent twice in one roll.
+ */
+export const SPELLBURN_ELIGIBLE_ABILITIES = Object.freeze(DCC_ABILITY_IDS.filter(abilityId => abilityId !== 'lck'))
 
 /**
  * A `disapprovalDie` trait value: one die, `d10` or `1d10` (#1001).
@@ -830,23 +840,33 @@ export function registerClassTraits (classId, traits, deps = {}) {
   if (!traits || typeof traits !== 'object' || Array.isArray(traits)) {
     throw new Error('registerClassTraits: traits must be an object')
   }
+  const stored = {}
   for (const [name, value] of Object.entries(traits)) {
     const type = CLASS_TRAIT_TYPES[name]
     if (!type) {
       throw new Error(`registerClassTraits: unknown trait "${name}"`)
     }
-    if (typeof value !== type) { // eslint-disable-line valid-typeof
-      throw new Error(`registerClassTraits: trait "${name}" must be a ${type}`)
+    if (type === 'array' ? !Array.isArray(value) : typeof value !== type) { // eslint-disable-line valid-typeof
+      throw new Error(`registerClassTraits: trait "${name}" must be a${type === 'array' ? 'n' : ''} ${type}`)
     }
     if (name === 'disapprovalDie' && !DISAPPROVAL_DIE_PATTERN.test(value.trim())) {
       throw new Error(`registerClassTraits: trait "disapprovalDie" must be one die like "d10", got "${value}"`)
     }
+    if (name === 'spellburnAbilities') {
+      const unknown = value.filter(id => !SPELLBURN_ELIGIBLE_ABILITIES.includes(id))
+      if (unknown.length) {
+        throw new Error(`registerClassTraits: trait "spellburnAbilities" takes ability ids (${SPELLBURN_ELIGIBLE_ABILITIES.join(', ')}; Luck is burned through the Luck Burn term), got "${unknown.join('", "')}"`)
+      }
+    }
+    // Arrays are copied and frozen, so neither the caller's array nor a
+    // `getClassTraits` copy can change the registered value later
+    stored[name] = Array.isArray(value) ? Object.freeze([...new Set(value)]) : value
   }
   if (!CONFIGImpl?.DCC) {
     throw new Error('registerClassTraits: CONFIG.DCC unavailable')
   }
   CONFIGImpl.DCC.classTraits ??= {}
-  CONFIGImpl.DCC.classTraits[classId] = { ...traits }
+  CONFIGImpl.DCC.classTraits[classId] = stored
 }
 
 /**

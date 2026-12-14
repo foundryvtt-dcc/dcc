@@ -8,6 +8,7 @@
  * - Patron spell grants
  */
 import type { SimpleTable, TieredTable } from "../tables/types.js";
+import type { SpellburnCommitment } from "./spells.js";
 /**
  * A patron spell granted to bound wizards/elves.
  * These are spells unique to a patron that aren't in the standard spell list.
@@ -89,11 +90,7 @@ export interface InvokePatronInput {
     /** Luck modifier (from current luck score) */
     luckModifier?: number;
     /** Spellburn commitment */
-    spellburn?: {
-        str: number;
-        agl: number;
-        sta: number;
-    };
+    spellburn?: SpellburnCommitment;
     /** Additional situational modifiers */
     situationalModifiers?: {
         source: string;

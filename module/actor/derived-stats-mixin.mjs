@@ -134,11 +134,14 @@ export const DerivedStatsMixin = (Base) => class extends Base {
     }
 
     let abilityMod = ensurePlus(this.system.abilities.int.mod)
+    let abilityLabel = 'DCC.AbilityInt'
     const spellCheckAbility = this.system.class.spellCheckAbility
     if (spellCheckAbility === 'per') {
       abilityMod = ensurePlus(this.system.abilities.per.mod)
+      abilityLabel = 'DCC.AbilityPer'
     } else if (spellCheckAbility === 'sta') {
       abilityMod = ensurePlus(this.system.abilities.sta.mod)
+      abilityLabel = 'DCC.AbilitySta'
     } else if (spellCheckAbility === '') {
       abilityMod = ''
     }
@@ -147,8 +150,16 @@ export const DerivedStatsMixin = (Base) => class extends Base {
       otherMod = ensurePlus(this.system.class.spellCheckOtherMod)
     }
     this.system.class.spellCheck = ensurePlus(this.system.details.level.value + abilityMod + otherMod)
+    // One label key per piece of the formula above, so the Roll Modifier
+    // dialog can name each column instead of repeating "Spell Check"
+    this.system.class.spellCheckLabels = [
+      'DCC.Level',
+      ...(abilityMod ? [abilityLabel] : []),
+      ...(otherMod ? ['DCC.SpellCheckOtherMod'] : [])
+    ]
     if (this.system.class.spellCheckOverride) {
       this.system.class.spellCheck = this.system.class.spellCheckOverride
+      this.system.class.spellCheckLabels = null
     }
     if (this.system?.skills?.divineAid) {
       this.system.skills.divineAid.value = this.system.class.spellCheck

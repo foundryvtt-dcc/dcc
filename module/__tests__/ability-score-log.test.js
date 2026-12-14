@@ -216,6 +216,15 @@ describe('logSpellburn', () => {
     expect(log[1]).toMatchObject({ ability: 'sta', change: -1, type: 'spellburn', source: 'Magic Missile', newValue: 12 })
   })
 
+  test('logs a burn on any ability a class burns from (#1187)', async () => {
+    const actor = makeActor()
+    await logSpellburn(actor, { per: 8 }, 'Charm')
+
+    const [update] = actor.update.mock.calls[0]
+    expect(update['system.abilities.per.value']).toEqual(8)
+    expect(update['system.abilityLog'][0]).toMatchObject({ ability: 'per', change: -2, type: 'spellburn' })
+  })
+
   test('setting off applies the plain update with no log or flag', async () => {
     setLogEnabled(false)
     const actor = makeActor()

@@ -702,6 +702,7 @@ test('computeSpellCheck sets correct values', () => {
   // Test default intelligence-based spell check
   actor.computeSpellCheck()
   expect(actor.system.class.spellCheck).toEqual('+1+1') // level 1 + int mod 1 (ensurePlus format)
+  expect(actor.system.class.spellCheckLabels).toEqual(['DCC.Level', 'DCC.AbilityInt'])
 
   // Test personality-based spell check
   actor.system.class.spellCheckAbility = 'per'
@@ -718,11 +719,13 @@ test('computeSpellCheck sets correct values', () => {
   actor.system.class.spellCheckOtherMod = '+2'
   actor.computeSpellCheck()
   expect(actor.system.class.spellCheck).toEqual('+1+2+2') // level 1 + per mod 2 + other 2
+  expect(actor.system.class.spellCheckLabels).toEqual(['DCC.Level', 'DCC.AbilityPer', 'DCC.SpellCheckOtherMod'])
 
   // Test with override
   actor.system.class.spellCheckOverride = '+10'
   actor.computeSpellCheck()
   expect(actor.system.class.spellCheck).toEqual('+10')
+  expect(actor.system.class.spellCheckLabels).toBeNull()
 })
 
 test('computeSpellCheck fires the dcc.afterComputeSpellCheck extension hook', () => {

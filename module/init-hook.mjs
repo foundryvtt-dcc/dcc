@@ -52,7 +52,7 @@ import { DeathClockTracker, registerDeathClockTracker } from './death-clock-trac
 import { registerTokenVision } from './token-vision.mjs'
 import { getMacroActor, getMacroOptions, rollDCCWeaponMacro } from './macros.mjs'
 import { processSpellCheck } from './spell-check-processor.mjs'
-import { applySpellburn, buildSpellburnTerm } from './spellburn.mjs'
+import { applySpellburn, buildSpellburnTerm, spellburnAbilitiesFor } from './spellburn.mjs'
 import { buildLuckBurnTerm } from './luck-burn.mjs'
 import { getSkillTable } from './table-loading.mjs'
 import { registerContentWelcome } from './content-welcome.mjs'
@@ -258,6 +258,8 @@ export function assembleGameDccNamespace () {
     // See docs/dev/EXTENSION_API.md.
     buildSpellburnTerm,
     applySpellburn,
+    // Which abilities an actor's spellburn draws from (#1187)
+    spellburnAbilitiesFor,
     // Luck burn (#963) — the Roll Modifier dialog's LuckBurn term, which
     // spends the Luck on submit. See docs/dev/EXTENSION_API.md.
     buildLuckBurnTerm,

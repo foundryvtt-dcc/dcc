@@ -407,6 +407,59 @@ test.describe('DCC Ability Score Log E2E Tests', () => {
     expect(after.hpChange).toBe(0)
   })
 
+  test('a class that burns Personality gets one Per column and logs the burn (#1187)', async ({ page }) => {
+    await page.evaluate(async () => {
+      game.dcc.registerClassTraits('asl-sage', { spellburnAbilities: ['per'] })
+      await Actor.create({
+        name: 'ASL Spellburn Sage',
+        type: 'Player',
+        system: {
+          abilities: { per: { value: 15, max: 15 } },
+          class: { className: 'Wizard' },
+          details: { level: { value: 2 }, sheetClass: 'ASL-Sage' }
+        }
+      })
+    })
+    try {
+      await page.evaluate(() => {
+        game.actors.getName('ASL Spellburn Sage').rollSpellCheck({ showModifierDialog: true })
+      })
+      await page.waitForSelector('.dcc-roll-modifier', { timeout: 10000 })
+
+      const stats = await page.evaluate(() => [...new Set(
+        [...document.querySelectorAll('.dcc-roll-modifier button[data-action="modifySpellburn"]')].map(b => b.dataset.stat)
+      )])
+      expect(stats).toEqual(['per'])
+      // The class bonus reads as Level and ability columns, not "Spell Check" twice
+      const labels = await page.evaluate(() =>
+        [...document.querySelectorAll('.dcc-roll-modifier .term-label')].map(l => l.textContent.trim())
+      )
+      expect(labels).toContain('Level')
+      expect(labels).not.toContain('Spell Check')
+      // No Stamina column, so no hit point row either
+      await expect(page.locator('.dcc-roll-modifier .spellburn-adjust-hp-row')).toHaveCount(0)
+
+      await page.evaluate(() => {
+        const plus = document.querySelector('.dcc-roll-modifier button[data-action="modifySpellburn"][data-stat="per"][data-mod="+1"]')
+        plus.click()
+        plus.click()
+      })
+      await page.evaluate(() => {
+        document.querySelector('.dcc-roll-modifier button[type="submit"]').click()
+      })
+      await page.waitForFunction(() => game.actors.getName('ASL Spellburn Sage')?.system.abilityLog.length === 1, null, { timeout: 10000 })
+
+      const after = await page.evaluate(() => {
+        const actor = game.actors.getName('ASL Spellburn Sage')
+        return { per: actor.system.abilities.per.value, log: actor.system.abilityLog }
+      })
+      expect(after.per).toBe(13)
+      expect(after.log[0]).toMatchObject({ ability: 'per', change: -2, type: 'spellburn' })
+    } finally {
+      await page.evaluate(() => { delete CONFIG.DCC.classTraits['asl-sage'] })
+    }
+  })
+
   // The two tests above drive `actor.rollSpellCheck` (the adapter path). The
   // character sheet's cast button goes through `DCCItem.rollSpellCheck`, which
   // builds its OWN Spellburn term — that path shipped without the HP row and

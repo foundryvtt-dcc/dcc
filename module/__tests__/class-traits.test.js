@@ -50,6 +50,20 @@ describe('registerClassTraits', () => {
     expect(() => registerClassTraits('ranger', { twoWeaponMinAgility: '16' })).toThrow(/must be a number/)
   })
 
+  test('spellburnAbilities takes a list of ability ids (#1187)', () => {
+    const abilities = ['per', 'int', 'per']
+    registerClassTraits('sage', { spellburnAbilities: abilities })
+    abilities.push('str')
+    // Copied, de-duplicated and frozen: the caller's array can't change it
+    expect(getClassTraits('sage').spellburnAbilities).toEqual(['per', 'int'])
+    expect(Object.isFrozen(getClassTraits('sage').spellburnAbilities)).toBe(true)
+
+    expect(() => registerClassTraits('sage', { spellburnAbilities: 'per' })).toThrow(/must be an array/)
+    expect(() => registerClassTraits('sage', { spellburnAbilities: ['per', 'luck'] })).toThrow(/ability ids.*"luck"/)
+    // Luck is spent through the Luck Burn term, never a spellburn column
+    expect(() => registerClassTraits('sage', { spellburnAbilities: ['per', 'lck'] })).toThrow(/Luck Burn term.*"lck"/)
+  })
+
   test('throws without CONFIG.DCC', () => {
     expect(() => registerClassTraits('ranger', {}, { CONFIG: {} })).toThrow(/CONFIG.DCC unavailable/)
   })
@@ -57,7 +71,11 @@ describe('registerClassTraits', () => {
   test('every built-in trait is a documented trait of the right type', () => {
     for (const traits of Object.values(BUILT_IN_CLASS_TRAITS)) {
       for (const [name, value] of Object.entries(traits)) {
-        expect(typeof value).toBe(CLASS_TRAIT_TYPES[name])
+        if (CLASS_TRAIT_TYPES[name] === 'array') {
+          expect(Array.isArray(value)).toBe(true)
+        } else {
+          expect(typeof value).toBe(CLASS_TRAIT_TYPES[name])
+        }
       }
     }
   })
@@ -66,7 +84,7 @@ describe('registerClassTraits', () => {
 describe('getClassTraits / getClassTrait', () => {
   test('returns the registered traits, or {} for an unknown or missing class', () => {
     expect(getClassTraits('halfling')).toEqual(BUILT_IN_CLASS_TRAITS.halfling)
-    expect(getClassTraits('wizard')).toEqual({})
+    expect(getClassTraits('sage')).toEqual({})
     expect(getClassTraits(null)).toEqual({})
   })
 

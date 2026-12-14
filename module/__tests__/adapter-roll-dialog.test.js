@@ -296,6 +296,29 @@ describe('promptRollModifierDialog spellburn descriptor (Q7-phase2)', () => {
     expect(result.modifierTotal).toBe(5)
   })
 
+  test('captures a burn on the abilities the descriptor lists (#1187)', async () => {
+    global.dccRollCreateRollMock.mockClear()
+    global.dccRollCreateRollMock.mockImplementationOnce((terms) => {
+      const spellburnTerm = terms[terms.length - 1]
+      spellburnTerm.callback('+2', { per: 13, int: 11 })
+      return {
+        formula: '1d20+2',
+        terms: [
+          { class: 'Die', formula: '1d20' },
+          { class: 'OperatorTerm', operator: '+' },
+          { class: 'NumericTerm', number: 2 }
+        ]
+      }
+    })
+
+    const result = await promptRollModifierDialog([{ type: 'Die', formula: '1d20' }], {
+      spellburn: { abilities: ['per', 'int'], per: 15, int: 11 }
+    })
+
+    expect(result.spellburn).toEqual({ per: 2, int: 0, adjustHP: false })
+    expect(result.modifierTotal).toBe(0)
+  })
+
   test('returns spellburn: null when no descriptor is requested', async () => {
     global.dccRollCreateRollMock.mockClear()
     global.dccRollCreateRollMock.mockImplementationOnce(() => ({

@@ -2,7 +2,7 @@
 
 import { getClassTraits } from './extension-api.mjs'
 import { abilityModifier } from './utilities.js'
-import { calculateMinimumHP, nightlyLuckRecovery } from './vendor/dcc-core-lib/index.js'
+import { DCC_ABILITY_IDS, calculateMinimumHP, nightlyLuckRecovery } from './vendor/dcc-core-lib/index.js'
 
 /**
  * Ability Score Change Log
@@ -389,7 +389,8 @@ export async function logAbilityChange (actor, entryData, { announce = true } = 
  * in that case, because an unexplained hit point drop is worse than no record.
  *
  * @param {Object} actor        The actor burning ability points
- * @param {Object} burned       {str, agl, sta} - new values after the burn
+ * @param {Object} burned       new values after the burn, per ability id
+ *                              (any ability the class burns from, #1187)
  * @param {string} source       Spell or patron name for the log entries
  * @param {Object} [options]
  * @param {boolean} [options.adjustHP=false]  Apply the Stamina ΔHP alongside
@@ -401,7 +402,7 @@ export async function logSpellburn (actor, burned, source = '', { adjustHP = fal
   const burns = []
   let hpChange = 0
 
-  for (const abilityId of ['str', 'agl', 'sta']) {
+  for (const abilityId of DCC_ABILITY_IDS) {
     const newValue = parseInt(burned[abilityId])
     if (isNaN(newValue)) continue
     const currentValue = parseInt(actor.system.abilities[abilityId]?.value) || 0

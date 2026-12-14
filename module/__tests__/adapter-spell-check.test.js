@@ -1120,7 +1120,25 @@ test('buildSpellCheckArgs threads options.spellburn into input.spellburn', () =>
     spellburn: { str: 2, agl: 0, sta: 1 }
   })
 
-  expect(args.input.spellburn).toEqual({ str: 2, agl: 0, sta: 1 })
+  expect(args.input.spellburn).toEqual({ str: 2, sta: 1 })
+})
+
+test('buildSpellCheckArgs forwards only the abilities the class burns from (#1187)', () => {
+  CONFIG.DCC.classTraits = { sage: { spellburnAbilities: ['per'] } }
+  try {
+    // noinspection JSCheckFunctionSignatures
+    const actor = new DCCActor()
+    actor.system.class.className = 'Wizard'
+    actor.system.details.sheetClass = 'Sage'
+
+    const args = buildSpellCheckArgs(actor, makeWizardSpellItem(), {
+      spellburn: { str: 2, per: 3 }
+    })
+
+    expect(args.input.spellburn).toEqual({ per: 3 })
+  } finally {
+    delete CONFIG.DCC.classTraits
+  }
 })
 
 test('generic cast input carries the effective-derived abilityModifier (#801)', () => {
@@ -1751,7 +1769,7 @@ test('wizard cast with showModifierDialog prompts the unified dialog and forward
   expect(Array.isArray(termsArg)).toBe(true)
   expect(termsArg[0]).toMatchObject({ type: 'Die' })
   expect(termsArg.some((t) => t.type === 'Compound')).toBe(true)
-  expect(optsArg.spellburn).toEqual({ str: 14, agl: 12, sta: 13, level: 1 })
+  expect(optsArg.spellburn).toEqual({ abilities: ['str', 'agl', 'sta'], str: 14, agl: 12, sta: 13, level: 1 })
 
   expect(rollToMessageMock).toHaveBeenCalledTimes(1)
   // The prompted commitment reaches the onSpellburnApplied bridge:
