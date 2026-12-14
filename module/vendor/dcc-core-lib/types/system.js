@@ -5,6 +5,10 @@
  * allowing the core library to work with different rule variants.
  */
 /**
+ * Every DCC ability ID, in standard order
+ */
+export const DCC_ABILITY_IDS = ["str", "agl", "sta", "per", "int", "lck"];
+/**
  * Standard DCC abilities
  */
 export const DCC_ABILITIES = [

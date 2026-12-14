@@ -325,23 +325,29 @@ export interface Spellbook {
  */
 export declare function createEmptySpellbook(): Spellbook;
 /**
- * Spellburn commitment for a spell check (wizard/elf only)
- * Points are temporarily burned from physical abilities.
+ * The abilities a standard spellburn draws from: Strength, Agility and
+ * Stamina. Callers whose class burns other abilities pass their own list
+ * to the spellburn helpers instead.
  */
-export interface SpellburnCommitment {
-    /** Points burned from Strength */
-    str: number;
-    /** Points burned from Agility */
-    agl: number;
-    /** Points burned from Stamina */
-    sta: number;
-}
+export declare const DEFAULT_SPELLBURN_ABILITIES: readonly DCCAbilityId[];
 /**
- * Create an empty spellburn commitment
+ * Spellburn commitment for a spell check: points burned per ability.
+ *
+ * An ability that is absent burns nothing. A standard commitment carries
+ * `str`, `agl` and `sta` (see `DEFAULT_SPELLBURN_ABILITIES`); a homebrew or
+ * module class may burn any other ability.
  */
-export declare function createEmptySpellburn(): SpellburnCommitment;
+export type SpellburnCommitment = Partial<Record<DCCAbilityId, number>>;
 /**
- * Calculate total spellburn points
+ * Create an empty spellburn commitment: 0 for each burnable ability.
+ *
+ * @param burnable - Abilities to include. Defaults to `DEFAULT_SPELLBURN_ABILITIES`.
+ */
+export declare function createEmptySpellburn(burnable?: readonly DCCAbilityId[]): SpellburnCommitment;
+/**
+ * Calculate total spellburn points across every ability in the commitment.
+ * Only DCC ability IDs count: any other key on the object is ignored, the
+ * same as `validateSpellburn` and `applySpellburn` ignore it.
  */
 export declare function totalSpellburn(commitment: SpellburnCommitment): number;
 /**
