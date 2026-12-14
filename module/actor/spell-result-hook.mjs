@@ -1,5 +1,7 @@
 /* global Hooks */
 
+import { DCC_ABILITY_IDS } from '../vendor/dcc-core-lib/index.js'
+
 const SUCCESS_TIERS = ['success', 'success-minor', 'success-major', 'success-critical']
 
 /**
@@ -91,13 +93,18 @@ export function emitAfterSpellCheckResult (actor, {
 
 /**
  * Sum the ability points burned this cast from a lib `input.spellburn`
- * descriptor (`{ str, agl, sta }`), for the `spellburn` payload field.
- * Returns 0 when no spellburn was allocated.
+ * commitment (points per ability, e.g. `{ str: 2, sta: 1 }` or, for a
+ * class that burns other abilities, `{ per: 2 }`), for the `spellburn`
+ * payload field. Returns 0 when no spellburn was allocated.
  *
- * @param {{str?: number, agl?: number, sta?: number}} [burn]
+ * @param {Object} [burn]  points burned per ability id
  * @returns {number}
  */
 export function sumSpellburn (burn) {
   if (!burn || typeof burn !== 'object') return 0
-  return (Number(burn.str) || 0) + (Number(burn.agl) || 0) + (Number(burn.sta) || 0)
+  let total = 0
+  for (const abilityId of DCC_ABILITY_IDS) {
+    total += Number(burn[abilityId]) || 0
+  }
+  return total
 }

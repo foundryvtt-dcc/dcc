@@ -2,6 +2,8 @@
 
 import { getRecoveryClass, getRecoveryText, logAbilityChange, requiresNote, staminaHpDelta } from './ability-score-log.js'
 import { getCasterProfile } from './vendor/dcc-core-lib/index.js'
+import { getClassTrait } from './extension-api.mjs'
+import { spellburnAbilitiesFor } from './spellburn.mjs'
 
 // Resolved defensively so this module stays importable in bare unit-test
 // contexts (see ability-score-log.js); at runtime the real classes are used.
@@ -71,26 +73,38 @@ class AbilityScoreConfig extends HandlebarsApplicationMixin(ApplicationV2) {
       if (key === 'manual') return false
       if (key === 'luckSpend') return this.abilityId === 'lck'
       if (key === 'bleedOut') return this.abilityId === 'sta'
-      if (key === 'spellburn') return ['str', 'agl', 'sta'].includes(this.abilityId)
+      if (key === 'spellburn') return spellburnAbilitiesFor({ classId: this.#classId() }).includes(this.abilityId)
       return true
     })
   }
 
   /**
+   * The actor's lowercase class id. Prefers the canonical `classId` getter
+   * and falls back to the raw sheetClass field for plain objects (unit test
+   * fixtures).
+   * @returns {string|null}
+   */
+  #classId () {
+    return (typeof this.actor.classId === 'string' && this.actor.classId) ||
+      this.actor.system.details?.sheetClass?.toLowerCase?.() || null
+  }
+
+  /**
    * The default reason preselected for this ability
-   * Physical stats preselect spellburn only for classes whose lib caster
-   * profile has `canSpellburn` (Wizard, Elf) - everyone else's most
-   * common change is ability damage (#860)
+   * A spellburn ability preselects spellburn only for classes that
+   * spellburn: a class that registers a non-empty `spellburnAbilities`
+   * trait, or one whose lib caster profile has `canSpellburn` (Wizard,
+   * Elf). Everyone else's most common change is ability damage (#860).
    * @returns {string}
    */
   #defaultReason () {
     if (this.abilityId === 'lck') return 'luckSpend'
-    // Prefer the canonical lowercase classId getter; fall back to the raw
-    // sheetClass field for plain objects (unit test fixtures)
-    const classId = (typeof this.actor.classId === 'string' && this.actor.classId) ||
-      this.actor.system.details?.sheetClass?.toLowerCase?.() || null
-    const canSpellburn = getCasterProfile(classId)?.canSpellburn ?? false
-    if (canSpellburn && ['str', 'agl', 'sta'].includes(this.abilityId)) return 'spellburn'
+    const classId = this.#classId()
+    const registered = getClassTrait({ classId }, 'spellburnAbilities')
+    const canSpellburn = Array.isArray(registered)
+      ? registered.length > 0
+      : getCasterProfile(classId)?.canSpellburn ?? false
+    if (canSpellburn && spellburnAbilitiesFor({ classId }).includes(this.abilityId)) return 'spellburn'
     return 'damage'
   }
 

@@ -1,7 +1,7 @@
 /* global console, foundry, game, ui */
 
 import { isRollCancellation } from '../roll-cancellation.mjs'
-import { spellburnTermFromDescriptor } from '../spellburn.mjs'
+import { descriptorAbilities, spellburnTermFromDescriptor } from '../spellburn.mjs'
 
 /**
  * Adapter-side roll-modifier dialog.
@@ -103,6 +103,7 @@ export async function promptRollModifierDialog (terms, options = {}) {
 
   if (options.spellburn && typeof options.spellburn === 'object') {
     const sb = options.spellburn
+    const abilities = descriptorAbilities(sb)
 
     // Pre-burn scores stand in until the dialog submits: a cancelled or
     // untouched dialog reports "nothing burned" rather than a zeroed
@@ -110,17 +111,16 @@ export async function promptRollModifierDialog (terms, options = {}) {
     // (#923) — this path captures the commitment instead of applying it,
     // because the lib's `onSpellburnApplied` event owns the write on the
     // adapter route (see `adapter/spell-events.mjs`).
-    spellburnCapture = {
-      str: Number(sb.str) || 0,
-      agl: Number(sb.agl) || 0,
-      sta: Number(sb.sta) || 0,
-      adjustHP: false
+    // One post-burn score per ability the class burns from (#1187).
+    spellburnCapture = { abilities, scores: {}, adjustHP: false }
+    for (const abilityId of abilities) {
+      spellburnCapture.scores[abilityId] = Number(sb[abilityId]) || 0
     }
 
     const spellburnTerm = spellburnTermFromDescriptor(sb, (commitment) => {
-      spellburnCapture.str = commitment.str
-      spellburnCapture.agl = commitment.agl
-      spellburnCapture.sta = commitment.sta
+      for (const abilityId of abilities) {
+        spellburnCapture.scores[abilityId] = commitment[abilityId]
+      }
       spellburnCapture.adjustHP = commitment.adjustHP
     })
 
@@ -154,19 +154,22 @@ export async function promptRollModifierDialog (terms, options = {}) {
 
   if (spellburnCapture) {
     const sb = options.spellburn
-    const burn = {
-      str: Math.max(0, (Number(sb.str) || 0) - spellburnCapture.str),
-      agl: Math.max(0, (Number(sb.agl) || 0) - spellburnCapture.agl),
-      sta: Math.max(0, (Number(sb.sta) || 0) - spellburnCapture.sta),
-      adjustHP: spellburnCapture.adjustHP
+    // Burn AMOUNTS per ability (the lib's SpellburnCommitment), plus the
+    // hit point checkbox
+    const burn = { adjustHP: spellburnCapture.adjustHP }
+    let burnTotal = 0
+    for (const abilityId of spellburnCapture.abilities) {
+      const amount = Math.max(0, (Number(sb[abilityId]) || 0) - spellburnCapture.scores[abilityId])
+      burn[abilityId] = amount
+      burnTotal += amount
     }
     spellburnResult = burn
     // Subtract the spellburn formula contribution from `modifierTotal`.
-    // The dialog wrote `+(str+agl+sta)` into the Roll's formula, but
+    // The dialog wrote `+<points burned>` into the Roll's formula, but
     // callers forward the commitment through `input.spellburn` and the
     // lib injects its own "spellburn" modifier — keeping both would
     // double-count.
-    modifierTotal -= burn.str + burn.agl + burn.sta
+    modifierTotal -= burnTotal
   }
 
   return {

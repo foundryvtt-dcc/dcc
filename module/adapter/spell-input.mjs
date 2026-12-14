@@ -49,6 +49,7 @@
  */
 
 import { getCasterProfile } from '../vendor/dcc-core-lib/index.js'
+import { spellburnCommitmentFor } from '../spellburn.mjs'
 import { disapprovalDieFaces, disapprovalIncreasesOnFailure } from './disapproval-traits.mjs'
 import { actorToCharacter } from './character-accessors.mjs'
 import { disapprovalTableCache, mercurialMagicTableCache } from './table-cache.mjs'
@@ -337,15 +338,12 @@ export function buildSpellCheckArgs (actor, spellItem, options = {}) {
   // `onSpellburnApplied` bridge in `spell-events.mjs` subtracts the
   // burn from the actor's ability scores post-cast. Only wizard /
   // elf profiles have `canSpellburn: true` in the lib — for cleric
-  // the commitment is dropped by `buildSpellCheckModifiers`.
-  if (options.spellburn && typeof options.spellburn === 'object') {
-    const burn = options.spellburn
-    const str = Number(burn.str) || 0
-    const agl = Number(burn.agl) || 0
-    const sta = Number(burn.sta) || 0
-    if (str > 0 || agl > 0 || sta > 0) {
-      input.spellburn = { str, agl, sta }
-    }
+  // the commitment is dropped by `buildSpellCheckModifiers`. Only the
+  // abilities the actor's class burns from are forwarded (#1187), so a
+  // programmatic caller can't burn an ability the dialog wouldn't offer.
+  const spellburn = spellburnCommitmentFor(actor, options.spellburn)
+  if (spellburn) {
+    input.spellburn = spellburn
   }
 
   // D3a — patron-taint plumbing for wizard / elf.

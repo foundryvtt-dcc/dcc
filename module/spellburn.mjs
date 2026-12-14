@@ -1,10 +1,13 @@
 /* global console, game, ui */
 
 import { logSpellburn } from './ability-score-log.js'
+import { getClassTrait } from './extension-api.mjs'
+import { DCC_ABILITY_IDS, DEFAULT_SPELLBURN_ABILITIES } from './vendor/dcc-core-lib/index.js'
 
 /**
  * Single owner of DCC spellburn (and its variant relabelings — MCC
- * glowburn, XCC's class-sheet burns).
+ * glowburn, XCC's class-sheet burns). Which abilities a caster burns comes
+ * from the class's `spellburnAbilities` trait (#1187).
  *
  * Issue #923: the burn used to be built and applied in three independent
  * places — `DCCItem.rollSpellCheck`'s inline term, the adapter's
@@ -24,12 +27,61 @@ import { logSpellburn } from './ability-score-log.js'
  * modules, so a module's burn logs, chats and heals like a core one.
  */
 
-/** The three physical abilities DCC spellburn may draw from. */
-export const SPELLBURN_ABILITIES = ['str', 'agl', 'sta']
+/**
+ * The abilities an actor's spellburn draws from (#1187): the class's
+ * `spellburnAbilities` trait, or Strength, Agility and Stamina for a class
+ * that doesn't register one. An empty list means the class can't spellburn.
+ * Published as `game.dcc.spellburnAbilitiesFor`.
+ *
+ * @param {Object} actor  The casting actor
+ * @returns {string[]} ability ids, e.g. `['str', 'agl', 'sta']`
+ */
+export function spellburnAbilitiesFor (actor) {
+  const trait = getClassTrait(actor, 'spellburnAbilities')
+  return Array.isArray(trait) ? [...trait] : [...DEFAULT_SPELLBURN_ABILITIES]
+}
 
 /**
- * Read a Spellburn descriptor — the pre-burn physical ability scores plus
- * the caster level — off an actor.
+ * The abilities a descriptor or dialog term burns from. A term without an
+ * `abilities` list (a dependent module building its own Spellburn term, as
+ * XCC's class sheets do) gets the standard three.
+ *
+ * @param {Object} descriptor  A Spellburn descriptor or term
+ * @returns {string[]} ability ids
+ */
+export function descriptorAbilities (descriptor) {
+  if (!Array.isArray(descriptor?.abilities)) return [...DEFAULT_SPELLBURN_ABILITIES]
+  return descriptor.abilities.filter(abilityId => DCC_ABILITY_IDS.includes(abilityId))
+}
+
+/**
+ * Turn a caller's burn AMOUNTS (`options.spellburn`, from the dialog or a
+ * macro) into the lib's `SpellburnCommitment`: only the abilities the
+ * actor's class burns from, only positive amounts, so a caller can't burn
+ * an ability the dialog wouldn't offer (#1187).
+ *
+ * @param {Object} actor  The casting actor
+ * @param {Object} burn   points burned per ability (extra keys such as
+ *   `adjustHP` are ignored)
+ * @returns {Object|null} the commitment, or null when nothing is burned
+ */
+export function spellburnCommitmentFor (actor, burn) {
+  if (!burn || typeof burn !== 'object') return null
+  const commitment = {}
+  let total = 0
+  for (const abilityId of spellburnAbilitiesFor(actor)) {
+    const amount = Number(burn[abilityId]) || 0
+    if (amount > 0) {
+      commitment[abilityId] = amount
+      total += amount
+    }
+  }
+  return total > 0 ? commitment : null
+}
+
+/**
+ * Read a Spellburn descriptor (the abilities the actor burns from, their
+ * pre-burn scores, and the caster level) off an actor.
  *
  * `level` scales the Stamina modifier-threshold hit point PREVIEW (#921);
  * supplying it at all is what makes the dialog offer the checkbox (see
@@ -38,13 +90,16 @@ export const SPELLBURN_ABILITIES = ['str', 'agl', 'sta']
  * applied amount is recomputed from the actor by `logSpellburn` anyway.
  *
  * @param {Object} actor  The casting actor
- * @returns {{str: number, agl: number, sta: number, level: number}}
+ * @returns {{abilities: string[], level: number}} plus one pre-burn score
+ *   per ability, keyed by ability id (`str`, `per`, …)
  */
 export function spellburnDescriptor (actor) {
+  const abilities = spellburnAbilitiesFor(actor)
   const descriptor = {
+    abilities,
     level: parseInt(actor?.system?.details?.level?.value) || 0
   }
-  for (const abilityId of SPELLBURN_ABILITIES) {
+  for (const abilityId of abilities) {
     descriptor[abilityId] = parseInt(actor?.system?.abilities?.[abilityId]?.value) || 0
   }
   return descriptor
@@ -54,21 +109,23 @@ export function spellburnDescriptor (actor) {
  * Convert burn AMOUNTS (what the lib's `SpellburnCommitment` carries) to
  * post-burn SCORES (what `logSpellburn` takes).
  *
- * An unburned ability keeps its current value — a no-op on the write side
- * that produces no log entry. Clamped at 0, not 1: per DCC RAW a physical
- * ability may be burned all the way to 0, and burning Stamina to 0 is
+ * Covers every ability the amounts name. An unburned ability keeps its
+ * current value — a no-op on the write side that produces no log entry.
+ * Clamped at 0, not 1: per DCC RAW an ability may be burned all the way
+ * to 0, and burning Stamina to 0 is
  * lethal (an intentional rules feature). The dialog's `#modifySpellburn`
  * already permits a resulting score of 0, so the input side is
  * floor-0-consistent; the clamp here only guards a malformed oversized
  * burn.
  *
  * @param {Object} actor    The casting actor
- * @param {Object} amounts  {str, agl, sta} points burned
- * @returns {{str: number, agl: number, sta: number}} post-burn scores
+ * @param {Object} amounts  points burned per ability, e.g. {str: 2, sta: 1}
+ * @returns {Object} post-burn scores for the same abilities
  */
 export function scoresFromBurnAmounts (actor, amounts = {}) {
   const scores = {}
-  for (const abilityId of SPELLBURN_ABILITIES) {
+  for (const abilityId of DCC_ABILITY_IDS) {
+    if (amounts?.[abilityId] === undefined) continue
     const amount = Number(amounts[abilityId]) || 0
     const current = Number(actor?.system?.abilities?.[abilityId]?.value) || 0
     scores[abilityId] = amount > 0 ? Math.max(0, current - amount) : current
@@ -87,7 +144,7 @@ export function scoresFromBurnAmounts (actor, amounts = {}) {
  * can fire-and-forget it without risking an unhandled rejection.
  *
  * @param {Object} actor    The casting actor
- * @param {Object} scores   {str, agl, sta} post-burn scores
+ * @param {Object} scores   post-burn scores per ability, e.g. {str: 10, sta: 9}
  * @param {string} [source] Spell or patron name, for the log entries
  * @param {Object} [options]
  * @param {boolean} [options.adjustHP=false]  Apply the Stamina ΔHP alongside
@@ -111,16 +168,21 @@ export async function applySpellburn (actor, scores, source = '', { adjustHP = f
  * caller. `buildSpellburnTerm` is the applying wrapper for callers that
  * own the burn outright.
  *
- * The dialog mutates `term.str/agl/sta` in place as the +/- buttons are
- * clicked, so by callback time they hold the POST-burn scores.
+ * The dialog mutates the term's per-ability scores in place as the +/-
+ * buttons are clicked, so by callback time they hold the POST-burn scores.
+ * The commitment handed to `onCommit` carries one post-burn score per
+ * ability in the descriptor's `abilities` list (Strength, Agility and
+ * Stamina when it has none).
  *
- * @param {{str: number, agl: number, sta: number, level: *}} descriptor
- * @param {function({str: number, agl: number, sta: number, adjustHP: boolean, total: number}): void} onCommit
+ * @param {{abilities?: string[], level: *}} descriptor  plus one pre-burn
+ *   score per ability, keyed by ability id
+ * @param {function({adjustHP: boolean, total: number}): void} onCommit
  * @returns {Object} a `Spellburn` term descriptor for `DCCRoll.createRoll`
  */
 export function spellburnTermFromDescriptor (descriptor, onCommit) {
+  const abilities = descriptorAbilities(descriptor)
   const original = {}
-  for (const abilityId of SPELLBURN_ABILITIES) {
+  for (const abilityId of abilities) {
     original[abilityId] = Number(descriptor?.[abilityId]) || 0
   }
 
@@ -136,11 +198,12 @@ export function spellburnTermFromDescriptor (descriptor, onCommit) {
   return {
     type: 'Spellburn',
     formula: '+0',
+    abilities,
     ...original,
     level,
     callback: (_formula, term) => {
       const commitment = { total: 0 }
-      for (const abilityId of SPELLBURN_ABILITIES) {
+      for (const abilityId of abilities) {
         const post = Number(term?.[abilityId]) || 0
         commitment[abilityId] = post
         commitment.total += original[abilityId] - post
@@ -168,18 +231,21 @@ export function spellburnTermFromDescriptor (descriptor, onCommit) {
  * @param {function(number, Object): void} [options.onBurn]  Observer called
  *   with the total points burned (MCC glowburn's patron manifestation keys
  *   off the amount) and the full commitment.
- * @returns {Object} a `Spellburn` term descriptor for `DCCRoll.createRoll`
+ * @returns {Object|null} a `Spellburn` term descriptor for
+ *   `DCCRoll.createRoll`, or null when the actor's class can't spellburn
+ *   (an empty `spellburnAbilities` trait)
  */
 export function buildSpellburnTerm (actor, { source = '', onBurn } = {}) {
-  return spellburnTermFromDescriptor(spellburnDescriptor(actor), (commitment) => {
+  const descriptor = spellburnDescriptor(actor)
+  if (descriptor.abilities.length === 0) return null
+  return spellburnTermFromDescriptor(descriptor, (commitment) => {
     onBurn?.(commitment.total, commitment)
+    const scores = {}
+    for (const abilityId of descriptor.abilities) {
+      scores[abilityId] = commitment[abilityId]
+    }
     // The term callback is synchronous and the dialog does not await it, so
     // this cannot be awaited here; `applySpellburn` never rejects.
-    applySpellburn(
-      actor,
-      { str: commitment.str, agl: commitment.agl, sta: commitment.sta },
-      source,
-      { adjustHP: commitment.adjustHP }
-    )
+    applySpellburn(actor, scores, source, { adjustHP: commitment.adjustHP })
   })
 }

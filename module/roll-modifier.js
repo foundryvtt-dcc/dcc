@@ -3,6 +3,7 @@
 import { RollCancelledError } from './roll-cancellation.mjs'
 import { staminaHpDeltaForLevel } from './ability-score-log.js'
 import { luckBurnFormula } from './luck-burn.mjs'
+import { descriptorAbilities } from './spellburn.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 
@@ -139,20 +140,37 @@ function DCCCheckPenaltyTerm (options) {
  * @return {Object}
  */
 function DCCSpellburnTerm (options) {
-  // The hit point row is opt-in via `level` (#921). Dependent modules build
-  // their own Spellburn terms with a bespoke apply callback (XCC's class
-  // sheets, for one) and never read the `adjustHP` flag, so offering them a
-  // checkbox that silently does nothing would be worse than not offering it.
+  // One column per ability the class burns from (#1187). A module's own
+  // Spellburn term without an `abilities` list gets Strength, Agility and
+  // Stamina, as before.
+  const abilities = descriptorAbilities(options)
+  // The hit point row is opt-in via `level` (#921), and only for a burn that
+  // can reach Stamina. Dependent modules build their own Spellburn terms
+  // with a bespoke apply callback (XCC's class sheets, for one) and never
+  // read the `adjustHP` flag, so offering them a checkbox that silently
+  // does nothing would be worse than not offering it.
   const level = parseInt(options.level)
-  const hpAdjustable = !isNaN(level)
+  const hpAdjustable = !isNaN(level) && abilities.includes('sta')
+  const scores = {}
+  for (const abilityId of abilities) {
+    scores[abilityId] = options[abilityId]
+  }
   return [{
     type: 'Spellburn',
     label: game.i18n.localize('DCC.RollModifierSpellburnTerm'),
     partial: 'systems/dcc/templates/roll-modifier-partial-spellburn.html',
     formula: _prependSign(_cleanFormula(options.formula)),
-    str: options.str,
-    agl: options.agl,
-    sta: options.sta,
+    abilities,
+    // The template's columns. `max` is the pre-burn score, fixed here so a
+    // re-render can't lower the cap to the mutated score
+    burnAbilities: abilities.map(abilityId => ({
+      id: abilityId,
+      label: game.i18n.localize(`DCC.Ability${abilityId.charAt(0).toUpperCase()}${abilityId.slice(1)}Short`),
+      max: parseInt(options[abilityId]) || 0
+    })),
+    // Per-ability scores, keyed by ability id and mutated in place as the
+    // +/- buttons are clicked
+    ...scores,
     // `staStart` is the pre-burn score; `sta` above is mutated in place as
     // the player clicks the +/- buttons, so the preview needs the original to
     // compare against. `level` scales the delta (ΔHP = Δmod × (level + 1), #983).
@@ -789,7 +807,8 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const mod = parseInt(target.dataset.mod)
     const stat = target.dataset.stat
     const formField = this.element.querySelector('#term-' + index)
-    const statField = this.element.querySelector('#' + stat)
+    const statField = this.element.querySelector(`#spellburn-${index}-${stat}`)
+    if (!statField) return
     const statMax = parseInt(statField.dataset.max)
     const statValue = parseInt(statField.value)
     const newValue = parseInt(formField.value) + mod

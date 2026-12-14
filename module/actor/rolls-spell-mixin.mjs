@@ -10,7 +10,7 @@ import {
   rollTriggersDisapproval
 } from '../vendor/dcc-core-lib/index.js'
 import { spellCheckSucceeded } from '../spell-check-success.mjs'
-import { applySpellburn, scoresFromBurnAmounts, spellburnDescriptor } from '../spellburn.mjs'
+import { applySpellburn, scoresFromBurnAmounts, spellburnCommitmentFor, spellburnDescriptor } from '../spellburn.mjs'
 import { renderSpellCheck, renderMercurialEffect } from '../adapter/chat-renderer.mjs'
 import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable } from '../adapter/spell-input.mjs'
 import { createSpellEvents } from '../adapter/spell-events.mjs'
@@ -95,7 +95,8 @@ export const RollsSpellMixin = (Base) => class extends Base {
    *     casts. `input.spellburn` is forwarded from `options.spellburn`
    *     when the caller provides a `SpellburnCommitment`; the
    *     `onSpellburnApplied` bridge subtracts the burn from
-   *     `system.abilities.<str|agl|sta>.value`. Mercurial magic
+   *     `system.abilities.<ability>.value` for each ability the class
+   *     burns from (#1187). Mercurial magic
    *     pre-rolls via `_rollMercurialIfNeeded` when the spell item
    *     has no stored effect — updates the item and attaches the
    *     effect to the in-flight spellbook entry so the lib's
@@ -292,7 +293,8 @@ export const RollsSpellMixin = (Base) => class extends Base {
    * clerics don't pay check penalty in any form), as does a resolved
    * penalty of 0 — an empty column with a checkbox that does nothing.
    * `ctx.spellburnEligible` adds the Spellburn descriptor so the user can
-   * allocate burn in the same dialog (clerics / NPCs are ineligible).
+   * allocate burn in the same dialog (clerics / NPCs are ineligible, as is
+   * a class with an empty `spellburnAbilities` trait).
    * @private
    */
   async _promptSpellCheckDialog (spellItem, ctx = {}) {
@@ -399,8 +401,12 @@ export const RollsSpellMixin = (Base) => class extends Base {
     if (spellburnEligible) {
       // Pre-burn scores + caster level, from the shared spellburn helper
       // (#923). The level scales the Stamina modifier threshold hit point
-      // preview (#921).
-      promptOptions.spellburn = spellburnDescriptor(this)
+      // preview (#921). A class whose `spellburnAbilities` trait is empty
+      // can't spellburn, so it gets no Spellburn term (#1187).
+      const descriptor = spellburnDescriptor(this)
+      if (descriptor.abilities.length > 0) {
+        promptOptions.spellburn = descriptor
+      }
     }
 
     return promptRollModifierDialog(terms, promptOptions)
@@ -700,14 +706,10 @@ export const RollsSpellMixin = (Base) => class extends Base {
       input.situationalModifiers = situationalModifiers
     }
 
-    if (options.spellburn && typeof options.spellburn === 'object') {
-      const burn = options.spellburn
-      const str = Number(burn.str) || 0
-      const agl = Number(burn.agl) || 0
-      const sta = Number(burn.sta) || 0
-      if (str > 0 || agl > 0 || sta > 0) {
-        input.spellburn = { str, agl, sta }
-      }
+    // Only the abilities the class burns from (#1187)
+    const spellburn = spellburnCommitmentFor(this, options.spellburn)
+    if (spellburn) {
+      input.spellburn = spellburn
     }
 
     // Cleric disapproval range — the lib's `castSpell` reads
@@ -829,14 +831,10 @@ export const RollsSpellMixin = (Base) => class extends Base {
       (Number(input.casterLevel) || 0) + (Number(input.abilityModifier) || 0)
     )
 
-    if (options.spellburn && typeof options.spellburn === 'object') {
-      const burn = options.spellburn
-      const str = Number(burn.str) || 0
-      const agl = Number(burn.agl) || 0
-      const sta = Number(burn.sta) || 0
-      if (str > 0 || agl > 0 || sta > 0) {
-        input.spellburn = { str, agl, sta }
-      }
+    // Only the abilities the class burns from (#1187)
+    const spellburn = spellburnCommitmentFor(this, options.spellburn)
+    if (spellburn) {
+      input.spellburn = spellburn
     }
 
     // `syntheticGenericProfile` sets `canSpellburn: false`, and the lib gates

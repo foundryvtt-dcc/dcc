@@ -1,4 +1,4 @@
-/* global foundry, game, ui */
+/* global CONFIG, foundry, game, ui */
 /**
  * Tests for the shared spellburn helper (module/spellburn.mjs).
  *
@@ -13,13 +13,15 @@
  * Mocks for Foundry Classes/Functions are found in __mocks__/foundry.js
  **/
 
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import '../__mocks__/foundry.js'
 import { logSpellburn } from '../ability-score-log.js'
 import {
   applySpellburn,
   buildSpellburnTerm,
   scoresFromBurnAmounts,
+  spellburnAbilitiesFor,
+  spellburnCommitmentFor,
   spellburnDescriptor,
   spellburnTermFromDescriptor
 } from '../spellburn.mjs'
@@ -54,7 +56,7 @@ beforeEach(() => {
 describe('spellburnDescriptor', () => {
   test('reads the three physical abilities and the caster level off the actor', () => {
     expect(spellburnDescriptor(makeActor())).toEqual({
-      str: 14, agl: 12, sta: 13, level: 4
+      abilities: ['str', 'agl', 'sta'], str: 14, agl: 12, sta: 13, level: 4
     })
   })
 
@@ -78,11 +80,11 @@ describe('scoresFromBurnAmounts', () => {
       .toEqual({ str: 11, agl: 12, sta: 11 })
   })
 
-  test('an unburned ability keeps its current value', () => {
-    // A no-change value is a no-op on the write side and produces no log
-    // entry, so unburned abilities can be passed through unchanged.
+  test('covers only the abilities the amounts name', () => {
+    // An ability left out of the amounts is left out of the scores, so
+    // `logSpellburn` writes nothing for it.
     expect(scoresFromBurnAmounts(makeActor(), { sta: 1 }))
-      .toEqual({ str: 14, agl: 12, sta: 12 })
+      .toEqual({ sta: 12 })
   })
 
   test('floors at 0, not 1 — DCC RAW allows burning an ability to 0', () => {
@@ -272,5 +274,53 @@ describe('buildSpellburnTerm', () => {
     expect(logSpellburn).toHaveBeenCalledWith(
       expect.anything(), { str: 14, agl: 12, sta: 12 }, '', { adjustHP: false }
     )
+  })
+})
+
+// #1187: a class's `spellburnAbilities` trait picks the abilities it burns.
+describe('per-class spellburn abilities', () => {
+  const sage = (overrides = {}) => makeActor({
+    classId: 'sage',
+    system: { abilities: { per: { value: 15 }, lck: { value: 11 } } },
+    ...overrides
+  })
+
+  beforeEach(() => {
+    CONFIG.DCC.classTraits = { sage: { spellburnAbilities: ['per', 'lck'] }, hermit: { spellburnAbilities: [] } }
+  })
+  afterEach(() => {
+    delete CONFIG.DCC.classTraits
+  })
+
+  test('a class without the trait burns Strength, Agility and Stamina', () => {
+    expect(spellburnAbilitiesFor(makeActor())).toEqual(['str', 'agl', 'sta'])
+  })
+
+  test('the descriptor and term carry only the class abilities', () => {
+    const descriptor = spellburnDescriptor(sage())
+    expect(descriptor).toEqual({ abilities: ['per', 'lck'], per: 15, lck: 11, level: 4 })
+
+    const onCommit = vi.fn()
+    const term = spellburnTermFromDescriptor(descriptor, onCommit)
+    term.callback('+3', { ...term, per: 13, lck: 10 })
+    expect(onCommit).toHaveBeenCalledWith({ per: 13, lck: 10, total: 3, adjustHP: false })
+  })
+
+  test('buildSpellburnTerm applies the class abilities', () => {
+    const term = buildSpellburnTerm(sage(), { source: 'Charm' })
+    term.callback('+2', { ...term, per: 13 })
+    expect(logSpellburn).toHaveBeenCalledWith(
+      expect.anything(), { per: 13, lck: 11 }, 'Charm', { adjustHP: false }
+    )
+  })
+
+  test('a cast commitment keeps only positive burns on the class abilities', () => {
+    expect(spellburnCommitmentFor(sage(), { str: 2, per: 3, lck: 0, adjustHP: true })).toEqual({ per: 3 })
+    expect(spellburnCommitmentFor(sage(), { str: 2 })).toBeNull()
+    expect(spellburnCommitmentFor(makeActor({ classId: 'hermit' }), { str: 2 })).toBeNull()
+  })
+
+  test('buildSpellburnTerm returns null for a class that can\'t spellburn', () => {
+    expect(buildSpellburnTerm(makeActor({ classId: 'hermit' }))).toBeNull()
   })
 })

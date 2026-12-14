@@ -1,4 +1,4 @@
-/* global gameSettingsGetMock, uiNotificationsWarnMock */
+/* global CONFIG, gameSettingsGetMock, uiNotificationsWarnMock */
 /**
  * Tests for the ability score edit dialog (module/ability-score-config.js)
  *
@@ -112,6 +112,19 @@ describe('AbilityScoreConfig default reason (issue #860)', () => {
       expect(await defaultReasonFor(actor, 'int')).toBe('damage')
       expect(await defaultReasonFor(actor, 'per')).toBe('damage')
       expect(await defaultReasonFor(actor, 'lck')).toBe('luckSpend')
+    }
+  })
+
+  test('a class\'s spellburnAbilities trait picks which stats offer and preselect spellburn (#1187)', async () => {
+    CONFIG.DCC.classTraits = { sage: { spellburnAbilities: ['per'] } }
+    try {
+      const actor = actorWithClass('Sage')
+      expect(await defaultReasonFor(actor, 'per')).toBe('spellburn')
+      expect(await defaultReasonFor(actor, 'str')).toBe('damage')
+      const context = await new AbilityScoreConfig({ document: actor, abilityId: 'str' })._prepareContext()
+      expect(context.reasons.map(r => r.key)).not.toContain('spellburn')
+    } finally {
+      delete CONFIG.DCC.classTraits
     }
   })
 

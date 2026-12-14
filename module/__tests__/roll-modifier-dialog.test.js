@@ -224,6 +224,25 @@ describe('Spellburn term hit point opt-in (#921)', () => {
   })
 })
 
+describe('Spellburn term columns (#1187)', () => {
+  const spellburnTerm = (extra = {}) => new RollModifierDialog(null, null, [
+    { type: 'Spellburn', formula: '+0', str: 14, agl: 12, sta: 13, ...extra }
+  ], {}).terms[0]
+
+  test('a term with no abilities list (a module\'s own term) shows Str, Agl and Sta', () => {
+    expect(spellburnTerm().burnAbilities.map(a => a.id)).toEqual(['str', 'agl', 'sta'])
+  })
+
+  test('a class list shows one column per ability, with no HP row when Stamina isn\'t burnable', () => {
+    const term = spellburnTerm({ abilities: ['per', 'lck'], per: 15, lck: 11, level: 3 })
+    expect(term.burnAbilities).toEqual([
+      { id: 'per', label: 'AbilityPerShort', max: 15 },
+      { id: 'lck', label: 'AbilityLckShort', max: 11 }
+    ])
+    expect(term).toMatchObject({ per: 15, lck: 11, hpAdjustable: false })
+  })
+})
+
 // The +/- buttons are the only thing that refreshes the preview, so the wire
 // from #modifySpellburn to _updateSpellburnHpRow is load-bearing: without it
 // the row never appears no matter how much Stamina is burned.
@@ -240,8 +259,8 @@ describe('modifySpellburn refreshes the HP row', () => {
 
   const fieldsFor = (staValue) => ({
     '#term-0': { value: '+0' },
-    '#sta': { value: String(staValue), dataset: { max: String(staValue) } },
-    '#str': { value: '12', dataset: { max: '12' } }
+    '#spellburn-0-sta': { value: String(staValue), dataset: { max: String(staValue) } },
+    '#spellburn-0-str': { value: '12', dataset: { max: '12' } }
   })
 
   test('burning Stamina refreshes the row', async () => {
