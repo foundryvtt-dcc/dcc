@@ -224,7 +224,26 @@ describe('Spellburn term hit point opt-in (#921)', () => {
   })
 })
 
+describe('Compound term labels', () => {
+  const labelsFor = (extra) => new RollModifierDialog(null, null, [
+    { type: 'Compound', modifierLabel: 'Spell Check', formula: '+2+1', ...extra }
+  ], {}).terms.map(term => term.label)
+
+  test('one label per piece names each column', () => {
+    expect(labelsFor({ labels: ['Level', 'Intelligence'] })).toEqual(['Level', 'Intelligence'])
+  })
+
+  test('a label list that doesn\'t match the pieces falls back to modifierLabel', () => {
+    expect(labelsFor({ labels: ['Level'] })).toEqual(['Spell Check', 'Spell Check'])
+  })
+})
+
 describe('Spellburn term columns (#1187)', () => {
+  test('a null term (a builder offering no term) is skipped, not a crash', () => {
+    const dialog = new RollModifierDialog(null, null, [null, { type: 'Modifier', formula: '+1' }], {})
+    expect(dialog.terms).toHaveLength(1)
+  })
+
   const spellburnTerm = (extra = {}) => new RollModifierDialog(null, null, [
     { type: 'Spellburn', formula: '+0', str: 14, agl: 12, sta: 13, ...extra }
   ], {}).terms[0]
@@ -233,13 +252,17 @@ describe('Spellburn term columns (#1187)', () => {
     expect(spellburnTerm().burnAbilities.map(a => a.id)).toEqual(['str', 'agl', 'sta'])
   })
 
+  test('a hand-rolled Luck column is dropped: Luck burns through the Luck Burn term', () => {
+    expect(spellburnTerm({ abilities: ['per', 'lck'], per: 15, lck: 11 }).burnAbilities.map(a => a.id)).toEqual(['per'])
+  })
+
   test('a class list shows one column per ability, with no HP row when Stamina isn\'t burnable', () => {
-    const term = spellburnTerm({ abilities: ['per', 'lck'], per: 15, lck: 11, level: 3 })
+    const term = spellburnTerm({ abilities: ['per', 'int'], per: 15, int: 11, level: 3 })
     expect(term.burnAbilities).toEqual([
       { id: 'per', label: 'AbilityPerShort', max: 15 },
-      { id: 'lck', label: 'AbilityLckShort', max: 11 }
+      { id: 'int', label: 'AbilityIntShort', max: 11 }
     ])
-    expect(term).toMatchObject({ per: 15, lck: 11, hpAdjustable: false })
+    expect(term).toMatchObject({ per: 15, int: 11, hpAdjustable: false })
   })
 })
 

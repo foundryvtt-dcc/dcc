@@ -40,7 +40,8 @@
  *   (`system.class.luckyWeaponMod`) is added to attack rolls with the
  *   chosen kind of weapon (`system.class.luckyWeapon`) (#971).
  * - `spellburnAbilities` (array of ability ids): the abilities the class's
- *   spellburn draws from, e.g. `['per', 'lck']`. An empty list means the
+ *   spellburn draws from, e.g. `['per', 'int']`. Luck is not allowed (it is
+ *   spent through the Luck Burn term). An empty list means the
  *   class can't spellburn. A class that doesn't register it burns Strength,
  *   Agility and Stamina (#1187).
  */

@@ -350,6 +350,11 @@ export const RollsSpellMixin = (Base) => class extends Base {
         type: 'Compound',
         dieLabel: game.i18n.localize('DCC.RollModifierDieTerm'),
         modifierLabel: game.i18n.localize('DCC.SpellCheck'),
+        // The class bonus (also what a spell inherits) reads as Level,
+        // ability and other modifier columns rather than several "Spell Check"s
+        ...(bonus === this.system.class?.spellCheck && this.system.class?.spellCheckLabels
+          ? { labels: this.system.class.spellCheckLabels.map(key => game.i18n.localize(key)) }
+          : {}),
         formula: bonus
       }
     ]

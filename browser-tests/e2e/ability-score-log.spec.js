@@ -430,6 +430,12 @@ test.describe('DCC Ability Score Log E2E Tests', () => {
         [...document.querySelectorAll('.dcc-roll-modifier button[data-action="modifySpellburn"]')].map(b => b.dataset.stat)
       )])
       expect(stats).toEqual(['per'])
+      // The class bonus reads as Level and ability columns, not "Spell Check" twice
+      const labels = await page.evaluate(() =>
+        [...document.querySelectorAll('.dcc-roll-modifier .term-label')].map(l => l.textContent.trim())
+      )
+      expect(labels).toContain('Level')
+      expect(labels).not.toContain('Spell Check')
       // No Stamina column, so no hit point row either
       await expect(page.locator('.dcc-roll-modifier .spellburn-adjust-hp-row')).toHaveCount(0)
 

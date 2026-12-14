@@ -255,7 +255,10 @@ function _splitFormulaTerms (formula) {
 
 /**
  * Construct DCC term objects from a compound term
- * @params options {Object}
+ * @params options {Object}  `labels`, when it has one entry per piece of
+ *                           `formula`, names each piece's column; otherwise
+ *                           every die gets `dieLabel` and every modifier
+ *                           `modifierLabel`.
  * @return {Object}
  */
 function DCCCompoundTerm (options) {
@@ -274,6 +277,7 @@ function DCCCompoundTerm (options) {
   if (inputTerms.length !== rawTerms.length) {
     rawTerms = inputTerms
   }
+  const labels = options.labels?.length === inputTerms.length ? options.labels : []
 
   for (let index = 0; index < inputTerms.length; ++index) {
     const inputTerm = inputTerms[index]
@@ -282,8 +286,8 @@ function DCCCompoundTerm (options) {
       for (const term of DCCDieTerm({ formula: inputTerm })) {
         if (rawTerm.match(variableExpression)) {
           term.label = rawTerm
-        } else if (dieLabel) {
-          term.label = dieLabel
+        } else if (labels[index] || dieLabel) {
+          term.label = labels[index] || dieLabel
         }
         if (options.flavor) {
           term.flavor = options.flavor
@@ -295,8 +299,8 @@ function DCCCompoundTerm (options) {
       for (const term of DCCModifierTerm({ formula: modifier, flavor })) {
         if (rawTerm.match(variableExpression)) {
           term.label = rawTerm
-        } else if (modifierLabel) {
-          term.label = modifierLabel
+        } else if (labels[index] || modifierLabel) {
+          term.label = labels[index] || modifierLabel
         }
         terms.push(term)
       }
@@ -1008,6 +1012,10 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     // Construct and number the terms
     let index = 0
     for (const constructor of termConstructors) {
+      // A builder that offers no term returns null (`buildLuckBurnTerm` for
+      // an NPC, `buildSpellburnTerm` for a class that can't spellburn,
+      // #1187), and a module may push that straight into its terms
+      if (!constructor) continue
       const constructedTerms = constructDCCTerm(constructor.type, this.options.rollData, constructor)
       for (const term of constructedTerms) {
         if (term) {

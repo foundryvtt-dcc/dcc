@@ -793,6 +793,14 @@ export const CLASS_TRAIT_TYPES = Object.freeze({
 })
 
 /**
+ * The abilities a class's `spellburnAbilities` trait may list (#1187): any
+ * ability but Luck. Luck is always spent through the Roll Modifier dialog's
+ * Luck Burn term, and a second Luck control would let the same points be
+ * spent twice in one roll.
+ */
+export const SPELLBURN_ELIGIBLE_ABILITIES = Object.freeze(DCC_ABILITY_IDS.filter(abilityId => abilityId !== 'lck'))
+
+/**
  * A `disapprovalDie` trait value: one die, `d10` or `1d10` (#1001).
  */
 export const DISAPPROVAL_DIE_PATTERN = /^1?d([1-9]\d*)$/i
@@ -845,9 +853,9 @@ export function registerClassTraits (classId, traits, deps = {}) {
       throw new Error(`registerClassTraits: trait "disapprovalDie" must be one die like "d10", got "${value}"`)
     }
     if (name === 'spellburnAbilities') {
-      const unknown = value.filter(id => !DCC_ABILITY_IDS.includes(id))
+      const unknown = value.filter(id => !SPELLBURN_ELIGIBLE_ABILITIES.includes(id))
       if (unknown.length) {
-        throw new Error(`registerClassTraits: trait "spellburnAbilities" takes ability ids (${DCC_ABILITY_IDS.join(', ')}), got "${unknown.join('", "')}"`)
+        throw new Error(`registerClassTraits: trait "spellburnAbilities" takes ability ids (${SPELLBURN_ELIGIBLE_ABILITIES.join(', ')}; Luck is burned through the Luck Burn term), got "${unknown.join('", "')}"`)
       }
     }
     // Arrays are copied and frozen, so neither the caller's array nor a

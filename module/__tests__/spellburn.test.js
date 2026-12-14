@@ -281,12 +281,12 @@ describe('buildSpellburnTerm', () => {
 describe('per-class spellburn abilities', () => {
   const sage = (overrides = {}) => makeActor({
     classId: 'sage',
-    system: { abilities: { per: { value: 15 }, lck: { value: 11 } } },
+    system: { abilities: { per: { value: 15 }, int: { value: 11 } } },
     ...overrides
   })
 
   beforeEach(() => {
-    CONFIG.DCC.classTraits = { sage: { spellburnAbilities: ['per', 'lck'] }, hermit: { spellburnAbilities: [] } }
+    CONFIG.DCC.classTraits = { sage: { spellburnAbilities: ['per', 'int'] }, hermit: { spellburnAbilities: [] } }
   })
   afterEach(() => {
     delete CONFIG.DCC.classTraits
@@ -298,24 +298,24 @@ describe('per-class spellburn abilities', () => {
 
   test('the descriptor and term carry only the class abilities', () => {
     const descriptor = spellburnDescriptor(sage())
-    expect(descriptor).toEqual({ abilities: ['per', 'lck'], per: 15, lck: 11, level: 4 })
+    expect(descriptor).toEqual({ abilities: ['per', 'int'], per: 15, int: 11, level: 4 })
 
     const onCommit = vi.fn()
     const term = spellburnTermFromDescriptor(descriptor, onCommit)
-    term.callback('+3', { ...term, per: 13, lck: 10 })
-    expect(onCommit).toHaveBeenCalledWith({ per: 13, lck: 10, total: 3, adjustHP: false })
+    term.callback('+3', { ...term, per: 13, int: 10 })
+    expect(onCommit).toHaveBeenCalledWith({ per: 13, int: 10, total: 3, adjustHP: false })
   })
 
   test('buildSpellburnTerm applies the class abilities', () => {
     const term = buildSpellburnTerm(sage(), { source: 'Charm' })
     term.callback('+2', { ...term, per: 13 })
     expect(logSpellburn).toHaveBeenCalledWith(
-      expect.anything(), { per: 13, lck: 11 }, 'Charm', { adjustHP: false }
+      expect.anything(), { per: 13, int: 11 }, 'Charm', { adjustHP: false }
     )
   })
 
   test('a cast commitment keeps only positive burns on the class abilities', () => {
-    expect(spellburnCommitmentFor(sage(), { str: 2, per: 3, lck: 0, adjustHP: true })).toEqual({ per: 3 })
+    expect(spellburnCommitmentFor(sage(), { str: 2, per: 3, int: 0, adjustHP: true })).toEqual({ per: 3 })
     expect(spellburnCommitmentFor(sage(), { str: 2 })).toBeNull()
     expect(spellburnCommitmentFor(makeActor({ classId: 'hermit' }), { str: 2 })).toBeNull()
   })

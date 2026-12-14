@@ -51,15 +51,17 @@ describe('registerClassTraits', () => {
   })
 
   test('spellburnAbilities takes a list of ability ids (#1187)', () => {
-    const abilities = ['per', 'lck', 'per']
+    const abilities = ['per', 'int', 'per']
     registerClassTraits('sage', { spellburnAbilities: abilities })
     abilities.push('str')
     // Copied, de-duplicated and frozen: the caller's array can't change it
-    expect(getClassTraits('sage').spellburnAbilities).toEqual(['per', 'lck'])
+    expect(getClassTraits('sage').spellburnAbilities).toEqual(['per', 'int'])
     expect(Object.isFrozen(getClassTraits('sage').spellburnAbilities)).toBe(true)
 
     expect(() => registerClassTraits('sage', { spellburnAbilities: 'per' })).toThrow(/must be an array/)
     expect(() => registerClassTraits('sage', { spellburnAbilities: ['per', 'luck'] })).toThrow(/ability ids.*"luck"/)
+    // Luck is spent through the Luck Burn term, never a spellburn column
+    expect(() => registerClassTraits('sage', { spellburnAbilities: ['per', 'lck'] })).toThrow(/Luck Burn term.*"lck"/)
   })
 
   test('throws without CONFIG.DCC', () => {

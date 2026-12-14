@@ -66,9 +66,15 @@ import { descriptorAbilities, spellburnTermFromDescriptor } from '../spellburn.m
  *                                             (#1141). Only set it when the
  *                                             caller passes `messageMode`
  *                                             on to its chat card.
- * @param {{str: number, agl: number, sta: number, level: (number|undefined)}} [options.spellburn]
- *                                             Current ability values
- *                                             for the casting actor.
+ * @param {{abilities: (string[]|undefined), level: (number|undefined)}} [options.spellburn]
+ *                                             The casting actor's
+ *                                             spellburn descriptor
+ *                                             (`spellburnDescriptor`):
+ *                                             the abilities it burns
+ *                                             (Str/Agl/Sta when
+ *                                             absent) and one current
+ *                                             score per ability, keyed
+ *                                             by ability id.
  *                                             When set, the dialog
  *                                             surfaces a Spellburn
  *                                             term and the result
@@ -83,7 +89,7 @@ import { descriptorAbilities, spellburnTermFromDescriptor } from '../spellburn.m
  *   extraDice: Array<{sign: number, dice: string}>,
  *   formula: string,
  *   roll: Roll,
- *   spellburn: {str: number, agl: number, sta: number, adjustHP: boolean} | null,
+ *   spellburn: {adjustHP: boolean} | null,  plus points burned per ability id (#1187)
  *   messageMode: string | null
  * } | null>}
  *   Returns `null` if the user cancelled (closed without submitting).

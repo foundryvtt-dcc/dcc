@@ -18,7 +18,7 @@ describe('sumSpellburn', () => {
   })
 
   test('counts any ability a class burns from (#1187)', () => {
-    expect(sumSpellburn({ per: 2, lck: 1 })).toBe(3)
+    expect(sumSpellburn({ per: 2, int: 1 })).toBe(3)
   })
 
   test('treats missing components and non-numeric values as zero', () => {

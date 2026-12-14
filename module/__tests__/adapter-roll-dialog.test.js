@@ -300,7 +300,7 @@ describe('promptRollModifierDialog spellburn descriptor (Q7-phase2)', () => {
     global.dccRollCreateRollMock.mockClear()
     global.dccRollCreateRollMock.mockImplementationOnce((terms) => {
       const spellburnTerm = terms[terms.length - 1]
-      spellburnTerm.callback('+2', { per: 13, lck: 11 })
+      spellburnTerm.callback('+2', { per: 13, int: 11 })
       return {
         formula: '1d20+2',
         terms: [
@@ -312,10 +312,10 @@ describe('promptRollModifierDialog spellburn descriptor (Q7-phase2)', () => {
     })
 
     const result = await promptRollModifierDialog([{ type: 'Die', formula: '1d20' }], {
-      spellburn: { abilities: ['per', 'lck'], per: 15, lck: 11 }
+      spellburn: { abilities: ['per', 'int'], per: 15, int: 11 }
     })
 
-    expect(result.spellburn).toEqual({ per: 2, lck: 0, adjustHP: false })
+    expect(result.spellburn).toEqual({ per: 2, int: 0, adjustHP: false })
     expect(result.modifierTotal).toBe(0)
   })
 

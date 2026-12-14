@@ -1,7 +1,7 @@
 /* global console, game, ui */
 
 import { logSpellburn } from './ability-score-log.js'
-import { getClassTrait } from './extension-api.mjs'
+import { SPELLBURN_ELIGIBLE_ABILITIES, getClassTrait } from './extension-api.mjs'
 import { DCC_ABILITY_IDS, DEFAULT_SPELLBURN_ABILITIES } from './vendor/dcc-core-lib/index.js'
 
 /**
@@ -44,14 +44,15 @@ export function spellburnAbilitiesFor (actor) {
 /**
  * The abilities a descriptor or dialog term burns from. A term without an
  * `abilities` list (a dependent module building its own Spellburn term, as
- * XCC's class sheets do) gets the standard three.
+ * XCC's class sheets do) gets the standard three. Luck is never a column:
+ * it is spent through the Luck Burn term.
  *
  * @param {Object} descriptor  A Spellburn descriptor or term
  * @returns {string[]} ability ids
  */
 export function descriptorAbilities (descriptor) {
   if (!Array.isArray(descriptor?.abilities)) return [...DEFAULT_SPELLBURN_ABILITIES]
-  return [...new Set(descriptor.abilities.filter(abilityId => DCC_ABILITY_IDS.includes(abilityId)))]
+  return [...new Set(descriptor.abilities.filter(abilityId => SPELLBURN_ELIGIBLE_ABILITIES.includes(abilityId)))]
 }
 
 /**
