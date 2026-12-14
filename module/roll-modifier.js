@@ -821,6 +821,9 @@ class RollModifierDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       formField.value = termFormula
       statField.value = newStat
+      // Kept on the term too, so a re-render shows the burn and its bonus
+      // together rather than the burned scores with a +0 bonus
+      this.terms[index].formula = termFormula
       this.terms[index][stat] = newStat
       if (stat === 'sta') {
         this._updateSpellburnHpRow(index)

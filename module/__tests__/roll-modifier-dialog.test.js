@@ -278,6 +278,8 @@ describe('modifySpellburn refreshes the HP row', () => {
     await action.call(ctx, new Event('click'), { dataset: { term: '0', mod: '+1', stat: 'str' } })
 
     expect(term.str).toBe(11)
+    // The bonus is kept on the term so a re-render doesn't reset it to +0
+    expect(term.formula).toBe('+1')
     expect(ctx._updateSpellburnHpRow).not.toHaveBeenCalled()
   })
 })

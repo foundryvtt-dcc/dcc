@@ -51,7 +51,7 @@ export function spellburnAbilitiesFor (actor) {
  */
 export function descriptorAbilities (descriptor) {
   if (!Array.isArray(descriptor?.abilities)) return [...DEFAULT_SPELLBURN_ABILITIES]
-  return descriptor.abilities.filter(abilityId => DCC_ABILITY_IDS.includes(abilityId))
+  return [...new Set(descriptor.abilities.filter(abilityId => DCC_ABILITY_IDS.includes(abilityId)))]
 }
 
 /**
