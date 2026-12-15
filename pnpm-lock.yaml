@@ -30,8 +30,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       neostandard:
-        specifier: ^0.14.1
-        version: 0.14.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+        specifier: ^0.14.2
+        version: 0.14.2(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       stylelint:
         specifier: ^18.2.0
         version: 18.2.0
@@ -1973,8 +1973,8 @@ packages:
   neo-async@2.6.2:
     resolution: {integrity: sha512-Yd3UES5mWCSqR+qNT93S3UoYUkqAZ9lLg8a7g9rimsWmYGK8cVToA4/sF3RrshdyV3sAGMXVUmpMYOw+dLpOuw==}
 
-  neostandard@0.14.1:
-    resolution: {integrity: sha512-cEGi7ADMWJRTcdsZeDXCyA1ZeJLQPBq6HP9z9CE1ysu+CJOKYt59ADG0BT6ETonuF6xNXZbMiNc8S8prYys4aQ==}
+  neostandard@0.14.2:
+    resolution: {integrity: sha512-IU9ZOlUefcig4kG+42o5lisaqpIsjVvGgsWGUq3wBTvCi98rpBAo9jjcnOHqDFb6ZmbZsx9da15Ti4T7PfjmPw==}
     engines: {node: ^22.13.0 || >=24}
     hasBin: true
     peerDependencies:
@@ -4538,7 +4538,7 @@ snapshots:
 
   neo-async@2.6.2: {}
 
-  neostandard@0.14.1(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3):
+  neostandard@0.14.2(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
       '@humanwhocodes/gitignore-to-minimatch': 1.0.2
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.16.0(supports-color@10.2.2))
