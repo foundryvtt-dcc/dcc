@@ -2201,8 +2201,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  semver@7.8.4:
-    resolution: {integrity: sha512-rUCObTnP32Q08R2uuIrt7r9PlEonuTmtuXYcW6s5kjdlj3xbnwe+21yXptAUYcMAABLkYYTtnmzb3w3EDZfueA==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -3606,7 +3606,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.74.0
       debug: 4.4.3(supports-color@10.2.2)
       minimatch: 11.0.10
-      semver: 7.8.4
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@6.0.3)
       typescript: 6.0.3
@@ -3915,7 +3915,7 @@ snapshots:
       postcss-modules-scope: 3.2.1(postcss@8.5.34)
       postcss-modules-values: 4.0.0(postcss@8.5.34)
       postcss-value-parser: 4.2.0
-      semver: 7.8.4
+      semver: 7.8.6
     optionalDependencies:
       '@rspack/core': 2.3.0
       webpack: 5.105.0(esbuild@0.28.1)(lightningcss@1.33.0)(postcss@8.5.34)
@@ -4019,7 +4019,7 @@ snapshots:
   eslint-compat-utils@0.5.1(eslint@10.16.0(supports-color@10.2.2)):
     dependencies:
       eslint: 10.16.0(supports-color@10.2.2)
-      semver: 7.8.4
+      semver: 7.8.6
 
   eslint-plugin-es-x@7.8.0(eslint@10.16.0(supports-color@10.2.2)):
     dependencies:
@@ -4039,7 +4039,7 @@ snapshots:
       globrex: 0.1.2
       ignore: 5.3.2
       js-yaml: 5.4.1
-      semver: 7.8.4
+      semver: 7.8.6
     optionalDependencies:
       typescript: 6.0.3
 
@@ -4761,7 +4761,7 @@ snapshots:
     dependencies:
       lru-cache: 6.0.0
 
-  semver@7.8.4: {}
+  semver@7.8.6: {}
 
   set-function-length@1.2.2:
     dependencies:
