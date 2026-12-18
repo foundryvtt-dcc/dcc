@@ -19,9 +19,9 @@ test.describe('Settings submenus', () => {
       await app.render(true)
       const el = app.element
       const out = {
-        menuButtons: ['enhancedCombatMenu', 'tableSettingsMenu', 'actionDiceMenu']
+        menuButtons: ['enhancedCombatMenu', 'tableSettingsMenu', 'actionDiceMenu', 'pdfTemplateRescanMenu']
           .map(key => !!el.querySelector(`button[data-action="openSubmenu"][data-key="dcc.${key}"]`)),
-        movedSettingsHidden: ['dcc.enhancedAttackCards', 'dcc.attackCardFormat', 'dcc.autoApplyDamage', 'dcc.critsCompendium', 'dcc.fumbleTable', 'dcc.multipleActionDice', 'dcc.manualCompendiumConfiguration']
+        movedSettingsHidden: ['dcc.enhancedAttackCards', 'dcc.attackCardFormat', 'dcc.autoApplyDamage', 'dcc.critsCompendium', 'dcc.fumbleTable', 'dcc.multipleActionDice', 'dcc.manualCompendiumConfiguration', 'dcc.pdfTemplateFolder']
           .map(name => !el.querySelector(`[name="${name}"]`)),
         looseSettingStillShown: !!el.querySelector('[name="dcc.mightyDeedsEnabled"]')
       }
@@ -29,9 +29,25 @@ test.describe('Settings submenus', () => {
       return out
     })
 
-    expect(result.menuButtons).toEqual([true, true, true])
-    expect(result.movedSettingsHidden).toEqual([true, true, true, true, true, true, true])
+    expect(result.menuButtons).toEqual([true, true, true, true])
+    expect(result.movedSettingsHidden).toEqual([true, true, true, true, true, true, true, true])
     expect(result.looseSettingStillShown).toBe(true)
+  })
+
+  test('the PDF Template Folder menu offers folder selection and rescan', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      const MenuClass = game.settings.menus.get('dcc.pdfTemplateRescanMenu').type
+      const app = new MenuClass()
+      await app.render({ force: true })
+      const buttons = ['chooseFolder', 'rescan']
+        .map(action => !!app.element.querySelector(`button[data-action="${action}"]`))
+      const labels = ['Choose folder', 'Rescan folder']
+        .map(label => app.element.textContent.includes(label))
+      await app.close()
+      return { buttons, labels }
+    })
+    expect(result.buttons).toEqual([true, true])
+    expect(result.labels).toEqual([true, true])
   })
 
   test('the Enhanced Combat menu renders groups, gates dependent settings, and saves', async ({ page }) => {

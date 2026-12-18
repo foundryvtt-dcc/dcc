@@ -1,6 +1,8 @@
 /* global CONFIG, canvas, game, Hooks */
 
 import { DCCEnhancedCombatSettings, DCCTableSettings, DCCActionDiceSettings } from './settings-menus.mjs'
+import { DCCPdfTemplateSettings } from './actor-sheet/pdf/template-settings.mjs'
+import { PDF_TEMPLATE_FOLDER_SETTING, PDF_TEMPLATE_INDEX_SETTING, scanPdfTemplates } from './actor-sheet/pdf/template-folder.mjs'
 
 export const pubConstants = {
   name: 'dcc',
@@ -187,6 +189,36 @@ export const registerSystemSettings = async function () {
     hint: 'DCC.SettingsMenuActionDiceHint',
     icon: 'fa-solid fa-dice',
     type: DCCActionDiceSettings,
+    restricted: true
+  })
+
+  game.settings.register('dcc', PDF_TEMPLATE_FOLDER_SETTING, {
+    name: 'DCC.SettingPdfTemplateFolder',
+    hint: 'DCC.SettingPdfTemplateFolderHint',
+    scope: 'world',
+    config: false,
+    type: String,
+    default: '',
+    onChange: value => {
+      if (!game.user?.isGM) return
+      scanPdfTemplates(value).catch(error => console.error('DCC PDF export: template folder scan failed:', error))
+    }
+  })
+
+  game.settings.register('dcc', PDF_TEMPLATE_INDEX_SETTING, {
+    name: 'DCC.SettingPdfTemplateIndex',
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: { folder: '', templates: {}, font: null }
+  })
+
+  game.settings.registerMenu('dcc', 'pdfTemplateRescanMenu', {
+    name: 'DCC.SettingPdfTemplateRescan',
+    label: 'DCC.SettingPdfTemplateRescanLabel',
+    hint: 'DCC.SettingPdfTemplateRescanHint',
+    icon: 'fa-solid fa-file-pdf',
+    type: DCCPdfTemplateSettings,
     restricted: true
   })
 

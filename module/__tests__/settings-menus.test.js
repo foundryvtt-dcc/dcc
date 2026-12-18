@@ -73,6 +73,7 @@ const {
   DCCTableSettings,
   DCCActionDiceSettings
 } = await import('../settings-menus.mjs')
+const { DCCPdfTemplateSettings } = await import('../actor-sheet/pdf/template-settings.mjs')
 const { registerEarlySystemSettings, registerSystemSettings } = await import('../settings.js')
 
 const registerAllSettings = async () => {
@@ -229,16 +230,21 @@ describe('submit handler', () => {
 describe('menu registration', () => {
   const menuClasses = [DCCEnhancedCombatSettings, DCCTableSettings, DCCActionDiceSettings]
 
-  test('registerSystemSettings registers the three submenus', async () => {
+  test('registerSystemSettings registers the four submenus', async () => {
     await registerSystemSettings()
     const menus = game.settings.registerMenu.mock.calls
     expect(menus.map(([namespace, key]) => [namespace, key])).toEqual([
       ['dcc', 'enhancedCombatMenu'],
       ['dcc', 'tableSettingsMenu'],
-      ['dcc', 'actionDiceMenu']
+      ['dcc', 'actionDiceMenu'],
+      ['dcc', 'pdfTemplateRescanMenu']
     ])
-    expect(menus.map(([,, data]) => data.type)).toEqual(menuClasses)
-    expect(menus.map(([,, data]) => data.restricted)).toEqual([false, true, true])
+    expect(menus.map(([,, data]) => data.type)).toEqual([...menuClasses, DCCPdfTemplateSettings])
+    expect(menus.map(([,, data]) => data.restricted)).toEqual([false, true, true, true])
+    const folder = registeredSettings.get('dcc.pdfTemplateFolder')
+    expect(folder).toMatchObject({ scope: 'world', config: false, type: String })
+    expect(folder.filePicker).toBeUndefined()
+    expect(registeredSettings.get('dcc.pdfTemplateIndex')).toMatchObject({ scope: 'world', config: false })
   })
 
   test('every setting shown in a submenu is registered with config: false', async () => {

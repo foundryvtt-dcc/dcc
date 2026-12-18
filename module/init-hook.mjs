@@ -36,6 +36,7 @@ import SpellDuel from './spell-duel.js'
 import SpellResult from './spell-result.js'
 import TableResult from './table-result.js'
 import DCCPartySheet from './party-sheet.js'
+import { registerPdfSheetProfile } from './actor-sheet/pdf/profiles.mjs'
 import { getActiveVariant, getClassTraits, registerActorSheet, registerClassDefaults, registerClassMixin, registerClassStartingItems, registerClassTraits, registerHomebrewClassForProgressionLoad, registerItemSheet, registerSheetPart, registerVariant } from './extension-api.mjs'
 import { registerBuiltInClassMixins } from './built-in-class-mixins.mjs'
 import { registerBuiltInClassDefaults } from './built-in-class-defaults.mjs'
@@ -122,7 +123,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   'systems/dcc/templates/party-sheet-partial-party.html',
   'systems/dcc/templates/party-sheet-partial-tabs.html',
   'systems/dcc/templates/chat-card-attack-enhanced.html',
-  'systems/dcc/templates/chat-card-item.html'
+  'systems/dcc/templates/chat-card-item.html',
+  'systems/dcc/templates/dialog-pdf-templates.html'
 ])
 
 /**
@@ -277,6 +279,7 @@ export function assembleGameDccNamespace () {
     registerHomebrewClassForProgressionLoad, // Stable extension API — see docs/dev/EXTENSION_API.md
     registerItemSheet, // Stable extension API — see docs/dev/EXTENSION_API.md
     registerSheetPart, // Stable extension API — see docs/dev/EXTENSION_API.md
+    registerPdfSheetProfile, // Stable extension API — see docs/dev/EXTENSION_API.md
     registerVariant, // Stable extension API — see docs/dev/EXTENSION_API.md
     rollDCCWeaponMacro, // This is called from macros, don't remove
     getMacroActor, // This is called from macros, don't remove

@@ -17,6 +17,7 @@ import { findDataset, buildDragStartData } from './actor-sheet/drag-drop.mjs'
 import { handleContainerDrop, dropActiveEffect } from './actor-sheet/drop.mjs'
 import { removeActiveEffectOverrides } from './utilities.js'
 import { setupResponsiveTabs } from './responsive-tabs.mjs'
+import { canExportCharacterPdf, exportCharacterPdf } from './actor-sheet/pdf/browser.mjs'
 import { promptNightsRest, restOvernight } from './rest.mjs'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
@@ -47,6 +48,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       configureActor: this.#configureActor,
       editAbilityScore: this.#editAbilityScore,
       viewAbilityLog: this.#viewAbilityLog,
+      exportPdf: function () { return exportCharacterPdf(this) },
       nightsRest: this.#nightsRest,
       configureMeleeMissileBonus: this.#configureMeleeMissileBonus,
       configureSavingThrows: this.#configureSavingThrows,
@@ -102,6 +104,12 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           icon: 'fas fa-clock-rotate-left',
           label: 'DCC.AbilityLogTitle',
           ownership: 'OWNER'
+        },
+        {
+          action: 'exportPdf',
+          icon: 'fa-solid fa-file-pdf',
+          label: 'DCC.PdfExport',
+          visible: function () { return canExportCharacterPdf(this.actor, game.user) }
         },
         {
           action: 'adjustHitPoints',

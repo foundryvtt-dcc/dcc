@@ -1,0 +1,35 @@
+<div class="dcc-settings-menu-groups">
+    <fieldset>
+        <legend>{{localize "DCC.PdfTemplateSettingsFolder"}}</legend>
+        {{#if folder}}
+        <p>{{folder}}</p>
+        {{else}}
+        <p>{{localize "DCC.PdfTemplateSettingsNoFolder"}}</p>
+        {{/if}}
+    </fieldset>
+    <fieldset>
+        <legend>{{localize "DCC.PdfTemplateSettingsTemplates"}}</legend>
+        {{#if templates.length}}
+        <ul>
+            {{#each templates as |template|}}
+            <li><strong>{{template.id}}</strong>: {{template.path}}</li>
+            {{/each}}
+        </ul>
+        {{else}}
+        <p>{{localize "DCC.PdfTemplateSettingsNoTemplates"}}</p>
+        {{/if}}
+        {{#if font}}
+        <p><strong>{{localize "DCC.PdfTemplateSettingsFont"}}:</strong> {{font}}</p>
+        {{else}}
+        <p>{{localize "DCC.PdfTemplateSettingsNoFont"}}</p>
+        {{/if}}
+    </fieldset>
+    <footer class="form-footer">
+        <button type="button" data-action="chooseFolder">
+            <i class="fa-solid fa-folder-open"></i> {{localize "DCC.PdfTemplateSettingsChooseFolder"}}
+        </button>
+        <button type="button" data-action="rescan">
+            <i class="fa-solid fa-rotate"></i> {{localize "DCC.PdfTemplateSettingsRescan"}}
+        </button>
+    </footer>
+</div>
