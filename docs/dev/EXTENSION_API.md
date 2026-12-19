@@ -148,6 +148,7 @@ Set in `module/dcc.js:108–121`.
 | `game.dcc.spellburnAbilitiesFor` | function | (none yet) | §2.4, §2.8 | `(actor)` — the ability ids the actor's spellburn draws from: the class's `spellburnAbilities` trait, or `['str', 'agl', 'sta']` when the class doesn't register one. An empty array means the class can't spellburn. Source: `module/spellburn.mjs`. Added 2026-12-14 (issue #1187). |
 | `game.dcc.buildLuckBurnTerm` | function | (none yet) | §2.5 | `(actor, { source? })` — build the Roll Modifier dialog's `LuckBurn` term for a PC (null for an NPC or a PC with no Luck left). The player picks how many points to burn; the bonus follows the class traits `luckBurnDie` / `luckBurnMultiplier`, is flattened to a plain number on submit (a luck die is rolled then), and the Luck is spent through the ability score log as a `luckSpend`. `source` names the roll in the log entry. Push the returned object into the `terms` array handed to `game.dcc.DCCRoll.createRoll`. Source: `module/luck-burn.mjs`. Added 2026-10-19 (issue #963). |
 | `game.dcc.applySpellburn` | function | (none yet — stable from day one per recommendation 7) | §2.4, §2.5 | `(actor, scores, source?, { adjustHP? })` — apply a spellburn directly, for callers that collect the commitment themselves rather than through a dialog term. `scores` are POST-burn ability scores per ability (`{str, agl, sta}`, or whatever abilities the class burns), not burn amounts — `scoresFromBurnAmounts(actor, amounts)` in the same module converts. Writes the abilities and the optional Stamina ΔHP in one update, records the ability score log entries when the world setting is on, posts the chat card, and surfaces a rejected update to the player. Never rejects, so a synchronous dialog callback can fire-and-forget it. Source: `module/spellburn.mjs`. Added 2026-09-08 (issue #923). |
+| `game.dcc.registerPdfSheetProfile` | function | (none yet — stable from day one) | §2.8 (homebrew classes) | `({ id, classId, signature: { all, none? }, fields, classFields?, portraitField? })` — register a single-character PDF template profile (#937). See [PDF sheet profiles](#pdf-sheet-profiles). |
 
 ### Internal
 
@@ -519,6 +520,69 @@ ships stable on 2026-05-18 (see the "Stable" `game.dcc.*` exports
 table). DCC dogfoods its own seed by registering the `'halfling'`
 mixin (which contributes `skills.sneakAndHide`) at
 `module/dcc.js:init`.
+
+### PDF sheet profiles
+
+Register once from your module's `Hooks.once('init', …)` callback, as with
+other `game.dcc` registries. The profile maps a blank, form-fillable
+single-character PDF selected by the user; registration does not supply or
+load the PDF.
+
+```js
+Hooks.once('init', () => {
+  game.dcc.registerPdfSheetProfile({
+    id: 'my-module.inventor-v1',
+    classId: 'steampunk-inventor',
+    signature: { all: ['Inventor.Name', 'Inventor.Charges'] },
+    fields: {
+      'Inventor.Name': (values) => values.identity.name
+    },
+    classFields: {
+      'Inventor.Charges': (_values, actor) => {
+        const charges = actor.system.class?.contraptionCharges
+        return charges == null ? null : String(charges)
+      }
+    },
+    portraitField: 'Inventor.Portrait'
+  })
+})
+```
+
+- `id` is a unique profile ID; prefix your IDs with your module ID. `classId`
+  is the canonical lowercase class ID, not a localized display name.
+  `'zero-level'` is reserved for actors whose level is the number `0`.
+- `signature: { all, none? }` lists exact PDF field names: all names in the
+  non-empty `all` array must be present, and no name in `none` may be present.
+  Names may not repeat within or across the arrays. A PDF must match exactly
+  one registered signature. Duplicate IDs and equivalent signatures are
+  invalid; there is no priority or first-match fallback for ambiguous forms.
+- `fields` maps exact PDF field names to readers for common fields, including
+  on class mismatch. Optional `classFields` adds readers only for a matching
+  class. The same field may not appear in both maps. Optional `portraitField`
+  names an image-button field for the actor portrait and must not overlap
+  either map.
+- Readers have the signature `(values, actor) => string | null`. Keep them
+  synchronous and pure: use the collected `values` where possible, read
+  module-specific data from `actor` as needed, and modify neither. Return
+  `null` to leave a field unchanged; convert numbers to strings explicitly.
+
+`values` is the printable snapshot collected by
+[`collectPdfValues`](../../module/actor-sheet/pdf/collect.mjs). Missing
+individual values are `null`; notes and descriptions are plain text.
+
+| Key | Contents |
+|---|---|
+| `identity` | `name`, `title`, `occupation`, `className`, `classId`, `alignment` |
+| `stats` | `level`, `xp`, `speed`, `ac`, `hp: { value, max }`, ability records (`abilities.agl.mod`, etc.), `saves`, `actionDice`, `initiative`, `attackBonus`, `critical`, `birthAugur`, `languages`, `adjustments` |
+| `class` | `deity`, `baseSpellCheck`, `familiar`, `patron`, `corruption`, `critRange`, `luckDie`, `luckyWeapon`, `backstab` |
+| `skills` | `thief` skill values keyed by ID, `actor` skill item rows, `halfling.sneakAndHide` |
+| `spells` | Spell rows sorted by level, then actor item order: `level`, `name`, `patron`, `spellCheck`, `description`, `mercurialSummary` |
+| `equipment` | `weapons` and `items` arrays of item rows |
+| `treasure` | `currency` keyed by denomination and `items` rows with `value` and `isCoins` |
+| `notes` | Plain-text character notes |
+
+Item rows include `name`, `category`, `quantity`, `equipped`, `weight`, and
+`description`.
 
 ### dcc-qol migration: `critText` / `fumbleText` → `critResult` / `fumbleResult`
 

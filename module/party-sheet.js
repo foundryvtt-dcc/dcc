@@ -4,6 +4,7 @@ import { abilityScoreLogEnabled } from './ability-score-log.js'
 import DCCActorSheet from './actor-sheet.js'
 import { awardXP } from './actor/xp-progress.mjs'
 import { handlePartyItemDrop } from './actor-sheet/drop.mjs'
+import { canExportFunnelPdf, exportFunnelPdf } from './actor-sheet/pdf/browser.mjs'
 import HitPointsConfig from './hit-points-config.js'
 import { togglePartyTokens } from './party-token.mjs'
 import { promptNightsRest, restOvernight } from './rest.mjs'
@@ -24,7 +25,13 @@ class DCCPartySheet extends DCCActorSheet {
       height: 635
     },
     window: {
-      resizable: true
+      resizable: true,
+      controls: [{
+        action: 'exportFunnelPdf',
+        icon: 'fa-solid fa-file-pdf',
+        label: 'DCC.PdfFunnelExport',
+        visible: function () { return canExportFunnelPdf(this.actor, game.user) }
+      }]
     },
     form: {
       submitOnChange: true
@@ -40,6 +47,7 @@ class DCCPartySheet extends DCCActorSheet {
       rollAttack: this.#rollAttack,
       rollPartyInitiative: this.#rollPartyInitiative,
       togglePartyTokens: this.#togglePartyTokens,
+      exportFunnelPdf: function () { return exportFunnelPdf(this) },
       nightsRest: this.#nightsRest,
       awardXP: this.#awardXP,
       adjustHitPoints: this.#adjustHitPoints

@@ -2034,13 +2034,15 @@ test.describe('DCC Extension API', () => {
     expect(result.keys).toEqual(['registerItemSheet'])
   })
 
-  test('game.dcc.registerActorSheet is exposed and is a function', async ({ page }) => {
+  test('game.dcc exposes the actor sheet and PDF profile registration functions', async ({ page }) => {
     const result = await page.evaluate(() => ({
       hasFn: typeof game.dcc.registerActorSheet === 'function',
-      keys: Object.keys(game.dcc).filter(k => k === 'registerActorSheet')
+      keys: Object.keys(game.dcc).filter(k => k === 'registerActorSheet'),
+      registerPdfSheetProfileType: typeof game.dcc.registerPdfSheetProfile
     }))
     expect(result.hasFn).toBe(true)
     expect(result.keys).toEqual(['registerActorSheet'])
+    expect(result.registerPdfSheetProfileType).toBe('function')
   })
 
   test('registerItemSheet adds a sheet option Foundry can resolve for the item type', async ({ page }) => {

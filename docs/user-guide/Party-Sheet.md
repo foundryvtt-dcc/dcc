@@ -48,6 +48,10 @@ Each character that recovered something posts a summary card to chat. A single c
 ## Awarding XP
 The Award XP button (star icon) at the top of the party sheet is for the judge. It asks for an amount and adds it to every player character in the party. Enter a negative number to take XP away; a character's XP never drops below 0. A member who now has enough XP for the next level shows the level-up arrow on their character sheet. See [Level Up](Level-Up.md).
 
+## Exporting a Funnel
+
+The Judge can choose **Export funnel to PDF** from the Party sheet header menu to download the party's level-zero player characters in one editable PDF. See [Exporting a funnel](PDF-Export.md#exporting-a-funnel) for the required template.
+
 ## Notes and Active Effects
 The party sheet has a **Notes** tab for free-form text about the party. It has no Effects tab: a Party actor has no statistics of its own, and effects on it would never apply to its members. Dropping an Active Effect onto the party sheet shows a notice and does nothing; drop it on the member's own sheet instead. See [Active Effects](Active-Effects.md).
 
