@@ -87,6 +87,24 @@ test.describe('Settings submenus', () => {
       await expect.poll(() => page.evaluate(() => game.settings.get('dcc', 'pdfTemplateIndex').templates['zero-level']))
         .toBe(`${folder}/zero-level.pdf`)
       expect(await page.evaluate(() => window.__pdfTemplateMenu.element.textContent.includes('zero-level.pdf'))).toBe(true)
+
+      await page.evaluate(() => document.querySelectorAll('#notifications .notification').forEach(node => node.remove()))
+      const [duplicateChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        dialog.locator('button[data-action="uploadTemplates"]').click()
+      ])
+      await duplicateChooser.setFiles({ name: 'zero-level.pdf', mimeType: 'application/pdf', buffer: bytes })
+      await expect.poll(() => page.evaluate(() => document.querySelector('#notifications').textContent))
+        .toContain('already exist')
+
+      await page.evaluate(() => document.querySelectorAll('#notifications .notification').forEach(node => node.remove()))
+      const [copyChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        dialog.locator('button[data-action="uploadTemplates"]').click()
+      ])
+      await copyChooser.setFiles({ name: 'zz-zero-level-copy.pdf', mimeType: 'application/pdf', buffer: bytes })
+      await expect.poll(() => page.evaluate(() => document.querySelector('#notifications').textContent))
+        .toContain('not used by the scan')
     } finally {
       await page.evaluate(async () => {
         try { await window.__pdfTemplateMenu?.close() } catch { /* already closed */ }

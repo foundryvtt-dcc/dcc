@@ -95,8 +95,14 @@ afterEach(() => {
 
 describe('PDF template folder scan', () => {
   test('records recognized single and funnel templates plus the first fallback font', async () => {
-    const { scanPdfTemplates, getPdfTemplateIndex, getPdfTemplatePathForActor, getFunnelPdfTemplatePath, getFallbackFontPath } =
-      await import('../actor-sheet/pdf/template-folder.mjs')
+    const {
+      scanPdfTemplates, getPdfTemplateIndex, getPdfTemplatePathForActor, getFunnelPdfTemplatePath,
+      getFallbackFontPath, isAllowedPdfTemplateFolder
+    } = await import('../actor-sheet/pdf/template-folder.mjs')
+    expect(isAllowedPdfTemplateFolder('pdf-templates')).toBe(true)
+    expect(isAllowedPdfTemplateFolder('')).toBe(false)
+    expect(isAllowedPdfTemplateFolder('systems/dcc')).toBe(false)
+    expect(isAllowedPdfTemplateFolder('modules')).toBe(false)
     const index = await scanPdfTemplates()
     expect(browse).toHaveBeenCalledWith('data', 'pdf-templates')
     expect(index).toEqual({
@@ -138,8 +144,9 @@ describe('PDF template folder scan', () => {
     await DCCPdfTemplateSettings.DEFAULT_OPTIONS.actions.chooseFolder.call(context)
     expect(lastPicker.options).toMatchObject({ type: 'folder', current: 'pdf-templates' })
     await lastPicker.options.callback('public-folder', { activeSource: 'public' })
+    await lastPicker.options.callback('systems/dcc', { activeSource: 'data' })
     expect(storedSettings.get('dcc.pdfTemplateFolder')).toBe('pdf-templates')
-    expect(ui.notifications.warn).toHaveBeenCalledOnce()
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(2)
     browse.mockImplementationOnce(async () => ({ target: 'new-folder', files: [], dirs: [] }))
     await lastPicker.options.callback('new-folder', { activeSource: 'data' })
     expect(storedSettings.get('dcc.pdfTemplateFolder')).toBe('new-folder')

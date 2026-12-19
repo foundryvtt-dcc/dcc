@@ -15,6 +15,23 @@ export function normalizePdfTemplateFolder (folder) {
   return typeof folder === 'string' ? folder.trim().replace(/^\/+|\/+$/g, '') : ''
 }
 
+/** Mirror Foundry's protected-folder rules for data uploads. */
+export function isAllowedPdfTemplateFolder (folder) {
+  const target = normalizePdfTemplateFolder(folder)
+  if (!target || ['worlds', 'systems', 'modules'].includes(target)) return false
+  const [packageType, packageId] = target.split('/')
+  if (packageType === 'worlds' && packageId !== game.world?.id) return false
+  if (packageType === 'worlds' && packageId === game.world?.id) return true
+  if (packageType === 'systems' && packageId !== (game.system?.id ?? packageId)) return false
+  if (packageType === 'systems' || packageType === 'modules') {
+    const pkg = packageType === 'systems'
+      ? (game.system ?? game.systems?.get?.(packageId))
+      : game.modules?.get?.(packageId)
+    return !!pkg?.flags?.canUpload
+  }
+  return true
+}
+
 /** Read the validated stored template index from world settings. */
 export function getPdfTemplateIndex () {
   const stored = game.settings.get('dcc', PDF_TEMPLATE_INDEX_SETTING) ?? {}
