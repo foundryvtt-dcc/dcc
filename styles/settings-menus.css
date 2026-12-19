@@ -36,4 +36,33 @@
   .form-group:has(input[type='checkbox']) > label {
     flex: 3;
   }
+
+  &.pdf-template-settings {
+    .pdf-template-path {
+      font-size: 1rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .pdf-template-list {
+      display: grid;
+      grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+      gap: 0.4rem 1.5rem;
+      margin: 0;
+
+      dt {
+        font-weight: 600;
+        text-transform: capitalize;
+      }
+
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .pdf-template-list + p {
+      margin-top: 0.8rem;
+    }
+  }
 }

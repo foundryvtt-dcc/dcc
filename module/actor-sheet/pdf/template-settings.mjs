@@ -4,6 +4,15 @@ import { getPdfTemplateIndex, isAllowedPdfTemplateFolder, normalizePdfTemplateFo
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 
+function fileName (path) {
+  const name = String(path ?? '').split('/').pop()
+  try {
+    return decodeURIComponent(name)
+  } catch {
+    return name
+  }
+}
+
 function pickTemplateFiles () {
   const input = document.createElement('input')
   input.type = 'file'
@@ -26,9 +35,9 @@ function pickTemplateFiles () {
 export class DCCPdfTemplateSettings extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: 'dcc-pdf-template-settings',
-    classes: ['dcc-settings-menu'],
+    classes: ['dcc-settings-menu', 'pdf-template-settings'],
     tag: 'form',
-    position: { width: 560, height: 'auto' },
+    position: { width: 660, height: 'auto' },
     window: {
       title: 'DCC.PdfTemplateSettingsTitle',
       icon: 'fa-solid fa-file-pdf',
@@ -57,8 +66,9 @@ export class DCCPdfTemplateSettings extends HandlebarsApplicationMixin(Applicati
     const index = getPdfTemplateIndex()
     return {
       folder,
-      templates: Object.entries(index.templates).map(([id, path]) => ({ id, path })),
+      templates: Object.entries(index.templates).map(([id, path]) => ({ id, path, name: fileName(path) })),
       font: index.font,
+      fontName: index.font ? fileName(index.font) : null,
       buttons: [
         { type: 'button', action: 'chooseFolder', icon: 'fa-solid fa-folder-open', label: 'DCC.PdfTemplateSettingsChooseFolder' },
         {
