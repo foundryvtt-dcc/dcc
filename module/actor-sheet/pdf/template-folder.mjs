@@ -11,7 +11,7 @@ export const FUNNEL_TEMPLATE_KEY = 'funnel'
 const emptyIndex = folder => ({ folder, templates: {}, font: null })
 let scanGeneration = 0
 
-function normalizeFolder (folder) {
+export function normalizePdfTemplateFolder (folder) {
   return typeof folder === 'string' ? folder.trim().replace(/^\/+|\/+$/g, '') : ''
 }
 
@@ -49,7 +49,7 @@ export function getFallbackFontPath () {
 /** Scan the configured data-directory folder as a GM and persist its template paths. */
 export async function scanPdfTemplates (folder = game.settings.get('dcc', PDF_TEMPLATE_FOLDER_SETTING)) {
   if (!game.user?.isGM) return getPdfTemplateIndex()
-  const target = normalizeFolder(folder)
+  const target = normalizePdfTemplateFolder(folder)
   const generation = ++scanGeneration
   if (!target) {
     const index = emptyIndex('')
@@ -57,7 +57,7 @@ export async function scanPdfTemplates (folder = game.settings.get('dcc', PDF_TE
     return generation === scanGeneration ? index : getPdfTemplateIndex()
   }
   const isCurrent = () => generation === scanGeneration &&
-    normalizeFolder(game.settings.get('dcc', PDF_TEMPLATE_FOLDER_SETTING)) === target
+    normalizePdfTemplateFolder(game.settings.get('dcc', PDF_TEMPLATE_FOLDER_SETTING)) === target
 
   let result
   try {

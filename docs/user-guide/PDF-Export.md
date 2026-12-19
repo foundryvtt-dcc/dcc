@@ -30,7 +30,7 @@ Your browser downloads `<Party Name>-funnel.pdf`.
 
 ## Template folder for one-click exports
 
-In Foundry's system settings, the Judge opens **PDF Template Folder** and uses **Choose folder** to select a folder from the Data source in Foundry's data directory. Choosing a folder scans it for blank PDFs and records which file matches each class sheet, the single-character level-zero sheet, and the 4-up funnel sheet. The same window shows the recognized templates and provides a **Rescan folder** button.
+In Foundry's system settings, the Judge opens **PDF Template Folder** and uses **Choose folder** to select a folder from the Data source in Foundry's data directory. Choosing a folder scans it for blank PDFs and records which file matches each class sheet, the single-character level-zero sheet, and the 4-up funnel sheet. The same window shows the recognized templates and provides **Upload templates** and **Rescan folder** buttons. Upload accepts blank PDF templates and a `.ttf` or `.otf` fallback font, places them in the selected folder, and scans it again.
 
 When a character or funnel has a matching stored template, Export to PDF loads it directly and skips the template picker and step 1 dialog. The Save PDF confirmation remains. If no folder is set, no stored file matches, or the stored file cannot be loaded, the manual file picker flow is used instead. Players only download the template URLs recorded by the Judge; they do not need permission to browse the data directory.
 
