@@ -1,17 +1,14 @@
 /* global foundry, game, ui */
 
-import { getPdfTemplateIndex, isAllowedPdfTemplateFolder, normalizePdfTemplateFolder, PDF_TEMPLATE_FOLDER_SETTING, scanPdfTemplates } from './template-folder.mjs'
+import { pdfSheetProfileLabel } from './profiles.mjs'
+import {
+  FUNNEL_TEMPLATE_KEY, getPdfTemplateIndex, isAllowedPdfTemplateFolder, normalizePdfTemplateFolder,
+  PDF_TEMPLATE_FOLDER_SETTING, scanPdfTemplates, templateFileName as fileName
+} from './template-folder.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 
-function fileName (path) {
-  const name = String(path ?? '').split('/').pop()
-  try {
-    return decodeURIComponent(name)
-  } catch {
-    return name
-  }
-}
+const sheetLabel = id => id === FUNNEL_TEMPLATE_KEY ? game.i18n.localize('DCC.PdfSheetFunnel') : pdfSheetProfileLabel(id)
 
 function pickTemplateFiles () {
   const input = document.createElement('input')
@@ -66,7 +63,7 @@ export class DCCPdfTemplateSettings extends HandlebarsApplicationMixin(Applicati
     const index = getPdfTemplateIndex()
     return {
       folder,
-      templates: Object.entries(index.templates).map(([id, path]) => ({ id, path, name: fileName(path) })),
+      templates: Object.entries(index.templates).map(([id, path]) => ({ id, label: sheetLabel(id), path, name: fileName(path) })),
       font: index.font,
       fontName: index.font ? fileName(index.font) : null,
       buttons: [

@@ -1,6 +1,6 @@
 /* global foundry, game, ui */
 
-import { readPdfTemplate } from './filler.mjs'
+import { assertBlankPdf, PdfExportError, presetFields, readPdfTemplate } from './filler.mjs'
 import { isFunnelPdfTemplate } from './funnel.mjs'
 import { detectPdfSheetProfile, pdfProfileForActor } from './profiles.mjs'
 
@@ -43,6 +43,16 @@ export function getPdfTemplateIndex () {
     folder: typeof stored.folder === 'string' ? stored.folder : '',
     templates,
     font: typeof stored.font === 'string' && stored.font ? stored.font : null
+  }
+}
+
+/** File name of a stored (URL-encoded) path, for display. */
+export function templateFileName (path) {
+  const name = String(path ?? '').split('/').pop()
+  try {
+    return decodeURIComponent(name)
+  } catch {
+    return name
   }
 }
 
@@ -93,22 +103,30 @@ export async function scanPdfTemplates (folder = game.settings.get('dcc', PDF_TE
     .filter(path => typeof path === 'string')
     .sort((a, b) => a.localeCompare(b, game.i18n.lang))
   const templates = {}
+  const notBlank = []
   for (const path of files.filter(file => /\.pdf$/i.test(file))) {
     if (!isCurrent()) return getPdfTemplateIndex()
     try {
       const response = await fetch(storedTemplateUrl(path))
       if (!response.ok) throw new Error(`PDF HTTP ${response.status}`)
-      const template = await readPdfTemplate(await response.arrayBuffer())
+      const bytes = await response.arrayBuffer()
+      const template = await readPdfTemplate(bytes)
       const profile = detectPdfSheetProfile(template.fields.keys())
       const id = profile?.id ?? (isFunnelPdfTemplate(template) ? FUNNEL_TEMPLATE_KEY : null)
       if (!id) continue
+      // An export refuses a filled-in copy, so indexing one would break every one-click export.
+      assertBlankPdf(template, profile ? presetFields(bytes) : [])
       if (templates[id]) {
         console.warn(`DCC PDF export: ignoring duplicate ${id} template:`, path)
       } else {
         templates[id] = path
       }
     } catch (error) {
-      console.warn('DCC PDF export: skipping unreadable template PDF:', path, error)
+      if (error instanceof PdfExportError && error.key === 'DCC.PdfTemplateNotBlank') {
+        notBlank.push(path)
+      } else {
+        console.warn('DCC PDF export: skipping unreadable template PDF:', path, error)
+      }
     }
   }
   if (!isCurrent()) return getPdfTemplateIndex()
@@ -120,5 +138,8 @@ export async function scanPdfTemplates (folder = game.settings.get('dcc', PDF_TE
   }
   await game.settings.set('dcc', PDF_TEMPLATE_INDEX_SETTING, index)
   ui.notifications.info(game.i18n.format('DCC.PdfTemplateScanComplete', { count: Object.keys(templates).length }))
+  if (notBlank.length) {
+    ui.notifications.warn(game.i18n.format('DCC.PdfTemplateScanNotBlank', { files: notBlank.map(templateFileName).join(', ') }))
+  }
   return index
 }

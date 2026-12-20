@@ -26,9 +26,10 @@ function copyFields (fields, label) {
 /** Register a form signature and its exact PDF field names. Field functions receive (values, actor). */
 export function registerPdfSheetProfile (descriptor) {
   if (!isRecord(descriptor)) throw new TypeError('PDF profile descriptor must be a record')
-  const { id, classId, signature, fields, classFields = {}, portraitField } = descriptor
+  const { id, classId, signature, fields, classFields = {}, portraitField, label } = descriptor
   if (!isName(id) || !isName(classId) || !isRecord(signature)) throw new TypeError('Invalid PDF profile id, classId, or signature')
   if (portraitField !== undefined && !isName(portraitField)) throw new TypeError('Invalid PDF profile portrait field')
+  if (label !== undefined && !isName(label)) throw new TypeError('Invalid PDF profile label')
   if (profiles.has(id)) throw new Error(`Duplicate PDF profile id: ${id}`)
   const all = copyFieldNames(signature.all, 'signature.all', true)
   const none = copyFieldNames(signature.none === undefined ? [] : signature.none, 'signature.none', false)
@@ -51,8 +52,15 @@ export function registerPdfSheetProfile (descriptor) {
     signature: Object.freeze({ all, none }),
     fields: core,
     classFields: extra,
-    ...(portraitField === undefined ? {} : { portraitField })
+    ...(portraitField === undefined ? {} : { portraitField }),
+    ...(label === undefined ? {} : { label })
   }))
+}
+
+/** Display name for a profile id: its localized label, or the id when the profile has none or is unknown. */
+export function pdfSheetProfileLabel (id) {
+  const label = profiles.get(id)?.label
+  return label ? game.i18n.localize(label) : id
 }
 
 /** Do not guess if the form has no known signature or matches several. */
@@ -183,7 +191,8 @@ const classCore = {
 
 const portraitField = 'Character Portrait'
 function registerClassProfile (classId, signature, classFields) {
-  registerPdfSheetProfile({ id: classId, classId, signature, fields: classCore, classFields, portraitField })
+  const label = `DCC.${classId.charAt(0).toUpperCase()}${classId.slice(1)}`
+  registerPdfSheetProfile({ id: classId, classId, label, signature, fields: classCore, classFields, portraitField })
 }
 
 function spellFields (first, last, columns, select = (spells, row) => spells[row - first]) {
@@ -265,6 +274,7 @@ registerClassProfile('halfling', { all: ['Corruption'], none: ['Patron'] }, {
 registerPdfSheetProfile({
   id: 'zero-level',
   classId: 'zero-level',
+  label: 'DCC.PdfSheetZeroLevel',
   signature: { all: ['Max HP', 'Action Dice'] },
   fields: {
     ...common,

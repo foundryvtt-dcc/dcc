@@ -247,6 +247,26 @@ describe('menu registration', () => {
     expect(registeredSettings.get('dcc.pdfTemplateIndex')).toMatchObject({ scope: 'world', config: false })
   })
 
+  test('a template folder change is scanned only by the Judge who made it', async () => {
+    await registerAllSettings()
+    const { onChange } = registeredSettings.get('dcc.pdfTemplateFolder')
+    const { user, settings } = game
+    const set = vi.fn(async () => {})
+    game.user = { ...user, isGM: true, id: 'me' }
+    game.settings = { ...settings, get: () => '', set }
+    try {
+      onChange('', {}, 'another-judge')
+      await new Promise(resolve => setTimeout(resolve))
+      expect(set).not.toHaveBeenCalled()
+      onChange('', {}, 'me')
+      await new Promise(resolve => setTimeout(resolve))
+      expect(set).toHaveBeenCalledWith('dcc', 'pdfTemplateIndex', { folder: '', templates: {}, font: null })
+    } finally {
+      game.user = user
+      game.settings = settings
+    }
+  })
+
   test('every setting shown in a submenu is registered with config: false', async () => {
     await registerAllSettings()
     for (const menuClass of menuClasses) {

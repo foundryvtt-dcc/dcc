@@ -148,7 +148,7 @@ Set in `module/dcc.js:108–121`.
 | `game.dcc.spellburnAbilitiesFor` | function | (none yet) | §2.4, §2.8 | `(actor)` — the ability ids the actor's spellburn draws from: the class's `spellburnAbilities` trait, or `['str', 'agl', 'sta']` when the class doesn't register one. An empty array means the class can't spellburn. Source: `module/spellburn.mjs`. Added 2026-12-14 (issue #1187). |
 | `game.dcc.buildLuckBurnTerm` | function | (none yet) | §2.5 | `(actor, { source? })` — build the Roll Modifier dialog's `LuckBurn` term for a PC (null for an NPC or a PC with no Luck left). The player picks how many points to burn; the bonus follows the class traits `luckBurnDie` / `luckBurnMultiplier`, is flattened to a plain number on submit (a luck die is rolled then), and the Luck is spent through the ability score log as a `luckSpend`. `source` names the roll in the log entry. Push the returned object into the `terms` array handed to `game.dcc.DCCRoll.createRoll`. Source: `module/luck-burn.mjs`. Added 2026-10-19 (issue #963). |
 | `game.dcc.applySpellburn` | function | (none yet — stable from day one per recommendation 7) | §2.4, §2.5 | `(actor, scores, source?, { adjustHP? })` — apply a spellburn directly, for callers that collect the commitment themselves rather than through a dialog term. `scores` are POST-burn ability scores per ability (`{str, agl, sta}`, or whatever abilities the class burns), not burn amounts — `scoresFromBurnAmounts(actor, amounts)` in the same module converts. Writes the abilities and the optional Stamina ΔHP in one update, records the ability score log entries when the world setting is on, posts the chat card, and surfaces a rejected update to the player. Never rejects, so a synchronous dialog callback can fire-and-forget it. Source: `module/spellburn.mjs`. Added 2026-09-08 (issue #923). |
-| `game.dcc.registerPdfSheetProfile` | function | (none yet — stable from day one) | §2.8 (homebrew classes) | `({ id, classId, signature: { all, none? }, fields, classFields?, portraitField? })` — register a single-character PDF template profile (#937). See [PDF sheet profiles](#pdf-sheet-profiles). |
+| `game.dcc.registerPdfSheetProfile` | function | (none yet — stable from day one) | §2.8 (homebrew classes) | `({ id, classId, signature: { all, none? }, fields, classFields?, portraitField?, label? })` — register a single-character PDF template profile (#937). See [PDF sheet profiles](#pdf-sheet-profiles). |
 
 ### Internal
 
@@ -561,6 +561,8 @@ Hooks.once('init', () => {
   class. The same field may not appear in both maps. Optional `portraitField`
   names an image-button field for the actor portrait and must not overlap
   either map.
+- Optional `label` is the sheet's display name in the PDF Template Folder
+  menu: a localization key (or plain text). Without it the menu shows `id`.
 - Readers have the signature `(values, actor) => string | null`. Keep them
   synchronous and pure: use the collected `values` where possible, read
   module-specific data from `actor` as needed, and modify neither. Return

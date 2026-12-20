@@ -153,6 +153,8 @@ test.describe('DCC Sheet UI', () => {
   })
 
   test('Player PDF export can be retried after cancelling and downloads a filled form (#937)', async ({ page }) => {
+    // Reloads the session and loads the PDF bundles: about 10x slower on the self-hosted CI runner.
+    test.slow()
     const { PDFDocument } = await import('../../module/vendor/pdf-lib/pdf-lib.esm.min.mjs')
     const name = 'V14 PDF Export'
     const fields = { 'Character Name': name, HP: '4', 'Max HP': '7', 'Action Dice': '1d20', Level: '0', Notes2: 'Visible text' }
@@ -263,6 +265,8 @@ test.describe('DCC Sheet UI', () => {
   })
 
   test('stored PDF template folder exports directly without the template picker (#937)', async ({ page }) => {
+    // Reloads the session and loads the PDF bundles: about 10x slower on the self-hosted CI runner.
+    test.slow()
     const { PDFDocument } = await import('../../module/vendor/pdf-lib/pdf-lib.esm.min.mjs')
     const name = 'V14 Folder PDF Export'
     const folder = 'dcc-pdf-template-e2e'
@@ -328,6 +332,8 @@ test.describe('DCC Sheet UI', () => {
       await fallbackMenu.getByText('Export to PDF', { exact: true }).click()
       const fallbackGuide = page.locator('dialog.application')
       await expect(fallbackGuide).toContainText('Step 1 of 2: Choose a blank template')
+      // The stored file loaded but is not a usable PDF: the warning says so.
+      await expect(page.locator('#notifications')).toContainText('could not be read')
       await fallbackGuide.locator('button[data-action="no"]').click()
       await expect(fallbackGuide).toHaveCount(0)
     } finally {
