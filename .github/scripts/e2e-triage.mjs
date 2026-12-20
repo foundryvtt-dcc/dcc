@@ -155,6 +155,15 @@ export function renderComment ({ decision, blockers, claude, headSha }) {
   return lines.join('\n') + '\n'
 }
 
+/**
+ * Write the PR comment. The scratch dir may not exist yet: only the Claude
+ * review creates it, and that is skipped when the diff is too large or absent.
+ */
+export function writeComment (dir, text) {
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'comment.md'), text)
+}
+
 function gh (args, opts = {}) {
   return execFileSync('gh', args, { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024, ...opts })
 }
@@ -265,7 +274,7 @@ async function main () {
   }
 
   const decision = decide({ blockers, claude })
-  fs.writeFileSync(path.join(TRIAGE_DIR, 'comment.md'), renderComment({ decision, blockers, claude, headSha: HEAD_SHA }))
+  writeComment(TRIAGE_DIR, renderComment({ decision, blockers, claude, headSha: HEAD_SHA }))
   setOutput('decision', decision)
   console.log(`Decision: ${decision}`)
   if (claude?.error) console.log(`::warning::${claude.error}`)
