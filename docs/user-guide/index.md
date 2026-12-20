@@ -24,6 +24,7 @@ This is the documentation for the FoundryVTT Dungeon Crawl Classics (DCC) System
 * [Level Up](Level-Up.md)
 * [Adding Level Up Data](Adding-Level-Up-Data.md)
 * [Party Sheet](Party-Sheet.md)
+* [Exporting a Character to PDF](PDF-Export.md)
 
 ## Spells
 * [Creating a Spell](Creating-a-Spell.md)
