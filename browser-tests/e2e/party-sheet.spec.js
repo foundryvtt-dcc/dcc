@@ -1,5 +1,7 @@
 /* eslint-disable no-undef -- Browser globals (game, Actor, Scene, ui) used in page.evaluate callbacks */
+const { readFile } = require('node:fs/promises')
 const { expect, createSessionTest, openActorSheet, significantConsoleErrors } = require('./fixtures')
+const funnelFields = require('../../module/__tests__/fixtures/pdf-funnel-field-names.json')
 
 /**
  * Party Sheet E2E tests: Roll Party Initiative (#789), the party actor
@@ -113,6 +115,49 @@ async function createParty (page) {
     }
   })
 }
+
+test('Judge downloads an editable 4-up funnel from the party menu (#937)', async ({ page }) => {
+  const { PDFDocument } = await import('../../module/vendor/pdf-lib/pdf-lib.esm.min.mjs')
+  const template = await PDFDocument.create()
+  const formPage = template.addPage()
+  const form = template.getForm()
+  for (const [i, name] of funnelFields.entries()) {
+    const field = /^(Law|Neutral|Chaos)/.test(name) ? form.createCheckBox(name) : form.createTextField(name)
+    field.addToPage(formPage, { x: 25 + i % 4 * 120, y: 30 + Math.floor(i / 4) * 23, width: 100, height: 20 })
+  }
+  await cleanProbeState(page)
+  await createParty(page)
+  try {
+    await openActorSheet(page, 'PARTY Test Party')
+    const partySheet = page.locator('.dcc.actor.party.sheet')
+    await partySheet.locator('[data-action="toggleControls"]').click()
+    const menu = page.locator('#context-menu')
+    await expect(menu.getByText('Export to PDF', { exact: true })).toHaveCount(0)
+    await menu.getByText('Export funnel to PDF', { exact: true }).click()
+    const guide = page.locator('dialog.application')
+    await expect(guide).toContainText('Step 1 of 2: Choose a blank template')
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      guide.locator('button[data-action="yes"]').click()
+    ])
+    await expect(guide).toHaveCount(0)
+    await chooser.setFiles({ name: 'test-funnel.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await template.save()) })
+    const saveGuide = page.locator('dialog.application')
+    await expect(saveGuide).toContainText('Step 2 of 2: Save the finished PDF')
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      saveGuide.locator('button[data-action="yes"]').click()
+    ])
+    expect(download.suggestedFilename()).toBe('PARTY Test Party-funnel.pdf')
+    const output = await PDFDocument.load(await readFile(await download.path()))
+    expect(output.getPageCount()).toBe(1)
+    expect(output.getForm().getTextField('page1.Name').getText()).toBe('PARTY Bob')
+    expect(output.getForm().getTextField('page1.Name2').getText()).toBe('PARTY Alice')
+    expect(output.getForm().getTextField('page1.Name3').getText()).toBeUndefined()
+  } finally {
+    await cleanProbeState(page)
+  }
+})
 
 test.describe('Party Sheet — Roll Party Initiative', () => {
   test.beforeEach(async ({ page }) => {

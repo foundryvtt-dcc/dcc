@@ -1,0 +1,28 @@
+<div class="dcc-settings-menu-groups">
+    <fieldset>
+        <legend>{{localize "DCC.PdfTemplateSettingsFolder"}}</legend>
+        {{#if folder}}
+        <p class="pdf-template-path">{{folder}}</p>
+        {{else}}
+        <p>{{localize "DCC.PdfTemplateSettingsNoFolder"}}</p>
+        {{/if}}
+    </fieldset>
+    <fieldset>
+        <legend>{{localize "DCC.PdfTemplateSettingsTemplates"}}</legend>
+        {{#if templates.length}}
+        <dl class="pdf-template-list">
+            {{#each templates as |template|}}
+            <dt>{{template.id}}</dt>
+            <dd title="{{template.path}}">{{template.name}}</dd>
+            {{/each}}
+        </dl>
+        {{else}}
+        <p>{{localize "DCC.PdfTemplateSettingsNoTemplates"}}</p>
+        {{/if}}
+        {{#if font}}
+        <p class="pdf-template-font"><strong>{{localize "DCC.PdfTemplateSettingsFont"}}:</strong> <span title="{{font}}">{{fontName}}</span></p>
+        {{else}}
+        <p>{{localize "DCC.PdfTemplateSettingsNoFont"}}</p>
+        {{/if}}
+    </fieldset>
+</div>

@@ -1,4 +1,6 @@
 /* eslint-disable no-undef -- Browser globals used in page.evaluate */
+const { rmSync } = require('node:fs')
+const nodePath = require('node:path')
 const { expect, createSessionTest } = require('./fixtures')
 
 /**
@@ -19,9 +21,9 @@ test.describe('Settings submenus', () => {
       await app.render(true)
       const el = app.element
       const out = {
-        menuButtons: ['enhancedCombatMenu', 'tableSettingsMenu', 'actionDiceMenu']
+        menuButtons: ['enhancedCombatMenu', 'tableSettingsMenu', 'actionDiceMenu', 'pdfTemplateRescanMenu']
           .map(key => !!el.querySelector(`button[data-action="openSubmenu"][data-key="dcc.${key}"]`)),
-        movedSettingsHidden: ['dcc.enhancedAttackCards', 'dcc.attackCardFormat', 'dcc.autoApplyDamage', 'dcc.critsCompendium', 'dcc.fumbleTable', 'dcc.multipleActionDice', 'dcc.manualCompendiumConfiguration']
+        movedSettingsHidden: ['dcc.enhancedAttackCards', 'dcc.attackCardFormat', 'dcc.autoApplyDamage', 'dcc.critsCompendium', 'dcc.fumbleTable', 'dcc.multipleActionDice', 'dcc.manualCompendiumConfiguration', 'dcc.pdfTemplateFolder']
           .map(name => !el.querySelector(`[name="${name}"]`)),
         looseSettingStillShown: !!el.querySelector('[name="dcc.mightyDeedsEnabled"]')
       }
@@ -29,9 +31,88 @@ test.describe('Settings submenus', () => {
       return out
     })
 
-    expect(result.menuButtons).toEqual([true, true, true])
-    expect(result.movedSettingsHidden).toEqual([true, true, true, true, true, true, true])
+    expect(result.menuButtons).toEqual([true, true, true, true])
+    expect(result.movedSettingsHidden).toEqual([true, true, true, true, true, true, true, true])
     expect(result.looseSettingStillShown).toBe(true)
+  })
+
+  test('the PDF Template Folder menu offers folder selection, upload, and rescan', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      const MenuClass = game.settings.menus.get('dcc.pdfTemplateRescanMenu').type
+      const app = new MenuClass()
+      await app.render({ force: true })
+      const buttons = ['chooseFolder', 'uploadTemplates', 'rescan']
+        .map(action => !!app.element.querySelector(`button[data-action="${action}"]`))
+      const labels = ['Choose folder', 'Upload templates', 'Rescan folder']
+        .map(label => app.element.textContent.includes(label))
+      await app.close()
+      return { buttons, labels }
+    })
+    expect(result.buttons).toEqual([true, true, true])
+    expect(result.labels).toEqual([true, true, true])
+  })
+
+  test('the PDF Template Folder menu uploads a template and scans it', async ({ page }) => {
+    const { PDFDocument } = await import('../../module/vendor/pdf-lib/pdf-lib.esm.min.mjs')
+    const folder = 'dcc-pdf-upload-e2e'
+    const diskFolder = nodePath.resolve(__dirname, '../..', '.foundry-server', 'Data', folder)
+    const template = await PDFDocument.create()
+    const templatePage = template.addPage()
+    const form = template.getForm()
+    for (const [index, field] of ['Character Name', 'HP', 'Max HP', 'Action Dice', 'Level'].entries()) {
+      form.createTextField(field).addToPage(templatePage, { x: 20, y: 30 + index * 30, width: 200, height: 20 })
+    }
+    const bytes = Buffer.from(await template.save())
+    rmSync(diskFolder, { recursive: true, force: true })
+    try {
+      await page.evaluate(async folder => {
+        const picker = foundry.applications.apps.FilePicker.implementation
+        try { await picker.createDirectory('data', folder) } catch { /* directory already exists */ }
+        await game.settings.set('dcc', 'pdfTemplateFolder', folder)
+      }, folder)
+      await expect.poll(() => page.evaluate(() => game.settings.get('dcc', 'pdfTemplateIndex').folder)).toBe(folder)
+      await page.evaluate(async () => {
+        const MenuClass = game.settings.menus.get('dcc.pdfTemplateRescanMenu').type
+        window.__pdfTemplateMenu = new MenuClass()
+        await window.__pdfTemplateMenu.render(true)
+        document.querySelectorAll('#notifications .notification').forEach(node => node.remove())
+      })
+      const dialog = page.locator('#dcc-pdf-template-settings')
+      await expect(dialog).toBeVisible()
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        dialog.locator('button[data-action="uploadTemplates"]').click()
+      ])
+      await chooser.setFiles({ name: 'zero-level.pdf', mimeType: 'application/pdf', buffer: bytes })
+      await expect.poll(() => page.evaluate(() => game.settings.get('dcc', 'pdfTemplateIndex').templates['zero-level']))
+        .toBe(`${folder}/zero-level.pdf`)
+      expect(await page.evaluate(() => window.__pdfTemplateMenu.element.textContent.includes('zero-level.pdf'))).toBe(true)
+
+      await page.evaluate(() => document.querySelectorAll('#notifications .notification').forEach(node => node.remove()))
+      const [duplicateChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        dialog.locator('button[data-action="uploadTemplates"]').click()
+      ])
+      await duplicateChooser.setFiles({ name: 'zero-level.pdf', mimeType: 'application/pdf', buffer: bytes })
+      await expect.poll(() => page.evaluate(() => document.querySelector('#notifications').textContent))
+        .toContain('already exist')
+
+      await page.evaluate(() => document.querySelectorAll('#notifications .notification').forEach(node => node.remove()))
+      const [copyChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        dialog.locator('button[data-action="uploadTemplates"]').click()
+      ])
+      await copyChooser.setFiles({ name: 'zz-zero-level-copy.pdf', mimeType: 'application/pdf', buffer: bytes })
+      await expect.poll(() => page.evaluate(() => document.querySelector('#notifications').textContent))
+        .toContain('not used by the scan')
+    } finally {
+      await page.evaluate(async () => {
+        try { await window.__pdfTemplateMenu?.close() } catch { /* already closed */ }
+        await game.settings.set('dcc', 'pdfTemplateFolder', '')
+      }).catch(() => {})
+      await expect.poll(() => page.evaluate(() => game.settings.get('dcc', 'pdfTemplateIndex').folder)).toBe('').catch(() => {})
+      rmSync(diskFolder, { recursive: true, force: true })
+    }
   })
 
   test('the Enhanced Combat menu renders groups, gates dependent settings, and saves', async ({ page }) => {

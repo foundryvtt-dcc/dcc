@@ -1,5 +1,8 @@
 /* eslint-disable no-undef -- Browser globals (game, Actor, ui, CONFIG) used in page.evaluate callbacks */
-const { expect, createSessionTest, openActorSheet, waitForAppSettled, significantConsoleErrors } = require('./fixtures')
+const { readFile } = require('node:fs/promises')
+const { rmSync } = require('node:fs')
+const nodePath = require('node:path')
+const { expect, createSessionTest, openActorSheet, waitForAppSettled, significantConsoleErrors, reloadSession } = require('./fixtures')
 
 /**
  * Sheet UI E2E tests — the click-through layer a player actually uses:
@@ -7,6 +10,7 @@ const { expect, createSessionTest, openActorSheet, waitForAppSettled, significan
  *   - class-specific tab sets render with the expected tabs
  *   - tab navigation switches and each tab renders
  *   - DCC status effects are registered and toggleable
+ *   - Player sheets export a locally selected PDF form
  *
  * `adapter-dispatch.spec.js` drives the DCCActor roll *methods* directly; this
  * spec exercises the actual sheet DOM → data-action path. Active-effect
@@ -75,6 +79,13 @@ test.describe('DCC Sheet UI', () => {
     await waitForAppSettled(page)
   }
 
+  async function openSheetControls (page) {
+    await page.locator('.dcc.actor.sheet .window-header [data-action="toggleControls"]').last().click()
+    const menu = page.locator('#context-menu')
+    await expect(menu).toBeVisible()
+    return menu
+  }
+
   /** Click a roll control and assert a new chat message carrying a roll appears. */
   async function clickRollAndExpectChat (page, selector, label) {
     const before = await page.evaluate(() => game.messages.size)
@@ -128,6 +139,202 @@ test.describe('DCC Sheet UI', () => {
     expect(lib.total).toBe(lib.natural + 2)
     expect(rollTotal).toBe(lib.total)
     expect(lib.dc).toBe(11)
+  })
+
+  test('NPC sheet controls do not offer PDF export (#937)', async ({ page }) => {
+    await page.evaluate(() => Actor.create({ name: 'V14 PDF NPC', type: 'NPC' }))
+    await openActorSheet(page, 'V14 PDF NPC')
+    const menu = await openSheetControls(page)
+    try {
+      await expect(menu.getByText('Export to PDF', { exact: true })).toHaveCount(0)
+    } finally {
+      await page.evaluate(() => ui.context?.close({ animate: false }))
+    }
+  })
+
+  test('Player PDF export can be retried after cancelling and downloads a filled form (#937)', async ({ page }) => {
+    const { PDFDocument } = await import('../../module/vendor/pdf-lib/pdf-lib.esm.min.mjs')
+    const name = 'V14 PDF Export'
+    const fields = { 'Character Name': name, HP: '4', 'Max HP': '7', 'Action Dice': '1d20', Level: '0', Notes2: 'Visible text' }
+    const template = await PDFDocument.create()
+    const templatePage = template.addPage()
+    const form = template.getForm()
+    for (const [index, field] of Object.keys(fields).entries()) {
+      form.createTextField(field).addToPage(templatePage, { x: 20, y: 30 + index * 30, width: 200, height: 20 })
+    }
+
+    const assets = []
+    const recordPdfAsset = request => {
+      const path = new URL(request.url()).pathname
+      if (path.includes('/systems/dcc/module/vendor/pdf-lib/')) assets.push(path.split('/').at(-1))
+    }
+    const openExportGuide = async () => {
+      const menu = await openSheetControls(page)
+      await menu.getByText('Export to PDF', { exact: true }).click()
+      await expect(menu).toHaveCount(0)
+      const guide = page.locator('dialog.application')
+      await expect(guide).toContainText('Step 1 of 2: Choose a blank template')
+      await expect(guide.locator('a')).toHaveAttribute('href', 'https://goodman-games.com/dcc-rpg-character-sheets')
+      return guide
+    }
+    const chooseTemplate = async () => {
+      const guide = await openExportGuide()
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        guide.locator('button[data-action="yes"]').click()
+      ])
+      await expect(guide).toHaveCount(0)
+      return chooser
+    }
+    const confirmSave = async () => {
+      const guide = page.locator('dialog.application')
+      await expect(guide).toContainText('Step 2 of 2: Save the finished PDF')
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        guide.locator('button[data-action="yes"]').click()
+      ])
+      await expect(guide).toHaveCount(0)
+      return download
+    }
+
+    page.on('request', recordPdfAsset)
+    try {
+      await reloadSession(page)
+      await page.evaluate(async actorName => {
+        ui.notifications.clear()
+        await Actor.create({
+          name: actorName,
+          type: 'Player',
+          flags: { core: { sheetClass: 'dcc.DCCActorSheetGeneric' } },
+          system: {
+            attributes: { hp: { value: 4, max: 7 } },
+            details: { notes: { value: '<p>Visible text</p><section class="secret"><p>Hidden text</p></section>' } }
+          }
+        })
+      }, name)
+      await openActorSheet(page, name)
+      expect(assets, 'PDF assets before export').toEqual([])
+
+      const dismissedGuide = await openExportGuide()
+      await dismissedGuide.locator('button[data-action="no"]').click()
+      await expect(dismissedGuide).toHaveCount(0)
+      expect(assets, 'Cancelled guide loads no PDF assets').toEqual([])
+
+      const cancelled = await chooseTemplate()
+      await cancelled.element().dispatchEvent('cancel', { bubbles: true })
+      const retry = await chooseTemplate()
+      expect(assets, 'PDF assets before choosing a template').toEqual([])
+
+      const buffer = Buffer.from(await template.save())
+      await retry.setFiles({ name: 'test-sheet.pdf', mimeType: 'application/pdf', buffer })
+      const cancelledSave = page.locator('dialog.application')
+      await expect(cancelledSave).toContainText('Step 2 of 2: Save the finished PDF')
+      await cancelledSave.locator('button[data-action="no"]').click()
+      await expect(cancelledSave).toHaveCount(0)
+
+      const retrySave = await chooseTemplate()
+      await retrySave.setFiles({ name: 'test-sheet.pdf', mimeType: 'application/pdf', buffer })
+      const download = await confirmSave()
+      expect(download.suggestedFilename()).toBe(`${name}.pdf`)
+      const filled = (await PDFDocument.load(await readFile(await download.path()))).getForm()
+      for (const [field, value] of Object.entries(fields)) {
+        expect(filled.getTextField(field).getText(), field).toBe(value)
+      }
+      expect(assets, 'ASCII export should not load fontkit or a TTF').toEqual(['pdf-lib.esm.min.mjs'])
+
+      const polishName = 'Łukasz'
+      await page.evaluate(async ({ actorName, unicodeName }) => {
+        const actor = game.actors.getName(actorName)
+        await actor.update({ name: unicodeName })
+        await actor.sheet.render(true)
+      }, { actorName: name, unicodeName: polishName })
+      const polishRetry = await chooseTemplate()
+      await polishRetry.setFiles({ name: 'test-sheet.pdf', mimeType: 'application/pdf', buffer })
+      const polishDownload = await confirmSave()
+      expect(polishDownload.suggestedFilename()).toBe(`${polishName}.pdf`)
+      const polishFilled = (await PDFDocument.load(await readFile(await polishDownload.path()))).getForm()
+      expect(polishFilled.getTextField('Character Name').getText()).toBe(polishName)
+      expect(assets, 'Polish export should load only the bundled Latin font').toEqual([
+        'pdf-lib.esm.min.mjs', 'fontkit.esm.min.mjs', 'NotoSans-Regular.ttf'
+      ])
+    } finally {
+      page.off('request', recordPdfAsset)
+    }
+  })
+
+  test('stored PDF template folder exports directly without the template picker (#937)', async ({ page }) => {
+    const { PDFDocument } = await import('../../module/vendor/pdf-lib/pdf-lib.esm.min.mjs')
+    const name = 'V14 Folder PDF Export'
+    const folder = 'dcc-pdf-template-e2e'
+    const diskFolder = nodePath.resolve(__dirname, '../..', '.foundry-server', 'Data', folder)
+    const template = await PDFDocument.create()
+    const templatePage = template.addPage()
+    const form = template.getForm()
+    for (const [index, field] of ['Character Name', 'HP', 'Max HP', 'Action Dice', 'Level'].entries()) {
+      form.createTextField(field).addToPage(templatePage, { x: 20, y: 30 + index * 30, width: 200, height: 20 })
+    }
+    const templateBytes = Array.from(await template.save())
+
+    try {
+      await reloadSession(page)
+      const uploaded = await page.evaluate(async ({ folder, bytes }) => {
+        const picker = foundry.applications.apps.FilePicker.implementation
+        try { await picker.createDirectory('data', folder) } catch { /* directory already exists */ }
+        const file = new File([new Uint8Array(bytes)], 'zero-level.pdf', { type: 'application/pdf' })
+        const response = await picker.upload('data', folder, file, {}, { notify: false })
+        return response?.path ?? null
+      }, { folder, bytes: templateBytes })
+      expect(uploaded).toContain('zero-level.pdf')
+
+      await page.evaluate(async ({ folder, name }) => {
+        await Actor.create({
+          name,
+          type: 'Player',
+          flags: { core: { sheetClass: 'dcc.DCCActorSheetGeneric' } },
+          system: { attributes: { hp: { value: 4, max: 7 } } }
+        })
+        await game.settings.set('dcc', 'pdfTemplateFolder', folder)
+      }, { folder, name })
+      await expect.poll(() => page.evaluate(() => game.settings.get('dcc', 'pdfTemplateIndex').templates['zero-level']))
+        .toBe(`${folder}/zero-level.pdf`)
+
+      await openActorSheet(page, name)
+      await page.evaluate(() => document.querySelectorAll('#notifications .notification').forEach(node => node.remove()))
+      const menu = await openSheetControls(page)
+      await menu.getByText('Export to PDF', { exact: true }).click()
+      const saveGuide = page.locator('dialog.application')
+      await expect(saveGuide).toContainText('Step 2 of 2: Save the finished PDF')
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        saveGuide.locator('button[data-action="yes"]').click()
+      ])
+      await expect(saveGuide).toHaveCount(0)
+      expect(download.suggestedFilename()).toBe(`${name}.pdf`)
+      const filled = (await PDFDocument.load(await readFile(await download.path()))).getForm()
+      expect(filled.getTextField('Character Name').getText()).toBe(name)
+      expect(filled.getTextField('Max HP').getText()).toBe('7')
+
+      await page.evaluate(async folder => {
+        const picker = foundry.applications.apps.FilePicker.implementation
+        await picker.upload('data', folder, new File([new Uint8Array([1, 2, 3])], 'invalid.pdf', { type: 'application/pdf' }), {}, { notify: false })
+        const index = game.settings.get('dcc', 'pdfTemplateIndex')
+        await game.settings.set('dcc', 'pdfTemplateIndex', {
+          ...index,
+          templates: { ...index.templates, 'zero-level': `${folder}/invalid.pdf` }
+        })
+        document.querySelectorAll('#notifications .notification').forEach(node => node.remove())
+      }, folder)
+      const fallbackMenu = await openSheetControls(page)
+      await fallbackMenu.getByText('Export to PDF', { exact: true }).click()
+      const fallbackGuide = page.locator('dialog.application')
+      await expect(fallbackGuide).toContainText('Step 1 of 2: Choose a blank template')
+      await fallbackGuide.locator('button[data-action="no"]').click()
+      await expect(fallbackGuide).toHaveCount(0)
+    } finally {
+      await page.evaluate(async () => game.settings.set('dcc', 'pdfTemplateFolder', '')).catch(() => {})
+      await expect.poll(() => page.evaluate(() => game.settings.get('dcc', 'pdfTemplateIndex').folder)).toBe('').catch(() => {})
+      rmSync(diskFolder, { recursive: true, force: true })
+    }
   })
 
   // ── Class-Specific Sheet Tabs ────────────────────────────────────────
