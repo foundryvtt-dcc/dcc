@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { PDFDocument } from '../vendor/pdf-lib/pdf-lib.esm.min.mjs'
 import funnelFieldNames from './fixtures/pdf-funnel-field-names.json'
 
-async function makePdf (names) {
+async function makePdf (names, text) {
   const doc = await PDFDocument.create()
   const page = doc.addPage()
   const form = doc.getForm()
   for (const name of names) {
     const field = /^(Law|Neutral|Chaos)/.test(name) ? form.createCheckBox(name) : form.createTextField(name)
+    if (text) field.setText(text)
     field.addToPage(page, { width: 20, height: 10 })
   }
   return new Uint8Array(await doc.save())
@@ -20,7 +21,8 @@ const pdfFiles = {
   'pdf-templates/b-zero.pdf': await makePdf(['Max HP', 'Action Dice']),
   'pdf-templates/c-funnel.pdf': await makePdf(funnelFieldNames),
   'pdf-templates/d-broken.pdf': new Uint8Array([1, 2, 3]),
-  'pdf-templates/e-unknown.pdf': await makePdf(['Unrelated'])
+  'pdf-templates/e-unknown.pdf': await makePdf(['Unrelated']),
+  'pdf-templates/f%20filled%20wizard.pdf': await makePdf(['SP1', 'ME1'], 'Magic Missile')
 }
 
 let storedSettings
@@ -42,7 +44,8 @@ beforeEach(() => {
       'pdf-templates/c-funnel.pdf',
       'pdf-templates/a-cleric.pdf',
       'pdf-templates/e-unknown.pdf',
-      'pdf-templates/d-broken.pdf'
+      'pdf-templates/d-broken.pdf',
+      'pdf-templates/f%20filled%20wizard.pdf'
     ],
     dirs: []
   }))
@@ -123,6 +126,9 @@ describe('PDF template folder scan', () => {
     expect(getFunnelPdfTemplatePath()).toBe('pdf-templates/c-funnel.pdf')
     expect(getFallbackFontPath()).toBe('pdf-templates/a.ttf')
     expect(ui.notifications.info).toHaveBeenCalledWith(expect.stringContaining('"count":3'))
+    // A filled-in copy is left out (an export would refuse it) and named to the Judge.
+    expect(ui.notifications.warn).toHaveBeenCalledExactlyOnceWith(
+      'DCC.PdfTemplateScanNotBlank:{"files":"f filled wizard.pdf"}')
   })
 
   test('clears the stored index when no folder is selected', async () => {

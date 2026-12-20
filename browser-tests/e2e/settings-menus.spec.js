@@ -87,6 +87,7 @@ test.describe('Settings submenus', () => {
       await expect.poll(() => page.evaluate(() => game.settings.get('dcc', 'pdfTemplateIndex').templates['zero-level']))
         .toBe(`${folder}/zero-level.pdf`)
       expect(await page.evaluate(() => window.__pdfTemplateMenu.element.textContent.includes('zero-level.pdf'))).toBe(true)
+      await expect(dialog.locator('.pdf-template-list dt')).toHaveText('Zero-level character')
 
       await page.evaluate(() => document.querySelectorAll('#notifications .notification').forEach(node => node.remove()))
       const [duplicateChooser] = await Promise.all([

@@ -30,7 +30,7 @@ const distributedPresets = {
   '1166377:3993596290': ['L']
 }
 
-function presetFields (bytes) {
+export function presetFields (bytes) {
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
   // This fingerprint is only a revision check: every allowed field is replaced.
   let hash = 2166136261

@@ -85,13 +85,23 @@ async function downloadPdf (sheet, canExport, suffix, { automaticPath, fill }) {
   try {
     let result
     if (automaticPath) {
+      let bytes
       try {
         const response = await fetch(storedTemplateUrl(automaticPath))
         if (!response.ok) throw new Error(`Template HTTP ${response.status}`)
-        result = await fill(await response.arrayBuffer())
+        bytes = await response.arrayBuffer()
       } catch (error) {
         console.warn('DCC PDF export: stored template unavailable, falling back to the file picker:', error)
         warn('DCC.PdfTemplateFetchFailed')
+      }
+      if (bytes) {
+        try {
+          result = await fill(bytes)
+        } catch (error) {
+          // The template loaded; say what was wrong with it before falling back.
+          console.warn('DCC PDF export: stored template could not be filled, falling back to the file picker:', error)
+          warn(error instanceof PdfExportError ? error.key : 'DCC.PdfTemplateFillFailed')
+        }
       }
     }
     if (!canExport()) return

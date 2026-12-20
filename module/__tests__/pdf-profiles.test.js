@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest'
 import '../__mocks__/foundry.js'
 import { collectPdfValues } from '../actor-sheet/pdf/collect.mjs'
-import { detectPdfSheetProfile, matchesPdfClass, registerPdfSheetProfile } from '../actor-sheet/pdf/profiles.mjs'
+import { detectPdfSheetProfile, matchesPdfClass, pdfSheetProfileLabel, registerPdfSheetProfile } from '../actor-sheet/pdf/profiles.mjs'
 import fieldNames from './fixtures/pdf-field-names.json'
 
 const profileFor = (id) => detectPdfSheetProfile(fieldNames[id])
@@ -27,6 +27,19 @@ describe('PDF sheet profiles', () => {
     expect(detectPdfSheetProfile(['SP21', 'L Weapon'])).toBeNull()
   })
 
+  test('names profiles by their localized label, or by id without one', () => {
+    const localize = game.i18n.localize
+    game.i18n.localize = (key) => `[${key}]`
+    try {
+      registerPdfSheetProfile({ id: 'test-unlabelled', classId: 'bard', signature: { all: ['Bard Only'] }, fields: {} })
+      expect(pdfSheetProfileLabel('wizard')).toBe('[DCC.Wizard]')
+      expect(pdfSheetProfileLabel('zero-level')).toBe('[DCC.PdfSheetZeroLevel]')
+      expect(pdfSheetProfileLabel('test-unlabelled')).toBe('test-unlabelled')
+    } finally {
+      game.i18n.localize = localize
+    }
+  })
+
   test('gates extras by canonical class or numeric level zero', () => {
     const zero = profileFor('zero-level')
     expect(matchesPdfClass(zero, { stats: { level: 0 } })).toBe(true)
@@ -48,6 +61,7 @@ describe('PDF sheet profiles', () => {
     expect(() => registerPdfSheetProfile({ ...descriptor, signature: { all: ['Test PDF'], none: ['Test PDF'] } })).toThrow(/overlap/i)
     expect(() => registerPdfSheetProfile({ ...descriptor, fields: { 'Test Name': 'not a function' } })).toThrow(/functions/i)
     expect(() => registerPdfSheetProfile({ ...descriptor, portraitField: 'Test Notes' })).toThrow(/overlap/i)
+    expect(() => registerPdfSheetProfile({ ...descriptor, label: '' })).toThrow(/label/i)
     registerPdfSheetProfile(descriptor)
     expect(() => registerPdfSheetProfile(descriptor)).toThrow(/duplicate.*id/i)
     expect(() => registerPdfSheetProfile({

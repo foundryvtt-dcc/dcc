@@ -199,8 +199,9 @@ export const registerSystemSettings = async function () {
     config: false,
     type: String,
     default: '',
-    onChange: value => {
-      if (!game.user?.isGM) return
+    onChange: (value, _options, userId) => {
+      // Every connected Judge receives this change; only the one who made it scans.
+      if (!game.user?.isGM || (userId && userId !== game.user.id)) return
       scanPdfTemplates(value).catch(error => console.error('DCC PDF export: template folder scan failed:', error))
     }
   })
