@@ -240,8 +240,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       remotion:
-        specifier: 4.0.549
-        version: 4.0.549(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 4.0.550
+        version: 4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
 packages:
 
@@ -2336,8 +2336,8 @@ packages:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
 
-  remotion@4.0.549:
-    resolution: {integrity: sha512-uKthINQvERrjnrAnVAMFYWK4EjiFkq1MdQGBUWr6bG9L3L2AyszeFQ1lKenQ7hKnUkLK+ik2h6Xkt9LuvApAWw==}
+  remotion@4.0.550:
+    resolution: {integrity: sha512-deDNDfUVpCmhvgG+lB6xSC6cXtrHCno09wZprw149F80P4evbjbIEfeKXaYjyRB8FgXM7Ml6tFpfrJOl84UtIA==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -4880,7 +4880,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  remotion@4.0.549(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  remotion@4.0.550(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
