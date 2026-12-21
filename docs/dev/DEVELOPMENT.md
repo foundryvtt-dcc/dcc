@@ -4,7 +4,7 @@ This document covers the development workflow and commands for the DCC system.
 
 ## Prerequisites
 
-- Node.js 24+ and pnpm 11+ (`corepack enable`, or `brew install pnpm` — the repo pins the version via the `packageManager` field)
+- Node.js 24+ and pnpm 12+ (`corepack enable`, or `brew install pnpm` — the repo pins the version via the `packageManager` field)
 - FoundryVTT installation for testing
 - [foundry-cli](https://github.com/foundryvtt/foundryvtt-cli) for pack management
 

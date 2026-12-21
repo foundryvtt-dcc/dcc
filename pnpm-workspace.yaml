@@ -74,7 +74,7 @@ allowBuilds:
 # daily (#1096). It is dev-only — the Remotion video pipeline validates only
 # our own compositions — and nothing under tools/video ships to Foundry users.
 # Remove this entry once Remotion depends on zod >= 4.6.6.
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     - GHSA-vfj7-8cjw-p6xm
     - GHSA-mrhx-c7xc-m3w5

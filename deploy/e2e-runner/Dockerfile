@@ -12,7 +12,7 @@ FROM ghcr.io/actions/actions-runner:2.339.0
 USER root
 
 ARG NODE_MAJOR=24
-ARG PNPM_VERSION=11.25.0
+ARG PNPM_VERSION=12.29.0
 # Only Chromium's system libraries are baked in. The browsers themselves are
 # installed at startup for the version main's lockfile pins (entrypoint.sh).
 ARG PLAYWRIGHT_VERSION=1.64.0

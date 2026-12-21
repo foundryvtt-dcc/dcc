@@ -11,7 +11,7 @@ in the main context except for Step 12 (review agent).
 If arguments are provided, treat them as the base branch (default: `main`).
 
 **This repo is pnpm-only.** `package.json` has `"preinstall": "npx only-allow
-pnpm"` and `packageManager: pnpm@11.25.0`, and only `pnpm-lock.yaml` is
+pnpm"` and `packageManager: pnpm@12.29.0`, and only `pnpm-lock.yaml` is
 committed. Every command below is `pnpm run ...`; never `npm`.
 
 ## Step 1: Branch Verification
