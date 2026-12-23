@@ -156,7 +156,7 @@ export async function buildEnhancedCardData (message, actor, weapon) {
     weaponName: weapon?.name ?? sys.weaponName ?? '',
     // Same display-only artwork fallback the sheet uses (#225): a missing image
     // or the mystery-man placeholder shows the weapon's type icon instead. A
-    // weapon that no longer exists keeps the empty image.
+    // weapon that no longer exists keeps the empty image, which the card omits.
     weaponImg: !weapon
       ? ''
       : ((!weapon.img || weapon.img === 'icons/svg/mystery-man.svg')

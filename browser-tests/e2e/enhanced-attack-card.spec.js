@@ -9,7 +9,7 @@ const { expect, createSessionTest } = require('./fixtures')
  * to the weapon type icon (the PC branch) or to the actor default (the NPC
  * branch) when the sheet only has placeholder art, the hit/miss flags must be
  * stored on the message, and (automation off) the Roll Damage button must be
- * present.
+ * present. An attack with no weapon item behind it shows no header artwork.
  */
 const test = createSessionTest()
 
@@ -110,7 +110,21 @@ test.describe('Enhanced attack cards', () => {
           if (!npcCardHTML) await new Promise(resolve => setTimeout(resolve, 100))
         }
 
+        // Attacks without a weapon item (XCC unarmed / grapple) store a weaponId
+        // that resolves to nothing: the card must omit the picture, not break it.
+        const { _id, ...itemlessData } = message.toObject()
+        itemlessData.system = { ...itemlessData.system, weaponId: 'probe.no-such-item' }
+        const itemless = await ChatMessage.create(itemlessData)
+        let itemlessCard = null
+        const itemlessDeadline = Date.now() + 5000
+        while (Date.now() < itemlessDeadline && !itemlessCard) {
+          itemlessCard = document.querySelector(`.message[data-message-id="${itemless.id}"] .dcc-enhanced-card`)
+          if (!itemlessCard) await new Promise(resolve => setTimeout(resolve, 100))
+        }
+
         return {
+          hasItemlessCard: !!itemlessCard,
+          itemlessImgCount: itemlessCard?.querySelectorAll('.card-header img').length,
           hasCard: !!cardHTML,
           isHitBanner: !!cardHTML && cardHTML.includes('attack-hit'),
           hasDamageButton: !!cardHTML && cardHTML.includes('data-action="roll-damage"'),
@@ -146,5 +160,8 @@ test.describe('Enhanced attack cards', () => {
     // #225: the NPC branch of the same card shows the actor default artwork.
     expect(result.hasNpcCard).toBe(true)
     expect(result.npcImgSrc).toBe('systems/dcc/styles/images/actor.webp')
+    // No weapon item: the card renders without a header picture.
+    expect(result.hasItemlessCard).toBe(true)
+    expect(result.itemlessImgCount).toBe(0)
   })
 })
