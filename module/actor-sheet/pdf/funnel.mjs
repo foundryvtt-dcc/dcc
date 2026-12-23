@@ -4,7 +4,11 @@ import { assertBlankPdf, PdfExportError, readPdfTemplate, writePdfFields } from 
 import { itemLine, itemList } from './profiles.mjs'
 
 const slotsPerPage = 4
-const weapon = index => ({ equipment }) => itemLine(equipment.weapons[index] ?? {})
+const weaponFields = [
+  ['Weapons1', 'Weapon12', 'Weapon13', 'Weapon14'],
+  ['Weapons2', 'Weapon22', 'Weapon23', 'Weapon24'],
+  ['Weapons3', 'Weapon32', 'Weapon33', 'Weapon34']
+]
 
 // Exact field names of the official 4-up sheet, in slot order.
 const textFields = [
@@ -30,10 +34,12 @@ const textFields = [
   [['INTmod', 'INTmod2', 'INTmod3', 'INTmod4'], ({ stats }) => ensurePlus(stats.abilities.int.mod)],
   [['LUCK', 'LUCK2', 'LUCK3', 'LUCK4'], ({ stats }) => stats.abilities.lck.value],
   [['LUCKmod', 'LUCKmod2', 'LUCKmod3', 'LUCKmod4'], ({ stats }) => ensurePlus(stats.abilities.lck.mod)],
-  [['Weapons1', 'Weapon12', 'Weapon13', 'Weapon14'], weapon(0)],
-  [['Weapons2', 'Weapon22', 'Weapon23', 'Weapon24'], weapon(1)],
-  [['Weapons3', 'Weapon32', 'Weapon33', 'Weapon34'], weapon(2)],
-  [['Equipment', 'Equipment2', 'Equipment3', 'Equipment4'], ({ equipment }) => itemList(equipment.items)],
+  ...weaponFields.map((names, index) => [names, ({ equipment }) => itemLine(equipment.weapons[index] ?? {})]),
+  [['Equipment', 'Equipment2', 'Equipment3', 'Equipment4'], ({ equipment, treasure }) => itemList([
+    ...equipment.items,
+    ...equipment.weapons.slice(weaponFields.length).filter(item => item.containerName),
+    ...treasure.items.filter(item => item.containerName)
+  ])],
   [['Notes', 'Notes2', 'Notes3', 'Notes4'], ({ notes }) => notes]
 ]
 

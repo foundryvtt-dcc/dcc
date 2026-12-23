@@ -8,11 +8,12 @@ async function sheet (names, setup) {
   const page = doc.addPage([1800, 1000])
   const form = doc.getForm()
   for (const [i, name] of names.entries()) {
-    const options = { x: 5 + i % 6 * 300, y: 5 + Math.floor(i / 6) * 45, width: 250, height: 36 }
+    const equipment = name.startsWith('Equipment')
+    const options = { x: 5 + i % 6 * 300, y: 5 + Math.floor(i / 6) * 45, width: 250, height: equipment ? 100 : 36 }
     if (/^(Law|Neutral|Chaos)[234]?$/.test(name)) form.createCheckBox(name).addToPage(page, options)
     else {
       const field = form.createTextField(name)
-      if (name.startsWith('Equipment')) field.enableMultiline()
+      if (equipment) field.enableMultiline()
       field.addToPage(page, options)
       field.setFontSize(10)
       if (name === 'Name') field.addToPage(page, { ...options, x: 5, y: 950 })
@@ -54,12 +55,15 @@ test('fills four slots on one page with prepared data, quantities, and only know
   second.system.abilities = { agl: { value: 9, effectiveValue: 13, mod: 1 } }
   second.system.saves = { ref: { value: 2 }, frt: { value: 0 }, wil: { value: -1 } }
   second.items = [
-    { type: 'equipment', name: 'Rope', system: { quantity: 2 } },
-    { type: 'armor', name: 'Shield', system: { quantity: 1, equipped: true } },
-    { type: 'weapon', name: 'Sling', system: { quantity: 1 } },
-    { type: 'weapon', name: 'Dagger', system: { quantity: 2 } },
-    { type: 'weapon', name: 'Club', system: { quantity: 1 } },
-    { type: 'weapon', name: 'Spare bow', system: { quantity: 1 } }
+    { type: 'armor', name: 'Shield', system: { quantity: 1, equipped: true, acBonus: '+1' } },
+    { id: 'sling', type: 'weapon', name: 'Sling', system: { quantity: 1, damage: '1d4' } },
+    { id: 'dagger', type: 'weapon', name: 'Dagger', system: { quantity: 2, damage: '1d4+2', container: 'pouch' } },
+    { id: 'club', type: 'weapon', name: 'Club', system: { quantity: 1, damage: '1d4' } },
+    { id: 'bow', type: 'weapon', name: 'Spare bow', system: { quantity: 1, damage: '1d6', container: 'bag' } },
+    { id: 'pouch', type: 'container', name: 'Pouch', system: { container: 'bag' } },
+    { id: 'bag', type: 'container', name: 'Bag', system: {} },
+    { id: 'rope', type: 'equipment', name: 'Rope', system: { quantity: 2, container: 'pouch' } },
+    { type: 'treasure', name: 'Gem', system: { container: 'bag' } }
   ]
   const result = await fillFunnelPdf(source, [player('First', 'l'), second, player('Third', 'n'), player('Fourth', 'c')])
   const doc = await PDFDocument.load(result.bytes)
@@ -82,10 +86,10 @@ test('fills four slots on one page with prepared data, quantities, and only know
     Reflex2: '+2',
     Fort2: '+0',
     Will2: '-1',
-    Equipment2: 'Shield\nRope ×2',
-    Weapon12: 'Sling',
-    Weapon22: 'Dagger ×2',
-    Weapon32: 'Club',
+    Equipment2: 'Shield (+1)\nPouch [Bag]\nBag\nRope ×2 [Pouch]\nSpare bow (1d6) [Bag]\nGem [Bag]',
+    Weapon12: 'Sling (1d4)',
+    Weapon22: 'Dagger ×2 (1d4+2) [Pouch]',
+    Weapon32: 'Club (1d4)',
     Notes2: 'Spare torch'
   }
   for (const [name, value] of Object.entries(expected)) expect(form.getTextField(`page1.${name}`).getText()).toBe(value)

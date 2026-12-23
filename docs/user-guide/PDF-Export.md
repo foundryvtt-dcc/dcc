@@ -16,6 +16,8 @@ Three unchanged official class templates contain known sample values, not person
 
 ### What fits on the sheet
 
+The melee and missile attack and damage boxes use the prepared values shown on the Foundry character sheet. Weapon entries include their damage formulas, and armor entries show their AC bonuses. An item in a container shows its immediate container in brackets, for example `Torch ×2 [Backpack]`. The Treasure total includes coins stored in containers.
+
 The template's boxes have a fixed size. Text that doesn't fit is shortened with an ellipsis where possible; the single-character export doesn't add pages. Characters not covered by the standard PDF font use a bundled full Noto Sans Latin font, for example `Ł`. A user-supplied fallback font can cover other scripts such as Chinese, Japanese, Korean or Hebrew. Characters neither font can display appear as `?` with a warning; the original characters remain in the PDF field value.
 
 If the template has a portrait box, the export can include the character's portrait, scaled down if needed. If the image can't be included, the text still exports.
@@ -24,7 +26,7 @@ If the template has a portrait box, the export can include the character's portr
 
 On the Party sheet, only the Judge can choose **Export funnel to PDF** from the sheet header menu. In the file picker, select the official blank, form-fillable Goodman Games 0-level PDF with four characters on one page.
 
-The export uses the party's existing level-zero **Player** members in roster order and skips everyone else. If there are no eligible characters, nothing is downloaded. The PDF holds up to four characters per page, with extra editable pages appended as needed. Each character's HP box shows their maximum hit points.
+The export uses the party's existing level-zero **Player** members in roster order and skips everyone else. If there are no eligible characters, nothing is downloaded. The PDF holds up to four characters per page, with extra editable pages appended as needed. Each character's HP box shows their maximum hit points. Contained treasure and any contained weapons beyond the three weapon slots are listed in Equipment, space permitting.
 
 Your browser downloads `<Party Name>-funnel.pdf`.
 

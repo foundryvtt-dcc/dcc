@@ -12,14 +12,25 @@ const text = (html) => {
   return content.textContent.trim()
 }
 
-const itemRow = (item, category) => ({
+const itemRow = (item, containerNames) => ({
   name: item.name ?? null,
-  category,
+  category: item.type,
   quantity: value(item.system, 'quantity'),
   equipped: value(item.system, 'equipped'),
   weight: value(item.system, 'weight'),
-  description: text(value(item.system, 'description.value'))
+  description: text(value(item.system, 'description.value')),
+  containerName: containerNames.get(item.system?.container) ?? null,
+  ...(item.type === 'weapon' && { damage: value(item.system, 'damage') }),
+  ...(item.type === 'armor' && { acBonus: value(item.system, 'acBonus') })
 })
+
+const attackBonusPaths = Object.entries({
+  meleeAttack: 'attackHitBonus.melee',
+  missileAttack: 'attackHitBonus.missile',
+  meleeDamage: 'attackDamageBonus.melee',
+  missileDamage: 'attackDamageBonus.missile'
+})
+const attackBonuses = (details, property) => Object.fromEntries(attackBonusPaths.map(([key, path]) => [key, value(details, `${path}.${property}`)]))
 
 /** Collect printable actor values without modifying the actor or its items. */
 export function collectPdfValues (actor) {
@@ -29,6 +40,7 @@ export function collectPdfValues (actor) {
     mod: value(system.abilities, `${key}.mod`)
   }]))
   const items = [...(actor?.items ?? [])]
+  const containerNames = new Map(items.filter(({ id, type }) => id && type === 'container').map(({ id, name }) => [id, name]))
   const spells = items.filter((item) => item.type === 'spell')
     .map((item, index) => ({
       level: value(item.system, 'level'),
@@ -41,7 +53,7 @@ export function collectPdfValues (actor) {
     }))
     .sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.sourceOrder - b.sourceOrder)
     .map(({ sourceOrder, ...spell }) => spell)
-  const rows = (types) => items.filter(item => types.includes(item.type)).map(item => itemRow(item, item.type))
+  const rows = (types) => items.filter(item => types.includes(item.type)).map(item => itemRow(item, containerNames))
     .sort((a, b) => Number(!!b.equipped) - Number(!!a.equipped))
   const currency = Object.fromEntries(['pp', 'ep', 'gp', 'sp', 'cp'].map((coin) => [coin, value(system.currency, coin)]))
   const notes = text(value(system, 'details.notes.value') ?? value(system, 'details.notes'))
@@ -71,10 +83,8 @@ export function collectPdfValues (actor) {
       },
       birthAugur: value(system, 'details.birthAugur'),
       languages: value(system, 'details.languages'),
-      adjustments: Object.fromEntries(['meleeAttack', 'missileAttack', 'meleeDamage', 'missileDamage'].map((key, index) => {
-        const path = ['attackHitBonus.melee', 'attackHitBonus.missile', 'attackDamageBonus.melee', 'attackDamageBonus.missile'][index]
-        return [key, value(system.details, `${path}.adjustment`)]
-      }))
+      adjustments: attackBonuses(system.details, 'adjustment'),
+      attackBonuses: attackBonuses(system.details, 'value')
     },
     class: {
       deity: value(system, 'class.deity'),
@@ -98,7 +108,7 @@ export function collectPdfValues (actor) {
     equipment: { weapons: rows(['weapon']), items: rows(['armor', 'equipment', 'ammunition', 'mount', 'container']) },
     treasure: {
       currency,
-      items: items.filter((item) => item.type === 'treasure').map((item) => ({ ...itemRow(item, 'treasure'), value: value(item.system, 'value'), isCoins: value(item.system, 'isCoins') }))
+      items: items.filter((item) => item.type === 'treasure').map((item) => ({ ...itemRow(item, containerNames), value: value(item.system, 'value'), isCoins: value(item.system, 'isCoins') }))
     },
     notes
   }

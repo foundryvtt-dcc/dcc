@@ -82,7 +82,7 @@ describe('PDF sheet profiles', () => {
 })
 
 describe('PDF field mappings', () => {
-  test('exports prepared totals, adjustments, and the two different HP conventions', () => {
+  test('exports prepared combat bonuses and the two different HP conventions', () => {
     const values = collectPdfValues({
       name: 'Clancy',
       system: {
@@ -91,7 +91,8 @@ describe('PDF field mappings', () => {
           xp: { value: 7 },
           critRange: 19,
           attackBonus: '+1d4+1',
-          attackHitBonus: { melee: { adjustment: '+2', value: '+12' } },
+          attackHitBonus: { melee: { adjustment: '+2', value: '+1d4+2' }, missile: { adjustment: '-1', value: '+1d4' } },
+          attackDamageBonus: { melee: { adjustment: '+1', value: '+1d4+1' }, missile: { adjustment: '-2', value: '+1d4-1' } },
           languages: 'Common, Dwarvish, Halfling, Undercommon, Orc',
           occupation: { value: 'Ropemaker' },
           title: { value: 'Squire' }
@@ -103,7 +104,7 @@ describe('PDF field mappings', () => {
       }
     })
     const warrior = profileFor('warrior')
-    expect(render(warrior.fields, ['Character Name', 'Class', 'Class Title', 'Occupation', 'Level', 'XP', 'AC', 'HP', 'STR', 'ST', 'AGI', 'A', 'R', 'Attack', 'M Attack', 'Crit Die', 'Crit Table', 'Languages 1', 'Languages 2'], values)).toEqual({
+    expect(render(warrior.fields, ['Character Name', 'Class', 'Class Title', 'Occupation', 'Level', 'XP', 'AC', 'HP', 'STR', 'ST', 'AGI', 'A', 'R', 'Attack', 'M Attack', 'M Damage', 'R Attack', 'R Damage', 'Crit Die', 'Crit Table', 'Languages 1', 'Languages 2'], values)).toEqual({
       'Character Name': 'Clancy',
       Class: 'Warrior',
       'Class Title': 'Squire',
@@ -118,30 +119,38 @@ describe('PDF field mappings', () => {
       A: '+0',
       R: '2',
       Attack: '+1d4+1',
-      'M Attack': '+2',
+      'M Attack': '+1d4+2',
+      'M Damage': '+1d4+1',
+      'R Attack': '+1d4',
+      'R Damage': '+1d4-1',
       'Crit Die': '1d12',
       'Crit Table': 'III',
       'Languages 1': 'Common, Dwarvish, Halfling,',
       'Languages 2': 'Undercommon, Orc'
     })
     expect(warrior.classFields['Crit Range'](values)).toBe('19+')
-    expect(render(profileFor('zero-level').fields, ['HP', 'Max HP', 'Melee', 'Agi'], values)).toEqual({ HP: '0', 'Max HP': '3', Melee: '+2', Agi: '12' })
+    expect(render(profileFor('zero-level').fields, ['HP', 'Max HP', 'Melee', 'Melee dam', 'missile attack', 'missile dam', 'Agi'], values)).toEqual({
+      HP: '0', 'Max HP': '3', Melee: '+1d4+2', 'Melee dam': '+1d4+1', 'missile attack': '+1d4', 'missile dam': '+1d4-1', Agi: '12'
+    })
   })
 
-  test('separates inventory groups and includes quantities and resolved funds without converting unrolled treasure', () => {
+  test('prints item details and containers, without rolling or double-counting treasure', () => {
     const values = collectPdfValues({
       system: { currency: { gp: 2 } },
       items: [
-        { type: 'weapon', name: 'Dagger', system: { quantity: 2 } },
-        { type: 'armor', name: 'Shield', system: { quantity: 1 } },
-        { type: 'equipment', name: 'Rope', system: { quantity: 1 } },
-        { type: 'equipment', name: 'Torch', system: { quantity: 3 } },
+        { id: 'dagger', type: 'weapon', name: 'Dagger', system: { quantity: 2, damage: '1d4+2', container: 'pouch' } },
+        { id: 'shield', type: 'armor', name: 'Shield', system: { quantity: 1, equipped: true, acBonus: 1 } },
+        { id: 'bag', type: 'container', name: 'Bag', system: {} },
+        { id: 'pouch', type: 'container', name: 'Pouch', system: { container: 'bag' } },
+        { type: 'equipment', name: 'Rope', system: { quantity: 1, container: 'pouch' } },
+        { type: 'equipment', name: 'Torch', system: { quantity: 3, container: 'missing' } },
         { type: 'treasure', name: 'Purse', system: { isCoins: true, value: { gp: '4' }, quantity: 1 } },
+        { id: 'stash', type: 'treasure', name: 'Stash', system: { isCoins: true, value: { gp: '3' }, quantity: 1, container: 'bag' } },
         { type: 'treasure', name: 'Sealed Purse', system: { isCoins: true, value: { gp: '1d6' }, quantity: 1 } }
       ]
     })
     expect(render(profileFor('dwarf').fields, ['Weapons', 'Armor', 'Equipment', 'Treasure'], values)).toEqual({
-      Weapons: 'Dagger ×2', Armor: 'Shield', Equipment: 'Rope\nTorch ×3', Treasure: `6 ${game.i18n.localize('DCC.CurrencyShortGP')}\nSealed Purse`
+      Weapons: 'Dagger ×2 (1d4+2) [Pouch]', Armor: 'Shield (+1)', Equipment: 'Bag\nPouch [Bag]\nRope [Pouch]\nTorch ×3', Treasure: `9 ${game.i18n.localize('DCC.CurrencyShortGP')}\nStash [Bag]\nSealed Purse`
     })
   })
 

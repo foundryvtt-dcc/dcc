@@ -120,7 +120,12 @@ function splitWords (value, limit) {
   return [characters.slice(0, limit).join(''), characters.slice(limit).join('') || null]
 }
 
-export const itemLine = ({ name, quantity }) => name ? `${name}${quantity != null && Number(quantity) !== 1 ? ` ×${quantity}` : ''}` : null
+export function itemLine ({ name, quantity, damage, acBonus, containerName }) {
+  if (!name) return null
+  const count = quantity != null && Number(quantity) !== 1 ? ` ×${quantity}` : ''
+  const detail = printable(damage) ?? signed(printable(acBonus))
+  return `${name}${count}${detail ? ` (${detail})` : ''}${containerName ? ` [${containerName}]` : ''}`
+}
 export const itemList = (items = []) => printable(items.map(itemLine).filter(Boolean).join('\n'))
 
 function treasureText ({ treasure }) {
@@ -131,9 +136,9 @@ function treasureText ({ treasure }) {
   for (const item of treasure.items) {
     if (item.isCoins && coins.every((id) => Number.isInteger(Number(item.value?.[id] ?? 0)))) {
       for (const id of coins) total[id] += Number(item.value?.[id] ?? 0)
-    } else {
-      lines.push(itemLine(item))
+      if (!item.containerName) continue
     }
+    lines.push(itemLine(item))
   }
   const funds = coins.filter((id) => total[id] !== 0)
     .map((id) => `${total[id]} ${game.i18n.localize(`DCC.CurrencyShort${id.toUpperCase()}`)}`).join(', ')
@@ -183,10 +188,10 @@ const classCore = {
   'Languages 1': field('stats.languages', (value) => splitWords(value, 28)[0]),
   'Languages 2': field('stats.languages', (value) => splitWords(value, 28)[1]),
   Action: field('stats.actionDice'),
-  'M Attack': field('stats.adjustments.meleeAttack'),
-  'M Damage': field('stats.adjustments.meleeDamage'),
-  'R Attack': field('stats.adjustments.missileAttack'),
-  'R Damage': field('stats.adjustments.missileDamage')
+  'M Attack': field('stats.attackBonuses.meleeAttack'),
+  'M Damage': field('stats.attackBonuses.meleeDamage'),
+  'R Attack': field('stats.attackBonuses.missileAttack'),
+  'R Damage': field('stats.attackBonuses.missileDamage')
 }
 
 const portraitField = 'Character Portrait'
@@ -288,10 +293,10 @@ registerPdfSheetProfile({
     'Lucky roll': field('stats.birthAugur'),
     Languages: field('stats.languages'),
     'Action Dice': field('stats.actionDice'),
-    Melee: field('stats.adjustments.meleeAttack'),
-    'Melee dam': field('stats.adjustments.meleeDamage'),
-    'missile attack': field('stats.adjustments.missileAttack'),
-    'missile dam': field('stats.adjustments.missileDamage'),
+    Melee: field('stats.attackBonuses.meleeAttack'),
+    'Melee dam': field('stats.attackBonuses.meleeDamage'),
+    'missile attack': field('stats.attackBonuses.missileAttack'),
+    'missile dam': field('stats.attackBonuses.missileDamage'),
     Notes2: field('notes')
   }
 })

@@ -575,7 +575,7 @@ individual values are `null`; notes and descriptions are plain text.
 | Key | Contents |
 |---|---|
 | `identity` | `name`, `title`, `occupation`, `className`, `classId`, `alignment` |
-| `stats` | `level`, `xp`, `speed`, `ac`, `hp: { value, max }`, ability records (`abilities.agl.mod`, etc.), `saves`, `actionDice`, `initiative`, `attackBonus`, `critical`, `birthAugur`, `languages`, `adjustments` |
+| `stats` | `level`, `xp`, `speed`, `ac`, `hp: { value, max }`, ability records (`abilities.agl.mod`, etc.), `saves`, `actionDice`, `initiative`, `attackBonus`, `critical`, `birthAugur`, `languages`, `adjustments`, `attackBonuses` (prepared totals with the same keys as `adjustments`) |
 | `class` | `deity`, `baseSpellCheck`, `familiar`, `patron`, `corruption`, `critRange`, `luckDie`, `luckyWeapon`, `backstab` |
 | `skills` | `thief` skill values keyed by ID, `actor` skill item rows, `halfling.sneakAndHide` |
 | `spells` | Spell rows sorted by level, then actor item order: `level`, `name`, `patron`, `spellCheck`, `description`, `mercurialSummary` |
@@ -583,8 +583,9 @@ individual values are `null`; notes and descriptions are plain text.
 | `treasure` | `currency` keyed by denomination and `items` rows with `value` and `isCoins` |
 | `notes` | Plain-text character notes |
 
-Item rows include `name`, `category`, `quantity`, `equipped`, `weight`, and
-`description`.
+Item rows include `name`, `category`, `quantity`, `equipped`, `weight`,
+`description`, and `containerName` (the item's immediate container, if any).
+Weapon rows also have `damage` (the prepared formula); armor rows have `acBonus`.
 
 ### dcc-qol migration: `critText` / `fumbleText` → `critResult` / `fumbleResult`
 
