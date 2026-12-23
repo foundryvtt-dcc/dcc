@@ -3672,6 +3672,16 @@ test.describe('DCC content-module welcome', () => {
         heading: el.querySelector('h3.heading-font')?.textContent.trim(),
         checkboxChecked: el.querySelector('input[data-action="doNotShow"]')?.checked
       }
+      // Capping the window's height stands in for a short screen: the buttons at
+      // the bottom must stay reachable, and no scrollbar shows when all fits
+      const content = el.querySelector('.window-content > aside')
+      const closeButton = content.querySelector('button[data-action="close"]')
+      el.style.maxHeight = 'none'
+      observed.scrollsWhenTall = content.scrollHeight > content.clientHeight
+      el.style.maxHeight = '300px'
+      content.scrollTop = content.scrollHeight
+      observed.closeReachableWhenShort = closeButton.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom
+      el.style.maxHeight = ''
       el.querySelector('button[data-action="importContent"]').click()
       observed.imports = globalThis.dccContentWelcomeImports
       await app.close()
@@ -3683,6 +3693,8 @@ test.describe('DCC content-module welcome', () => {
     expect(result.title).toBe(result.moduleTitle)
     expect(result.heading).toBe('Welcome to the DCC system!')
     expect(result.checkboxChecked).toBe(true)
+    expect(result.scrollsWhenTall).toBe(false)
+    expect(result.closeReachableWhenShort).toBe(true)
     expect(result.imports).toBe(1)
   })
 })
