@@ -120,11 +120,21 @@ function splitWords (value, limit) {
   return [characters.slice(0, limit).join(''), characters.slice(limit).join('') || null]
 }
 
-export function itemLine ({ name, quantity, damage, acBonus, containerName }) {
+export function itemLineParts ({ name, quantity, containerName, damage, damageIsMeleeOnly, acBonus }) {
   if (!name) return null
   const count = quantity != null && Number(quantity) !== 1 ? ` ×${quantity}` : ''
-  const detail = printable(damage) ?? signed(printable(acBonus))
-  return `${name}${count}${detail ? ` (${detail})` : ''}${containerName ? ` [${containerName}]` : ''}`
+  const printableDamage = printable(damage)
+  const label = printableDamage && damageIsMeleeOnly ? game.i18n.localize('DCC.PdfMeleeShort') : null
+  const detail = printableDamage ?? signed(printable(acBonus))
+  const keepSuffix = detail ? ` (${label ? `${label}: ` : ''}${detail})` : ''
+  const bareSuffix = label ? ` (${detail})` : ''
+  const optionalSuffix = containerName ? ` [${containerName}]` : ''
+  return { text: `${name}${count}${keepSuffix}`, keepSuffix, bareSuffix, optionalSuffix }
+}
+
+export function itemLine (item) {
+  const parts = itemLineParts(item)
+  return parts ? parts.text + parts.optionalSuffix : null
 }
 export const itemList = (items = []) => printable(items.map(itemLine).filter(Boolean).join('\n'))
 
@@ -133,16 +143,18 @@ function treasureText ({ treasure }) {
   const coins = Object.keys(treasure.currency)
   const total = Object.fromEntries(coins.map((id) => [id, Number(treasure.currency[id]) || 0]))
   const lines = []
+  const containedCoins = []
   for (const item of treasure.items) {
     if (item.isCoins && coins.every((id) => Number.isInteger(Number(item.value?.[id] ?? 0)))) {
       for (const id of coins) total[id] += Number(item.value?.[id] ?? 0)
-      if (!item.containerName) continue
+      if (item.containerName) containedCoins.push(itemLine(item))
+    } else {
+      lines.push(itemLine(item))
     }
-    lines.push(itemLine(item))
   }
   const funds = coins.filter((id) => total[id] !== 0)
     .map((id) => `${total[id]} ${game.i18n.localize(`DCC.CurrencyShort${id.toUpperCase()}`)}`).join(', ')
-  return printable([funds, ...lines].filter(Boolean).join('\n'))
+  return printable([funds, ...lines, ...containedCoins].filter(Boolean).join('\n'))
 }
 
 const abilities = [

@@ -585,7 +585,8 @@ individual values are `null`; notes and descriptions are plain text.
 
 Item rows include `name`, `category`, `quantity`, `equipped`, `weight`,
 `description`, and `containerName` (the item's immediate container, if any).
-Weapon rows also have `damage` (the prepared formula); armor rows have `acBonus`.
+Weapon rows also have `damage` (the prepared formula) and `damageIsMeleeOnly`
+(for melee weapons that can also be thrown); armor rows have `acBonus`.
 
 ### dcc-qol migration: `critText` / `fumbleText` → `critResult` / `fumbleResult`
 

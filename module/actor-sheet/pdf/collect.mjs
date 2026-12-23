@@ -20,7 +20,10 @@ const itemRow = (item, containerNames) => ({
   weight: value(item.system, 'weight'),
   description: text(value(item.system, 'description.value')),
   containerName: containerNames.get(item.system?.container) ?? null,
-  ...(item.type === 'weapon' && { damage: value(item.system, 'damage') }),
+  ...(item.type === 'weapon' && {
+    damage: value(item.system, 'damage'),
+    ...(value(item.system, 'melee') && value(item.system, 'thrown') && { damageIsMeleeOnly: true })
+  }),
   ...(item.type === 'armor' && { acBonus: value(item.system, 'acBonus') })
 })
 

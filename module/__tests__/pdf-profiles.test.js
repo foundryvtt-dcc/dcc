@@ -139,6 +139,7 @@ describe('PDF field mappings', () => {
       system: { currency: { gp: 2 } },
       items: [
         { id: 'dagger', type: 'weapon', name: 'Dagger', system: { quantity: 2, damage: '1d4+2', container: 'pouch' } },
+        { id: 'dual', type: 'weapon', name: 'Thrown Dagger', system: { melee: true, thrown: true, damage: '1d4+2' } },
         { id: 'shield', type: 'armor', name: 'Shield', system: { quantity: 1, equipped: true, acBonus: 1 } },
         { id: 'bag', type: 'container', name: 'Bag', system: {} },
         { id: 'pouch', type: 'container', name: 'Pouch', system: { container: 'bag' } },
@@ -150,7 +151,7 @@ describe('PDF field mappings', () => {
       ]
     })
     expect(render(profileFor('dwarf').fields, ['Weapons', 'Armor', 'Equipment', 'Treasure'], values)).toEqual({
-      Weapons: 'Dagger ×2 (1d4+2) [Pouch]', Armor: 'Shield (+1)', Equipment: 'Bag\nPouch [Bag]\nRope [Pouch]\nTorch ×3', Treasure: `9 ${game.i18n.localize('DCC.CurrencyShortGP')}\nStash [Bag]\nSealed Purse`
+      Weapons: `Dagger ×2 (1d4+2) [Pouch]\nThrown Dagger (${game.i18n.localize('DCC.PdfMeleeShort')}: 1d4+2)`, Armor: 'Shield (+1)', Equipment: 'Bag\nPouch [Bag]\nRope [Pouch]\nTorch ×3', Treasure: `9 ${game.i18n.localize('DCC.CurrencyShortGP')}\nSealed Purse\nStash [Bag]`
     })
   })
 
