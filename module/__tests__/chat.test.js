@@ -1,4 +1,4 @@
-/* global game */
+/* global game, Hooks */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../__mocks__/foundry.js'
 
@@ -18,6 +18,7 @@ vi.mock('../apply-damage-dialog.js', () => ({
 
 const { lookupCriticalRoll, buildMightyDeedPrompt, attachMightyDeedListeners, addChatMessageContextOptions, emoteAbilityRoll, emoteAttackRoll, emoteSavingThrowRoll, addSecretDcVerdict } = await import('../chat.js')
 const { getCritTableResult } = await import('../utilities.js')
+const { registerTableLoadingHooks } = await import('../table-loading.mjs')
 const { default: ApplyDamageDialog } = await import('../apply-damage-dialog.js')
 
 /**
@@ -104,6 +105,25 @@ describe('lookupCriticalRoll', () => {
 
     expect(html.messageContent.innerHTML).toContain('crit-lookup-hint')
     expect(html.messageContent.innerHTML).not.toContain('crit-result')
+  })
+
+  it('waits for dcc.ready before looking up a card the chat log renders during world load', async () => {
+    getCritTableResult.mockResolvedValue({ description: 'Mighty blow to the skull' })
+    vi.stubGlobal('Hooks', { on: vi.fn(), once: vi.fn() })
+    registerTableLoadingHooks()
+    const fireReady = Hooks.once.mock.calls.find(([hook]) => hook === 'dcc.ready')[1]
+    vi.unstubAllGlobals()
+    const message = makeCritMessage()
+    message.system = { critTableName: 'II' }
+    const html = makeHtml('<span>roll</span>')
+
+    const lookup = lookupCriticalRoll(message, html)
+    await new Promise(resolve => setTimeout(resolve))
+    expect(getCritTableResult).not.toHaveBeenCalled()
+
+    fireReady()
+    await lookup
+    expect(html.messageContent.innerHTML).toContain('Mighty blow to the skull')
   })
 
   it('skips attack rolls flagged isToHit', async () => {

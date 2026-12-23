@@ -7,6 +7,7 @@ import { burnLuckAfterRoll, burnLuckForAlly, luckBurnAllyBurners, luckBurnMessag
 import { checkPenaltyNoteHtml } from './adapter/chat-renderer.mjs'
 import { secretDcTagHtml } from './journal-enrichers.mjs'
 import { messageDealsSubdualDamage } from './subdual-damage.mjs'
+import { whenLookupTablesReady } from './table-loading.mjs'
 
 const { TextEditor } = foundry.applications.ux
 
@@ -706,6 +707,7 @@ export const emoteFumbleRoll = async function (message, html, data) {
   if (!message.rolls || !message.isContentVisible || !message.flavor.includes(game.i18n.localize('DCC.Fumble'))) return
   if (game.settings.get('dcc', 'emoteRolls') === false) return
 
+  await whenLookupTablesReady()
   let fumbleResult
   const { tableName, isNPC } = fumbleTableForMessage(message)
   if (isNPC) {
@@ -876,6 +878,7 @@ export const lookupCriticalRoll = async function (message, html) {
     rollTotal = message.system.critRollTotal
   } else {
     // Fresh lookup using the original roll
+    await whenLookupTablesReady()
     const critResult = await getCritTableResult(message.rolls[0], fullTableName)
 
     // Check if we got a result from the table lookup
@@ -931,6 +934,7 @@ export const lookupFumbleRoll = async function (message, html, data) {
     rollTotal = message.system.fumbleRollTotal
   } else {
     // Fresh lookup using the original roll
+    await whenLookupTablesReady()
     let fumbleResult
     if (isNPCFumble) {
       fumbleResult = await getNPCFumbleTableResult(message.rolls[0], tableToUse)

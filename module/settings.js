@@ -29,10 +29,14 @@ export const pubConstants = {
  *   first canvas draw, which `Game#setupGame` kicks off *before* firing
  *   `ready` — a `ready`-registered setting could still be unregistered
  *   when the initial vision sources are computed.
+ * - The chat-card settings (`emoteRolls`, the enhanced attack card group,
+ *   `automateDamageFumblesCrits`, `layOnHandsHealButton`,
+ *   `spellFumbleRolls`) decide how a `renderChatMessageHTML` handler draws a
+ *   card. The chat log starts rendering existing messages during
+ *   `Game#initializeUI`, so cards drawn before `ready` ignored them.
  *
- * Registration order is display order in the settings window, but all of
- * these either render inside a submenu (`config: false`) or pair with a
- * neighbor registered here, so registering early does not scatter the list.
+ * Registration order is display order in the settings window, so the visible
+ * settings here list above the ones registered at `ready`.
  */
 export const registerEarlySystemSettings = function () {
   game.settings.register('dcc', 'enableFleetingLuck', {
@@ -155,6 +159,114 @@ export const registerEarlySystemSettings = function () {
     onChange: () => {
       if (canvas?.ready) canvas.perception.update({ initializeVision: true })
     }
+  })
+
+  // Chat-card settings: the chat log can render existing messages before
+  // `ready`, and those cards are not rendered again afterwards.
+
+  /**
+   * Convert roll cards in the chat to narrative emotes rather than data-style cards
+   */
+  game.settings.register('dcc', 'emoteRolls', {
+    name: 'DCC.SettingEmoteRolls',
+    hint: 'DCC.SettingEmoteRollsHint',
+    scope: 'client',
+    type: Boolean,
+    default: true,
+    config: true
+  })
+
+  /**
+   * Enhanced attack chat cards (DCC QoL integration): a redesigned attack card
+   * with a hit/miss banner versus the selected target, the weapon image/name
+   * (click to toggle its description), separate Roll Damage / Crit / Fumble
+   * buttons, and a weapon-properties footer. Off by default; client-scoped like
+   * `emoteRolls` (presentation is a per-player choice). Mutually exclusive with
+   * the emote-roll rewrite for attacks — when this is on, the attack card's
+   * emote path is skipped. Inert while the dcc-qol module is active.
+   */
+  game.settings.register('dcc', 'enhancedAttackCards', {
+    name: 'DCC.SettingEnhancedAttackCards',
+    hint: 'DCC.SettingEnhancedAttackCardsHint',
+    scope: 'client',
+    type: Boolean,
+    default: false,
+    config: false
+  })
+
+  /**
+   * Layout for the enhanced attack card: the full card (complete dice
+   * breakdown, full-width buttons) or a compact card (inline die total,
+   * condensed buttons). Only meaningful when `enhancedAttackCards` is on.
+   */
+  game.settings.register('dcc', 'attackCardFormat', {
+    name: 'DCC.SettingAttackCardFormat',
+    hint: 'DCC.SettingAttackCardFormatHint',
+    scope: 'client',
+    type: String,
+    choices: { full: 'DCC.AttackCardFormatFull', compact: 'DCC.AttackCardFormatCompact' },
+    default: 'full',
+    config: false
+  })
+
+  /**
+   * Show the hit/miss banner versus the selected target on the enhanced attack
+   * card. Only meaningful when `enhancedAttackCards` is on.
+   */
+  game.settings.register('dcc', 'showHitMissOnCard', {
+    name: 'DCC.SettingShowHitMissOnCard',
+    hint: 'DCC.SettingShowHitMissOnCardHint',
+    scope: 'client',
+    type: Boolean,
+    default: true,
+    config: false
+  })
+
+  /**
+   * Automatically roll damage, fumbles, and crits for attacks.
+   *
+   * World-scoped: automation governs shared chat-card content (whether a card
+   * carries a resolved damage/crit/fumble roll or a manual Roll button) and
+   * whether players can roll their own damage, so it is a table-wide decision
+   * the GM owns — not a per-client preference. A client scope let a player's
+   * default (automatic) override a GM's manual choice and made enhanced cards
+   * render inconsistently between viewers (issue #783).
+   */
+  game.settings.register('dcc', 'automateDamageFumblesCrits', {
+    name: 'DCC.SettingAutomateDamageFumblesCrits',
+    hint: 'DCC.SettingAutomateDamageFumblesCritsHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: false
+  })
+
+  /**
+   * Offer a "Heal <target>" button on a Lay on Hands card when a token was
+   * targeted (#966). Offer tier: nothing is healed until someone clicks.
+   * Off: the card shows the table result only.
+   */
+  game.settings.register('dcc', 'layOnHandsHealButton', {
+    name: 'DCC.SettingLayOnHandsHealButton',
+    hint: 'DCC.SettingLayOnHandsHealButtonHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: true
+  })
+
+  /**
+   * Offer the misfire, corruption and patron taint rolls on a wizard / elf
+   * spell card after a natural 1 (#965). Offer tier: nothing rolls until
+   * someone clicks. Off: the card shows the table result only.
+   */
+  game.settings.register('dcc', 'spellFumbleRolls', {
+    name: 'DCC.SettingSpellFumbleRolls',
+    hint: 'DCC.SettingSpellFumbleRollsHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: true
   })
 }
 
@@ -473,83 +585,6 @@ export const registerSystemSettings = async function () {
   })
 
   /**
-   * Convert roll cards in the chat to narrative emotes rather than data-style cards
-   */
-  game.settings.register('dcc', 'emoteRolls', {
-    name: 'DCC.SettingEmoteRolls',
-    hint: 'DCC.SettingEmoteRollsHint',
-    scope: 'client',
-    type: Boolean,
-    default: true,
-    config: true
-  })
-
-  /**
-   * Enhanced attack chat cards (DCC QoL integration): a redesigned attack card
-   * with a hit/miss banner versus the selected target, the weapon image/name
-   * (click to toggle its description), separate Roll Damage / Crit / Fumble
-   * buttons, and a weapon-properties footer. Off by default; client-scoped like
-   * `emoteRolls` (presentation is a per-player choice). Mutually exclusive with
-   * the emote-roll rewrite for attacks — when this is on, the attack card's
-   * emote path is skipped. Inert while the dcc-qol module is active.
-   */
-  game.settings.register('dcc', 'enhancedAttackCards', {
-    name: 'DCC.SettingEnhancedAttackCards',
-    hint: 'DCC.SettingEnhancedAttackCardsHint',
-    scope: 'client',
-    type: Boolean,
-    default: false,
-    config: false
-  })
-
-  /**
-   * Layout for the enhanced attack card: the full card (complete dice
-   * breakdown, full-width buttons) or a compact card (inline die total,
-   * condensed buttons). Only meaningful when `enhancedAttackCards` is on.
-   */
-  game.settings.register('dcc', 'attackCardFormat', {
-    name: 'DCC.SettingAttackCardFormat',
-    hint: 'DCC.SettingAttackCardFormatHint',
-    scope: 'client',
-    type: String,
-    choices: { full: 'DCC.AttackCardFormatFull', compact: 'DCC.AttackCardFormatCompact' },
-    default: 'full',
-    config: false
-  })
-
-  /**
-   * Show the hit/miss banner versus the selected target on the enhanced attack
-   * card. Only meaningful when `enhancedAttackCards` is on.
-   */
-  game.settings.register('dcc', 'showHitMissOnCard', {
-    name: 'DCC.SettingShowHitMissOnCard',
-    hint: 'DCC.SettingShowHitMissOnCardHint',
-    scope: 'client',
-    type: Boolean,
-    default: true,
-    config: false
-  })
-
-  /**
-   * Automatically roll damage, fumbles, and crits for attacks.
-   *
-   * World-scoped: automation governs shared chat-card content (whether a card
-   * carries a resolved damage/crit/fumble roll or a manual Roll button) and
-   * whether players can roll their own damage, so it is a table-wide decision
-   * the GM owns — not a per-client preference. A client scope let a player's
-   * default (automatic) override a GM's manual choice and made enhanced cards
-   * render inconsistently between viewers (issue #783).
-   */
-  game.settings.register('dcc', 'automateDamageFumblesCrits', {
-    name: 'DCC.SettingAutomateDamageFumblesCrits',
-    hint: 'DCC.SettingAutomateDamageFumblesCritsHint',
-    scope: 'world',
-    type: Boolean,
-    default: true,
-    config: false
-  })
-
-  /**
    * Enable automation of Cleric Disapproval
    */
   game.settings.register('dcc', 'automateClericDisapproval', {
@@ -575,20 +610,6 @@ export const registerSystemSettings = async function () {
   })
 
   /**
-   * Offer a "Heal <target>" button on a Lay on Hands card when a token was
-   * targeted (#966). Offer tier: nothing is healed until someone clicks.
-   * Off: the card shows the table result only.
-   */
-  game.settings.register('dcc', 'layOnHandsHealButton', {
-    name: 'DCC.SettingLayOnHandsHealButton',
-    hint: 'DCC.SettingLayOnHandsHealButtonHint',
-    scope: 'world',
-    type: Boolean,
-    default: true,
-    config: true
-  })
-
-  /**
    * Track subdual damage separately from hit point damage (#966). Off:
    * subdual damage comes off hit points like any other damage.
    */
@@ -607,20 +628,6 @@ export const registerSystemSettings = async function () {
   game.settings.register('dcc', 'automateWizardSpellLoss', {
     name: 'DCC.SettingAutomateWizardSpellLoss',
     hint: 'DCC.SettingAutomateWizardSpellLossHint',
-    scope: 'world',
-    type: Boolean,
-    default: true,
-    config: true
-  })
-
-  /**
-   * Offer the misfire, corruption and patron taint rolls on a wizard / elf
-   * spell card after a natural 1 (#965). Offer tier: nothing rolls until
-   * someone clicks. Off: the card shows the table result only.
-   */
-  game.settings.register('dcc', 'spellFumbleRolls', {
-    name: 'DCC.SettingSpellFumbleRolls',
-    hint: 'DCC.SettingSpellFumbleRollsHint',
     scope: 'world',
     type: Boolean,
     default: true,

@@ -339,8 +339,9 @@ export async function loadSystemTemplates () {
 /**
  * Register the settings whose values are read before the `ready` hook where
  * the rest of the system settings register: the Fleeting Luck toggle (read
- * by the DCC sidebar tab's first render) and the multiple-action-dice
- * settings (read by `DCCActor#prepareDerivedData` during `setup`). The
+ * by the DCC sidebar tab's first render), the multiple-action-dice
+ * settings (read by `DCCActor#prepareDerivedData` during `setup`) and the
+ * chat-card settings (read as the chat log first renders). The
  * registrations live in module/settings.js `registerEarlySystemSettings`.
  */
 export function registerEarlySettings () {

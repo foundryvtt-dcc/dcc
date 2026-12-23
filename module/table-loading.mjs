@@ -397,7 +397,24 @@ export const TABLE_LOADING_HOOKS = Object.freeze({
   updateRollTable: { handler: onUpdateRollTable, once: false }
 })
 
+// Already settled until `registerTableLoadingHooks` runs, so code that never
+// boots the system (unit tests) doesn't wait.
+let lookupTablesReady = Promise.resolve()
+
+/**
+ * Wait until the fumble and critical hit tables can be looked up. The chat log
+ * can render existing messages before the system registers its tables, and
+ * content modules add theirs in their `dcc.ready` listeners.
+ * @returns {Promise<void>}
+ */
+export function whenLookupTablesReady () {
+  return lookupTablesReady
+}
+
 export function registerTableLoadingHooks () {
+  // Resolving here still lets every synchronous `dcc.ready` listener finish
+  // first: the code waiting on the promise runs after the hook call returns.
+  lookupTablesReady = new Promise(resolve => Hooks.once('dcc.ready', () => resolve()))
   for (const [hookName, { handler, once }] of Object.entries(TABLE_LOADING_HOOKS)) {
     if (once) Hooks.once(hookName, handler)
     else Hooks.on(hookName, handler)
