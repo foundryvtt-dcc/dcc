@@ -49,7 +49,13 @@ minimumReleaseAgeExclude:
 # ws to exactly 8.21.0 (still pinned in Remotion 4.0.548), so no version
 # update can reach the fix and Dependabot's security job for it fails daily
 # (#1096). Remove this entry once @remotion/renderer depends on ws >= 8.23.0.
+#
+# semver (GHSA-rfgr-cjwv-66j6, semver >= 7.0.0 < 7.8.6, ReDoS in range
+# parsing): Remotion 4.0.550 in tools/video pins semver to exactly 7.5.3, so
+# no in-range update can reach the fix. Remotion 4.0.551 pins the patched
+# 7.8.6; remove this entry once tools/video is on 4.0.551 or later.
 overrides:
+  'semver@>=7.0.0 <7.8.6': '^7.8.6'
   'ws@>=8.0.0 <8.23.0': '^8.23.0'
 # Native build scripts pnpm may run (everything else stays sandboxed):
 # classic-level backs e2e-env's world-settings edits.
