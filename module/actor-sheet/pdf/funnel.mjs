@@ -1,7 +1,7 @@
 import { ensurePlus } from '../../utilities.js'
 import { collectPdfValues } from './collect.mjs'
 import { assertBlankPdf, PdfExportError, readPdfTemplate, writePdfFields } from './filler.mjs'
-import { itemLineParts, itemList } from './profiles.mjs'
+import { coinAmount, itemLineParts, itemList, resolvedCoins } from './profiles.mjs'
 
 const slotsPerPage = 4
 const weaponFields = [
@@ -37,8 +37,12 @@ const textFields = [
   ...weaponFields.map((names, index) => [names, ({ equipment }) => itemLineParts(equipment.weapons[index] ?? {})]),
   [['Equipment', 'Equipment2', 'Equipment3', 'Equipment4'], ({ equipment, treasure }) => itemList([
     ...equipment.items,
-    ...equipment.weapons.slice(weaponFields.length).filter(item => item.containerName),
-    ...treasure.items.filter(item => item.containerName)
+    ...equipment.weapons.slice(weaponFields.length),
+    ...treasure.items.map(item => {
+      const amounts = resolvedCoins(item, treasure.currency)
+      const detail = amounts && coinAmount(amounts)
+      return detail ? { ...item, coinAmount: detail } : item
+    })
   ])],
   [['Notes', 'Notes2', 'Notes3', 'Notes4'], ({ notes }) => notes]
 ]

@@ -128,12 +128,12 @@ function splitWords (value, limit) {
   return [characters.slice(0, limit).join(''), characters.slice(limit).join('') || null]
 }
 
-export function itemLineParts ({ name, quantity, containerName, damage, damageIsMeleeOnly, acBonus }) {
+export function itemLineParts ({ name, quantity, containerName, damage, damageIsMeleeOnly, acBonus, coinAmount }) {
   if (!name) return null
   const count = quantity != null && Number(quantity) !== 1 ? ` ×${quantity}` : ''
-  const printableDamage = printable(damage)
+  const printableDamage = printable(damage)?.replace(/(?<=[\d)\]])\+0(?=\[[^\]]*\]$|$)/, '') ?? null
   const label = printableDamage && damageIsMeleeOnly ? game.i18n.localize('DCC.PdfMeleeShort') : null
-  const detail = printableDamage ?? signed(printable(acBonus))
+  const detail = printableDamage ?? printable(coinAmount) ?? signed(printable(acBonus))
   const keepSuffix = detail ? ` (${label ? `${label}: ` : ''}${detail})` : ''
   const bareSuffix = label ? ` (${detail})` : ''
   const optionalSuffix = containerName ? ` [${containerName}]` : ''
@@ -146,6 +146,18 @@ export function itemLine (item) {
 }
 export const itemList = (items = []) => printable(items.map(itemLine).filter(Boolean).join('\n'))
 
+export const currencyAmount = (id, amount) => `${Number(amount)} ${game.i18n.localize(`DCC.CurrencyShort${id.toUpperCase()}`)}`
+
+function resolvedCoinAmounts (item, currency) {
+  const amounts = Object.entries(currency).map(([id]) => [id, item.value?.[id] ?? 0])
+  return amounts.every(([, amount]) => Number.isInteger(Number(amount))) ? amounts : null
+}
+
+export const resolvedCoins = (item, currency) => item.isCoins ? resolvedCoinAmounts(item, currency) : null
+
+export const coinAmount = (amounts) => amounts.filter(([, amount]) => Number(amount) !== 0)
+  .map(([id, amount]) => currencyAmount(id, amount)).join(', ')
+
 function treasureText ({ treasure }) {
   if (!treasure) return null
   const coins = Object.keys(treasure.currency)
@@ -153,15 +165,16 @@ function treasureText ({ treasure }) {
   const lines = []
   const containedCoins = []
   for (const item of treasure.items) {
-    if (item.isCoins && coins.every((id) => Number.isInteger(Number(item.value?.[id] ?? 0)))) {
-      for (const id of coins) total[id] += Number(item.value?.[id] ?? 0)
+    const amounts = resolvedCoins(item, treasure.currency)
+    if (amounts) {
+      for (const [id, amount] of amounts) total[id] += Number(amount)
       if (item.containerName) containedCoins.push(itemLine(item))
     } else {
       lines.push(itemLine(item))
     }
   }
   const funds = coins.filter((id) => total[id] !== 0)
-    .map((id) => `${total[id]} ${game.i18n.localize(`DCC.CurrencyShort${id.toUpperCase()}`)}`).join(', ')
+    .map((id) => currencyAmount(id, total[id])).join(', ')
   return printable([funds, ...lines, ...containedCoins].filter(Boolean).join('\n'))
 }
 

@@ -11,7 +11,7 @@ async function sheet (names, setup) {
   for (const [i, name] of names.entries()) {
     const equipment = name.startsWith('Equipment')
     const weapon = name.startsWith('Weapon')
-    const options = { x: 5 + i % 6 * 300, y: 5 + Math.floor(i / 6) * 45, width: weapon ? 106 : 250, height: weapon ? 14 : equipment ? 100 : 36 }
+    const options = { x: 5 + i % 6 * 300, y: 5 + Math.floor(i / 6) * 45, width: weapon ? 106 : 250, height: weapon ? 14 : equipment ? 180 : 36 }
     if (/^(Law|Neutral|Chaos)[234]?$/.test(name)) form.createCheckBox(name).addToPage(page, options)
     else {
       const field = form.createTextField(name)
@@ -70,11 +70,16 @@ test('fills four slots on one page with prepared data, quantities, and only know
     { id: 'sling', type: 'weapon', name: 'Sling', system: { quantity: 1, damage: '1d4' } },
     { id: 'dagger', type: 'weapon', name: 'Dagger', system: { quantity: 2, damage: '1d4+2', container: 'pouch' } },
     { type: 'weapon', name: 'Ceremonial spear with an exceptionally long name', system: { quantity: 1, damage: '1d4+1d6+3', melee: true, thrown: true, container: 'bag' } },
+    { type: 'weapon', name: 'Loose spear', system: { quantity: 1, damage: '1d6+0' } },
     { type: 'weapon', name: 'Spare bow', system: { quantity: 1, damage: '1d6', container: 'bag' } },
     { id: 'pouch', type: 'container', name: 'Pouch', system: { container: 'bag' } },
     { id: 'bag', type: 'container', name: 'Bag', system: {} },
     { id: 'rope', type: 'equipment', name: 'Rope', system: { quantity: 2, container: 'pouch' } },
-    { type: 'treasure', name: 'Gem', system: { container: 'bag' } }
+    { type: 'treasure', name: 'Gem', system: { container: 'bag' } },
+    { type: 'treasure', name: 'Loose gem', system: {} },
+    { type: 'treasure', name: 'Coin purse', system: { isCoins: true, value: { pp: '0', ep: '0', gp: '3', sp: '0', cp: '0' }, container: 'bag' } },
+    { type: 'treasure', name: 'Mixed purse', system: { isCoins: true, value: { pp: '0', ep: '0', gp: '3', sp: '1d6', cp: '0' } } },
+    { type: 'treasure', name: 'Empty purse', system: { isCoins: true, value: { pp: '0', ep: '0', gp: '0', sp: '0', cp: '0' } } }
   ]
   const result = await fillFunnelPdf(source, [first, second, player('Third', 'n'), player('Fourth', 'c')])
   const doc = await PDFDocument.load(result.bytes)
@@ -97,7 +102,7 @@ test('fills four slots on one page with prepared data, quantities, and only know
     Reflex2: '+2',
     Fort2: '+0',
     Will2: '-1',
-    Equipment2: 'Shield (+1)\nPouch [Bag]\nBag\nRope ×2 [Pouch]\nSpare bow (1d6) [Bag]\nGem [Bag]',
+    Equipment2: `Shield (+1)\nPouch [Bag]\nBag\nRope ×2 [Pouch]\nLoose spear (1d6)\nSpare bow (1d6) [Bag]\nGem [Bag]\nLoose gem\nCoin purse (3 ${spanish['DCC.CurrencyShortGP']}) [Bag]\nMixed purse\nEmpty purse`,
     Weapons1: 'Two-handed sword (1d10+2)',
     Weapon12: 'Sling (1d4)',
     Weapon22: 'Dagger ×2 (1d4+2) [Pouch]',
