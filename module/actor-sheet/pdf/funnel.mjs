@@ -1,7 +1,7 @@
 import { ensurePlus } from '../../utilities.js'
 import { collectPdfValues } from './collect.mjs'
 import { assertBlankPdf, PdfExportError, readPdfTemplate, writePdfFields } from './filler.mjs'
-import { itemLine, itemList } from './profiles.mjs'
+import { itemLineParts, itemList } from './profiles.mjs'
 
 const slotsPerPage = 4
 const weaponFields = [
@@ -34,7 +34,7 @@ const textFields = [
   [['INTmod', 'INTmod2', 'INTmod3', 'INTmod4'], ({ stats }) => ensurePlus(stats.abilities.int.mod)],
   [['LUCK', 'LUCK2', 'LUCK3', 'LUCK4'], ({ stats }) => stats.abilities.lck.value],
   [['LUCKmod', 'LUCKmod2', 'LUCKmod3', 'LUCKmod4'], ({ stats }) => ensurePlus(stats.abilities.lck.mod)],
-  ...weaponFields.map((names, index) => [names, ({ equipment }) => itemLine(equipment.weapons[index] ?? {})]),
+  ...weaponFields.map((names, index) => [names, ({ equipment }) => itemLineParts(equipment.weapons[index] ?? {})]),
   [['Equipment', 'Equipment2', 'Equipment3', 'Equipment4'], ({ equipment, treasure }) => itemList([
     ...equipment.items,
     ...equipment.weapons.slice(weaponFields.length).filter(item => item.containerName),
@@ -105,7 +105,7 @@ export async function fillFunnelPdf (bytes, actors, options = {}) {
       const data = collectPdfValues(actor)
       for (const [names, read] of textFields) {
         const value = read(data)
-        values.set(`${name}.${names[slot]}`, String(value ?? '').trim() || null)
+        values.set(`${name}.${names[slot]}`, value && typeof value === 'object' ? value : String(value ?? '').trim() || null)
       }
       for (const [names, alignment] of alignments) {
         values.set(`${name}.${names[slot]}`, data.identity.alignment === alignment)

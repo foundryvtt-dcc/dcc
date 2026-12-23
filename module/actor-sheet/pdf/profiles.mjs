@@ -100,6 +100,14 @@ const field = (path, format = printable) => {
   const keys = path.split('.')
   return (values) => format(keys.reduce((result, key) => result?.[key], values))
 }
+const compactCombatReaders = new WeakSet()
+const combatField = (path) => {
+  const read = field(path)
+  compactCombatReaders.add(read)
+  return read
+}
+export const usesCompactCombatText = (reader) => compactCombatReaders.has(reader)
+
 const signed = (value) => printable(ensurePlus(value))
 const alignmentText = (value) => {
   const id = printable(value)?.charAt(0).toLowerCase()
@@ -180,7 +188,7 @@ const common = {
   Speed: field('stats.speed'),
   AC: field('stats.ac'),
   Init: field('stats.initiative'),
-  Attack: field('stats.attackBonus'),
+  Attack: combatField('stats.attackBonus'),
   'Crit Die': field('stats.critical.die'),
   'Crit Table': field('stats.critical.table'),
   Weapons: field('equipment.weapons', itemList),
@@ -200,10 +208,10 @@ const classCore = {
   'Languages 1': field('stats.languages', (value) => splitWords(value, 28)[0]),
   'Languages 2': field('stats.languages', (value) => splitWords(value, 28)[1]),
   Action: field('stats.actionDice'),
-  'M Attack': field('stats.attackBonuses.meleeAttack'),
-  'M Damage': field('stats.attackBonuses.meleeDamage'),
-  'R Attack': field('stats.attackBonuses.missileAttack'),
-  'R Damage': field('stats.attackBonuses.missileDamage')
+  'M Attack': combatField('stats.attackBonuses.meleeAttack'),
+  'M Damage': combatField('stats.attackBonuses.meleeDamage'),
+  'R Attack': combatField('stats.attackBonuses.missileAttack'),
+  'R Damage': combatField('stats.attackBonuses.missileDamage')
 }
 
 const portraitField = 'Character Portrait'
@@ -305,10 +313,10 @@ registerPdfSheetProfile({
     'Lucky roll': field('stats.birthAugur'),
     Languages: field('stats.languages'),
     'Action Dice': field('stats.actionDice'),
-    Melee: field('stats.attackBonuses.meleeAttack'),
-    'Melee dam': field('stats.attackBonuses.meleeDamage'),
-    'missile attack': field('stats.attackBonuses.missileAttack'),
-    'missile dam': field('stats.attackBonuses.missileDamage'),
+    Melee: combatField('stats.attackBonuses.meleeAttack'),
+    'Melee dam': combatField('stats.attackBonuses.meleeDamage'),
+    'missile attack': combatField('stats.attackBonuses.missileAttack'),
+    'missile dam': combatField('stats.attackBonuses.missileDamage'),
     Notes2: field('notes')
   }
 })

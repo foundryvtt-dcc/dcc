@@ -16,9 +16,9 @@ Three unchanged official class templates contain known sample values, not person
 
 ### What fits on the sheet
 
-The melee and missile attack and damage boxes use the prepared values shown on the Foundry character sheet. Weapon entries include their damage formulas, and armor entries show their AC bonuses. An item in a container shows its immediate container in brackets, for example `Torch ×2 [Backpack]`. The Treasure total includes coins stored in containers.
+The melee and missile attack and damage boxes use the prepared values shown on the Foundry character sheet. Weapon entries include their damage formulas (melee damage is labeled for weapons that can also be thrown), and armor entries show their AC bonuses. An item in a container shows its immediate container in brackets, for example `Torch ×2 [Backpack]`. The Treasure total includes coins stored in containers.
 
-The template's boxes have a fixed size. Text that doesn't fit is shortened with an ellipsis where possible; the single-character export doesn't add pages. Characters not covered by the standard PDF font use a bundled full Noto Sans Latin font, for example `Ł`. A user-supplied fallback font can cover other scripts such as Chinese, Japanese, Korean or Hebrew. Characters neither font can display appear as `?` with a warning; the original characters remain in the PDF field value.
+The template's boxes have a fixed size. Combat values and funnel weapon entries can use smaller text to fit. In funnel weapon slots, the damage formula takes priority over the container label and, if necessary, part of the name or the melee label. Text that still doesn't fit is shortened with an ellipsis where possible; the single-character export doesn't add pages. Characters not covered by the standard PDF font use a bundled full Noto Sans Latin font, for example `Ł`. A user-supplied fallback font can cover other scripts such as Chinese, Japanese, Korean or Hebrew. Characters neither font can display appear as `?` with a warning; the original characters remain in the PDF field value.
 
 If the template has a portrait box, the export can include the character's portrait, scaled down if needed. If the image can't be included, the text still exports.
 
