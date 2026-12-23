@@ -790,6 +790,7 @@
   aside {
     display: grid;
     grid-template-columns: 100%;
+    overflow-y: auto; /* scroll when the screen is too short to fit the dialog */
     padding: 8px;
   }
 
