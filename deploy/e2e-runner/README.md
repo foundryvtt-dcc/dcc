@@ -75,7 +75,8 @@ Nothing is copied to the host by hand:
   and copies the license into each job. Your Foundry credentials never reach
   the runner.
 - **dcc-core-book** is cloned from GitHub when the container starts and
-  compiled (`pnpm install` + `pnpm run todb`) only when `main` has moved. The
+  compiled only when its `main` has moved, using the pack script from a
+  checkout of this repo's `main` (also kept in the cache volume). The
   compiled module lives in the root-owned cache volume, so jobs can read it
   but can't change it.
 
