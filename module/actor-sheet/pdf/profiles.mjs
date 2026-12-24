@@ -100,6 +100,14 @@ const field = (path, format = printable) => {
   const keys = path.split('.')
   return (values) => format(keys.reduce((result, key) => result?.[key], values))
 }
+const compactCombatReaders = new WeakSet()
+const combatField = (path) => {
+  const read = field(path)
+  compactCombatReaders.add(read)
+  return read
+}
+export const usesCompactCombatText = (reader) => compactCombatReaders.has(reader)
+
 const signed = (value) => printable(ensurePlus(value))
 const alignmentText = (value) => {
   const id = printable(value)?.charAt(0).toLowerCase()
@@ -120,24 +128,54 @@ function splitWords (value, limit) {
   return [characters.slice(0, limit).join(''), characters.slice(limit).join('') || null]
 }
 
-export const itemLine = ({ name, quantity }) => name ? `${name}${quantity != null && Number(quantity) !== 1 ? ` ×${quantity}` : ''}` : null
+export function itemLineParts ({ name, quantity, containerName, damage, damageIsMeleeOnly, acBonus, coinAmount }) {
+  if (!name) return null
+  const count = quantity != null && Number(quantity) !== 1 ? ` ×${quantity}` : ''
+  const printableDamage = printable(damage)?.replace(/(?<=[\d)\]])\+0(?=\[[^\]]*\]$|$)/, '') ?? null
+  const label = printableDamage && damageIsMeleeOnly ? game.i18n.localize('DCC.PdfMeleeShort') : null
+  const detail = printableDamage ?? printable(coinAmount) ?? signed(printable(acBonus))
+  const keepSuffix = detail ? ` (${label ? `${label}: ` : ''}${detail})` : ''
+  const bareSuffix = label ? ` (${detail})` : ''
+  const optionalSuffix = containerName ? ` [${containerName}]` : ''
+  return { text: `${name}${count}${keepSuffix}`, keepSuffix, bareSuffix, optionalSuffix }
+}
+
+export function itemLine (item) {
+  const parts = itemLineParts(item)
+  return parts ? parts.text + parts.optionalSuffix : null
+}
 export const itemList = (items = []) => printable(items.map(itemLine).filter(Boolean).join('\n'))
+
+export const currencyAmount = (id, amount) => `${Number(amount)} ${game.i18n.localize(`DCC.CurrencyShort${id.toUpperCase()}`)}`
+
+function resolvedCoinAmounts (item, currency) {
+  const amounts = Object.entries(currency).map(([id]) => [id, item.value?.[id] ?? 0])
+  return amounts.every(([, amount]) => Number.isInteger(Number(amount))) ? amounts : null
+}
+
+export const resolvedCoins = (item, currency) => item.isCoins ? resolvedCoinAmounts(item, currency) : null
+
+export const coinAmount = (amounts) => amounts.filter(([, amount]) => Number(amount) !== 0)
+  .map(([id, amount]) => currencyAmount(id, amount)).join(', ')
 
 function treasureText ({ treasure }) {
   if (!treasure) return null
   const coins = Object.keys(treasure.currency)
   const total = Object.fromEntries(coins.map((id) => [id, Number(treasure.currency[id]) || 0]))
   const lines = []
+  const containedCoins = []
   for (const item of treasure.items) {
-    if (item.isCoins && coins.every((id) => Number.isInteger(Number(item.value?.[id] ?? 0)))) {
-      for (const id of coins) total[id] += Number(item.value?.[id] ?? 0)
+    const amounts = resolvedCoins(item, treasure.currency)
+    if (amounts) {
+      for (const [id, amount] of amounts) total[id] += Number(amount)
+      if (item.containerName) containedCoins.push(itemLine(item))
     } else {
       lines.push(itemLine(item))
     }
   }
   const funds = coins.filter((id) => total[id] !== 0)
-    .map((id) => `${total[id]} ${game.i18n.localize(`DCC.CurrencyShort${id.toUpperCase()}`)}`).join(', ')
-  return printable([funds, ...lines].filter(Boolean).join('\n'))
+    .map((id) => currencyAmount(id, total[id])).join(', ')
+  return printable([funds, ...lines, ...containedCoins].filter(Boolean).join('\n'))
 }
 
 const abilities = [
@@ -163,7 +201,7 @@ const common = {
   Speed: field('stats.speed'),
   AC: field('stats.ac'),
   Init: field('stats.initiative'),
-  Attack: field('stats.attackBonus'),
+  Attack: combatField('stats.attackBonus'),
   'Crit Die': field('stats.critical.die'),
   'Crit Table': field('stats.critical.table'),
   Weapons: field('equipment.weapons', itemList),
@@ -183,10 +221,10 @@ const classCore = {
   'Languages 1': field('stats.languages', (value) => splitWords(value, 28)[0]),
   'Languages 2': field('stats.languages', (value) => splitWords(value, 28)[1]),
   Action: field('stats.actionDice'),
-  'M Attack': field('stats.adjustments.meleeAttack'),
-  'M Damage': field('stats.adjustments.meleeDamage'),
-  'R Attack': field('stats.adjustments.missileAttack'),
-  'R Damage': field('stats.adjustments.missileDamage')
+  'M Attack': combatField('stats.attackBonuses.meleeAttack'),
+  'M Damage': combatField('stats.attackBonuses.meleeDamage'),
+  'R Attack': combatField('stats.attackBonuses.missileAttack'),
+  'R Damage': combatField('stats.attackBonuses.missileDamage')
 }
 
 const portraitField = 'Character Portrait'
@@ -288,10 +326,10 @@ registerPdfSheetProfile({
     'Lucky roll': field('stats.birthAugur'),
     Languages: field('stats.languages'),
     'Action Dice': field('stats.actionDice'),
-    Melee: field('stats.adjustments.meleeAttack'),
-    'Melee dam': field('stats.adjustments.meleeDamage'),
-    'missile attack': field('stats.adjustments.missileAttack'),
-    'missile dam': field('stats.adjustments.missileDamage'),
+    Melee: combatField('stats.attackBonuses.meleeAttack'),
+    'Melee dam': combatField('stats.attackBonuses.meleeDamage'),
+    'missile attack': combatField('stats.attackBonuses.missileAttack'),
+    'missile dam': combatField('stats.attackBonuses.missileDamage'),
     Notes2: field('notes')
   }
 })

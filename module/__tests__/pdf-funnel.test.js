@@ -1,4 +1,5 @@
-import { beforeAll, expect, test } from 'vitest'
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import spanish from '../../lang/es.json'
 import { PDFDict, PDFDocument, PDFName, PDFNumber, PDFString, StandardFonts } from '../vendor/pdf-lib/pdf-lib.esm.min.mjs'
 import { fillFunnelPdf, getFunnelActors } from '../actor-sheet/pdf/funnel.mjs'
 import fieldNames from './fixtures/pdf-funnel-field-names.json'
@@ -8,13 +9,15 @@ async function sheet (names, setup) {
   const page = doc.addPage([1800, 1000])
   const form = doc.getForm()
   for (const [i, name] of names.entries()) {
-    const options = { x: 5 + i % 6 * 300, y: 5 + Math.floor(i / 6) * 45, width: 250, height: 36 }
+    const equipment = name.startsWith('Equipment')
+    const weapon = name.startsWith('Weapon')
+    const options = { x: 5 + i % 6 * 300, y: 5 + Math.floor(i / 6) * 45, width: weapon ? 106 : 250, height: weapon ? 14 : equipment ? 180 : 36 }
     if (/^(Law|Neutral|Chaos)[234]?$/.test(name)) form.createCheckBox(name).addToPage(page, options)
     else {
       const field = form.createTextField(name)
-      if (name.startsWith('Equipment')) field.enableMultiline()
+      if (equipment) field.enableMultiline()
       field.addToPage(page, options)
-      field.setFontSize(10)
+      field.setFontSize(weapon ? 12.24 : 10)
       if (name === 'Name') field.addToPage(page, { ...options, x: 5, y: 950 })
     }
   }
@@ -33,6 +36,8 @@ beforeAll(async () => {
   })
 })
 
+afterEach(() => vi.unstubAllGlobals())
+
 test('selects extant level-zero Player members in saved party order and refuses an empty export', async () => {
   const first = player('First', 'l')
   const second = player('Second', 'c')
@@ -48,20 +53,35 @@ test('selects extant level-zero Player members in saved party order and refuses 
 })
 
 test('fills four slots on one page with prepared data, quantities, and only known alignments', async () => {
+  vi.stubGlobal('game', { i18n: { localize: key => spanish[key] } })
+  const first = player('First', 'l')
+  first.items = [
+    { type: 'weapon', name: 'Two-handed sword', system: { damage: '1d10+2', container: 'chest' } },
+    { type: 'weapon', name: 'Long ornate lance', system: { damage: '(1d8)*2+1d6+3[subdual]', melee: true, thrown: true } },
+    { id: 'chest', type: 'container', name: 'An exceptionally long container name', system: {} }
+  ]
   const second = player('Second', 'not-an-alignment')
   Object.assign(second.system.details, { occupation: { value: 'Ropemaker' }, xp: { value: 0 }, notes: { value: 'Spare torch' } })
   second.system.attributes = { hp: { value: 1, max: 4 }, speed: { value: 30 }, init: { value: '+2' }, ac: { value: 11 } }
   second.system.abilities = { agl: { value: 9, effectiveValue: 13, mod: 1 } }
   second.system.saves = { ref: { value: 2 }, frt: { value: 0 }, wil: { value: -1 } }
   second.items = [
-    { type: 'equipment', name: 'Rope', system: { quantity: 2 } },
-    { type: 'armor', name: 'Shield', system: { quantity: 1, equipped: true } },
-    { type: 'weapon', name: 'Sling', system: { quantity: 1 } },
-    { type: 'weapon', name: 'Dagger', system: { quantity: 2 } },
-    { type: 'weapon', name: 'Club', system: { quantity: 1 } },
-    { type: 'weapon', name: 'Spare bow', system: { quantity: 1 } }
+    { type: 'armor', name: 'Shield', system: { quantity: 1, equipped: true, acBonus: '+1' } },
+    { id: 'sling', type: 'weapon', name: 'Sling', system: { quantity: 1, damage: '1d4' } },
+    { id: 'dagger', type: 'weapon', name: 'Dagger', system: { quantity: 2, damage: '1d4+2', container: 'pouch' } },
+    { type: 'weapon', name: 'Ceremonial spear with an exceptionally long name', system: { quantity: 1, damage: '1d4+1d6+3', melee: true, thrown: true, container: 'bag' } },
+    { type: 'weapon', name: 'Loose spear', system: { quantity: 1, damage: '1d6+0' } },
+    { type: 'weapon', name: 'Spare bow', system: { quantity: 1, damage: '1d6', container: 'bag' } },
+    { id: 'pouch', type: 'container', name: 'Pouch', system: { container: 'bag' } },
+    { id: 'bag', type: 'container', name: 'Bag', system: {} },
+    { id: 'rope', type: 'equipment', name: 'Rope', system: { quantity: 2, container: 'pouch' } },
+    { type: 'treasure', name: 'Gem', system: { container: 'bag' } },
+    { type: 'treasure', name: 'Loose gem', system: {} },
+    { type: 'treasure', name: 'Coin purse', system: { isCoins: true, value: { pp: '0', ep: '0', gp: '3', sp: '0', cp: '0' }, container: 'bag' } },
+    { type: 'treasure', name: 'Mixed purse', system: { isCoins: true, value: { pp: '0', ep: '0', gp: '3', sp: '1d6', cp: '0' } } },
+    { type: 'treasure', name: 'Empty purse', system: { isCoins: true, value: { pp: '0', ep: '0', gp: '0', sp: '0', cp: '0' } } }
   ]
-  const result = await fillFunnelPdf(source, [player('First', 'l'), second, player('Third', 'n'), player('Fourth', 'c')])
+  const result = await fillFunnelPdf(source, [first, second, player('Third', 'n'), player('Fourth', 'c')])
   const doc = await PDFDocument.load(result.bytes)
   const form = doc.getForm()
   expect(doc.getPageCount()).toBe(1)
@@ -82,13 +102,15 @@ test('fills four slots on one page with prepared data, quantities, and only know
     Reflex2: '+2',
     Fort2: '+0',
     Will2: '-1',
-    Equipment2: 'Shield\nRope ×2',
-    Weapon12: 'Sling',
-    Weapon22: 'Dagger ×2',
-    Weapon32: 'Club',
+    Equipment2: `Shield (+1)\nPouch [Bag]\nBag\nRope ×2 [Pouch]\nLoose spear (1d6)\nSpare bow (1d6) [Bag]\nGem [Bag]\nLoose gem\nCoin purse (3 ${spanish['DCC.CurrencyShortGP']}) [Bag]\nMixed purse\nEmpty purse`,
+    Weapons1: 'Two-handed sword (1d10+2)',
+    Weapon12: 'Sling (1d4)',
+    Weapon22: 'Dagger ×2 (1d4+2) [Pouch]',
     Notes2: 'Spare torch'
   }
   for (const [name, value] of Object.entries(expected)) expect(form.getTextField(`page1.${name}`).getText()).toBe(value)
+  expect(form.getTextField('page1.Weapon32').getText()).toMatch(/^Cer.*… \(C\. a C\.: 1d4\+1d6\+3\)$/)
+  expect(form.getTextField('page1.Weapons2').getText()).toMatch(/\(\(1d8\)\*2\+1d6\+3\[subdual\]\)$/)
   for (const name of ['Law', 'Neutral3', 'Chaos4']) expect(form.getCheckBox(`page1.${name}`).isChecked()).toBe(true)
   for (const name of ['Law2', 'Neutral2', 'Chaos2']) expect(form.getCheckBox(`page1.${name}`).isChecked()).toBe(false)
 })

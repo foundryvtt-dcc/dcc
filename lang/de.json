@@ -717,6 +717,7 @@
   "DCC.PdfFunnelEmpty": "Diese Gruppe hat keine Spielercharaktere der Stufe 0.",
   "DCC.PdfFunnelExport": "Trichter als PDF exportieren",
   "DCC.PdfFunnelUnsupported": "Wähle die offizielle leere, einseitige PDF-Vorlage von Goodman Games für vier Charaktere der Stufe 0 aus.",
+  "DCC.PdfMeleeShort": "Nahk.",
   "DCC.PdfPortraitFailed": "Der Text wurde gespeichert, aber das Porträt wurde nicht übernommen.",
   "DCC.PdfSheetFunnel": "Trichter (vier Charaktere der Stufe 0)",
   "DCC.PdfSheetZeroLevel": "Charakter der Stufe 0",
