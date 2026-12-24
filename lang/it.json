@@ -717,6 +717,7 @@
   "DCC.PdfFunnelEmpty": "Questo gruppo non ha personaggi giocanti di livello 0.",
   "DCC.PdfFunnelExport": "Esporta il funnel in PDF",
   "DCC.PdfFunnelUnsupported": "Scegli il modello PDF ufficiale di Goodman Games, vuoto e di una sola pagina, per quattro personaggi di livello 0.",
+  "DCC.PdfMeleeShort": "Mischia",
   "DCC.PdfPortraitFailed": "Il testo è stato salvato, ma il ritratto non è stato incluso.",
   "DCC.PdfSheetFunnel": "Funnel (quattro personaggi di livello 0)",
   "DCC.PdfSheetZeroLevel": "Personaggio di livello 0",

@@ -33,12 +33,15 @@ test('recognized blank single template fills shared but not class fields on a mo
     id: 'pdf-test-class',
     classId: 'pdf-test-class',
     signature: { all: ['Module Signature'] },
-    fields: { Name: values => values.identity.name, Optional: () => 'Unavailable' },
+    fields: { Name: values => values.identity.name, Optional: () => 'Unavailable', Attack: () => '+1d10+10' },
     classFields: { Mutations: () => 'Foreign data' },
     portraitField: 'Portrait'
   })
   const source = await sheet(['Module Signature', 'Name', 'Mutations'], (form, page) => {
     form.createButton('Portrait').addToPage('', page, { x: 25, y: 150, width: 80, height: 80 })
+    const attack = form.createTextField('Attack')
+    attack.addToPage(page, { x: 25, y: 120, width: 55, height: 22 })
+    attack.setFontSize(14)
   })
   const warnMismatch = vi.fn()
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -46,6 +49,7 @@ test('recognized blank single template fills shared but not class fields on a mo
   const { bytes, portraitFailed } = await fillCharacterPdf(source, actor, { warnMismatch, loadPortrait: () => portrait })
   const form = (await PDFDocument.load(bytes)).getForm()
   expect(form.getTextField('Name').getText()).toBe('Fenn')
+  expect(form.getTextField('Attack').getText()).toMatch(/…$/)
   expect(form.getTextField('Mutations').getText()).toBeUndefined()
   expect(form.getButton('Portrait').acroField.getWidgets()[0].getAppearances().normal.dict.lookup(PDFName.of('Resources'), PDFDict).has(PDFName.of('XObject'))).toBe(true)
   expect(portraitFailed).toBe(false)
@@ -55,6 +59,30 @@ test('recognized blank single template fills shared but not class fields on a mo
   const portraitOnly = await PDFDocument.load(bytes)
   portraitOnly.getForm().getTextField('Name').setText(undefined)
   await expect(fillCharacterPdf(await portraitOnly.save(), actor)).rejects.toMatchObject({ key: 'DCC.PdfTemplateNotBlank' })
+})
+
+test('preserves long Warrior attack formulas in the official-size fields', async () => {
+  vi.stubGlobal('CONFIG', { DCC: { critRanges: { 1: '19-20' } } })
+  const doc = await PDFDocument.create()
+  const page = doc.addPage()
+  const form = doc.getForm()
+  for (const [name, width, height] of [['Crit Range', 200, 27], ['M Attack', 55, 22], ['M Damage', 54, 24]]) {
+    const field = form.createTextField(name)
+    field.addToPage(page, { x: 25, y: 25, width, height })
+    if (name !== 'Crit Range') field.setFontSize(14)
+  }
+  const source = await doc.save()
+  const warrior = {
+    ...actor,
+    system: {
+      ...actor.system,
+      details: { ...actor.system.details, critRange: 1, attackDamageBonus: { melee: { value: '+1d10+3' } }, attackHitBonus: { melee: { value: '+1d10+10' } } }
+    }
+  }
+  const { bytes } = await fillCharacterPdf(source, warrior)
+  const filledForm = (await PDFDocument.load(bytes)).getForm()
+  expect(filledForm.getTextField('M Attack').getText()).toBe('+1d10+10')
+  expect(filledForm.getTextField('M Damage').getText()).toBe('+1d10+3')
 })
 
 test('rejects unknown and ambiguous templates', async () => {

@@ -717,6 +717,7 @@
   "DCC.PdfFunnelEmpty": "这个队伍中没有 0 级玩家角色。",
   "DCC.PdfFunnelExport": "将漏斗团导出为 PDF",
   "DCC.PdfFunnelUnsupported": "请选择 Goodman Games 官方的单页空白 PDF 模板，该模板可填写四个 0 级角色。",
+  "DCC.PdfMeleeShort": "近战",
   "DCC.PdfPortraitFailed": "文字已保存，但未嵌入肖像。",
   "DCC.PdfSheetFunnel": "漏斗团（四名 0 级角色）",
   "DCC.PdfSheetZeroLevel": "0 级角色",

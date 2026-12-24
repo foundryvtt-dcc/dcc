@@ -1,5 +1,5 @@
 import { collectPdfValues } from './collect.mjs'
-import { detectPdfSheetProfile, matchesPdfClass } from './profiles.mjs'
+import { detectPdfSheetProfile, matchesPdfClass, usesCompactCombatText } from './profiles.mjs'
 
 export class PdfExportError extends Error {
   constructor (key, cause) {
@@ -73,7 +73,7 @@ function appearanceSize (entry) {
   return Number([...appearance.matchAll(fontCommand)].at(-1)?.[1]) || 0
 }
 
-function fieldLayout (field, font) {
+function fieldLayout (field, font, maxSize = Infinity) {
   const { acroField } = field
   const multiline = field.isMultiline()
   const lineHeight = font.heightAtSize(1) * 1.2
@@ -86,7 +86,7 @@ function fieldLayout (field, font) {
     const rotate = (widget.getAppearanceCharacteristics()?.getRotation() ?? 0) % 180 !== 0
     const inset = 2 * (1 + (widget.getBorderStyle()?.getWidth() ?? 0))
     const height = (rotate ? rect.width : rect.height) - inset
-    const size = Math.max(1, Math.min(appearanceSize(widget) || fallback, height / minimumRow))
+    const size = Math.max(1, Math.min(appearanceSize(widget) || fallback, height / minimumRow, maxSize))
     return {
       widget,
       size,
@@ -136,22 +136,27 @@ function measureText (text, font, layout, display) {
   return rows.join('\n')
 }
 
-function fitText (text, font, layout, display) {
-  const normalized = text.replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
-  const fit = value => {
-    if (value.length > layout.maxLength) return null
-    const wrapped = measureText(value, font, layout, display)
-    return wrapped !== null && wrapped.length <= layout.maxLength ? wrapped : null
-  }
-  const full = fit(normalized)
+const normalizeText = text => text.replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
+const fullText = value => typeof value === 'string' ? value : value.text + (value.optionalSuffix ?? '')
+
+function tryFitText (text, font, layout, display) {
+  if (text.length > layout.maxLength) return null
+  const wrapped = measureText(text, font, layout, display)
+  return wrapped !== null && wrapped.length <= layout.maxLength ? wrapped : null
+}
+
+function fitText (text, font, layout, display, suffix = '') {
+  const normalized = normalizeText(text)
+  const fit = value => tryFitText(value, font, layout, display)
+  const full = fit(normalized + suffix)
   if (full !== null) return full
   const characters = Array.from(normalized.slice(0, layout.maxLength))
   let first = 0
   let last = characters.length
-  let clipped = fit('…') ?? ''
+  let clipped = fit('…' + suffix) ?? fit(suffix.trimStart()) ?? ''
   while (first <= last) {
     const midpoint = Math.floor((first + last) / 2)
-    const candidate = fit(characters.slice(0, midpoint).join('').trimEnd() + '…')
+    const candidate = fit(characters.slice(0, midpoint).join('').trimEnd() + '…' + suffix)
     if (candidate === null) last = midpoint - 1
     else {
       clipped = candidate
@@ -159,6 +164,24 @@ function fitText (text, font, layout, display) {
     }
   }
   return clipped
+}
+
+function fitCompactText (value, field, font, layout, display) {
+  const compact = fieldLayout(field, font, 8)
+  // Keep the full label where readable, then drop the container before shortening the weapon name.
+  for (const candidate of value.optionalSuffix ? [fullText(value), value.text] : [value.text]) {
+    const normalized = normalizeText(candidate)
+    for (const target of [layout, compact]) {
+      const fitted = tryFitText(normalized, font, target, display)
+      if (fitted !== null) return [fitted, target]
+    }
+  }
+  const suffix = [value.keepSuffix, value.bareSuffix].filter(Boolean).map(normalizeText)
+    .find(text => tryFitText(text.trimStart(), font, compact, display) !== null)
+  if (suffix) {
+    return [fitText(value.text.slice(0, -value.keepSuffix.length), font, compact, display, suffix), compact]
+  }
+  return [fitText(value.text, font, compact, display), compact]
 }
 
 function fontResources ({ pdf, doc, form }) {
@@ -204,7 +227,7 @@ function getLatinFontBytes () {
   return latinFontBytes
 }
 
-/** Fill existing fields in a verified document; values are text, checkbox state, or null. */
+/** Values are strings, { text, optionalSuffix?, keepSuffix?, bareSuffix? }, checkbox state, or null. */
 export async function writePdfFields (template, values, { portraitField, loadPortrait, loadFallbackFont } = {}) {
   const { pdf, doc, fields } = template
   const missing = []
@@ -222,8 +245,8 @@ export async function writePdfFields (template, values, { portraitField, loadPor
   const standardName = pdf.PDFName.of(standard.name)
   resources.set(standardName, standard.ref)
 
-  const textWrites = writes.filter(([, value]) => typeof value === 'string')
-  const needsUnicodeFont = textWrites.some(([, text]) => Array.from(text).some(character => !hasStandardGlyph(character)))
+  const textWrites = writes.filter(([, value]) => typeof value !== 'boolean').map(([, value]) => fullText(value))
+  const needsUnicodeFont = textWrites.some(text => Array.from(text).some(character => !hasStandardGlyph(character)))
   const candidates = [{ font: standard, hasGlyph: hasStandardGlyph }]
   if (needsUnicodeFont) {
     doc.registerFontkit(await getFontkit())
@@ -233,7 +256,7 @@ export async function writePdfFields (template, values, { portraitField, loadPor
     resources.set(resource, latin.ref)
     const hasLatinGlyph = glyphs(latin)
     candidates.push({ font: latin, hasGlyph: hasLatinGlyph })
-    const needsFallback = textWrites.some(([, text]) => Array.from(text).some(character =>
+    const needsFallback = textWrites.some(text => Array.from(text).some(character =>
       !hasStandardGlyph(character) && !hasLatinGlyph(character)))
     if (needsFallback && loadFallbackFont) {
       try {
@@ -260,7 +283,7 @@ export async function writePdfFields (template, values, { portraitField, loadPor
       field.defaultUpdateAppearances()
       continue
     }
-    const characters = Array.from(value)
+    const characters = Array.from(fullText(value))
     let chosen = candidates[0]
     let fewestMissing = Infinity
     for (const candidate of candidates) {
@@ -273,7 +296,10 @@ export async function writePdfFields (template, values, { portraitField, loadPor
     }
     const { font, hasGlyph } = chosen
     const display = text => Array.from(text, character => hasGlyph(character) ? character : '?').join('')
-    const layout = fieldLayout(field, font)
+    const original = fieldLayout(field, font)
+    const [text, layout] = typeof value === 'string'
+      ? [fitText(value, font, original, display), original]
+      : fitCompactText(value, field, font, original, display)
     // A field can have several widgets, with different sizes and alignment (notably HP).
     const setFont = (entry, size) => {
       const appearance = entry.getDefaultAppearance() ?? ''
@@ -281,7 +307,6 @@ export async function writePdfFields (template, values, { portraitField, loadPor
     }
     setFont(field.acroField, Math.min(11, ...layout.widgets.map(widget => widget.size)))
     for (const { widget, size } of layout.widgets) setFont(widget, size)
-    const text = fitText(value, font, layout, display)
     const visible = display(text)
     field.setText(visible)
     const alignment = pdf.PDFName.of('Q')
@@ -344,7 +369,10 @@ export async function fillCharacterPdf (bytes, actor, { loadPortrait, warnMismat
   const matches = matchesPdfClass(profile, values)
   if (!matches) warnMismatch?.()
   const mappings = matches ? { ...profile.fields, ...profile.classFields } : profile.fields
-  const fields = new Map(Object.entries(mappings).map(([name, read]) => [name, read(values, actor)]))
+  const fields = new Map(Object.entries(mappings).map(([name, read]) => {
+    const text = read(values, actor)
+    return [name, text && usesCompactCombatText(read) ? { text } : text]
+  }))
   for (const name of presets) {
     if (fields.get(name) == null) fields.set(name, '')
   }

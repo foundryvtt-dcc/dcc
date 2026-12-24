@@ -704,6 +704,7 @@
   "DCC.PdfFunnelEmpty": "Ce groupe ne compte aucun personnage joueur de niveau 0.",
   "DCC.PdfFunnelExport": "Exporter l’entonnoir en PDF",
   "DCC.PdfFunnelUnsupported": "Choisissez le modèle PDF officiel de Goodman Games, vierge et d’une seule page, pour quatre personnages de niveau 0.",
+  "DCC.PdfMeleeShort": "Mêlée",
   "DCC.PdfPortraitFailed": "Le texte a été enregistré, mais le portrait n’a pas été inclus.",
   "DCC.PdfSheetFunnel": "Entonnoir (quatre personnages de niveau 0)",
   "DCC.PdfSheetZeroLevel": "Personnage de niveau 0",

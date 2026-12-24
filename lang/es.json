@@ -717,6 +717,7 @@
   "DCC.PdfFunnelEmpty": "Este grupo no tiene personajes jugadores de nivel 0.",
   "DCC.PdfFunnelExport": "Exportar embudo a PDF",
   "DCC.PdfFunnelUnsupported": "Elige la plantilla PDF oficial de Goodman Games, en blanco y de una sola página, para cuatro personajes de nivel 0.",
+  "DCC.PdfMeleeShort": "C. a C.",
   "DCC.PdfPortraitFailed": "Se guardó el texto, pero no se incluyó el retrato.",
   "DCC.PdfSheetFunnel": "Embudo (cuatro personajes de nivel 0)",
   "DCC.PdfSheetZeroLevel": "Personaje de nivel 0",

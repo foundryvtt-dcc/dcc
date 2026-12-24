@@ -717,6 +717,7 @@
   "DCC.PdfFunnelEmpty": "W tej drużynie nie ma postaci graczy na poziomie 0.",
   "DCC.PdfFunnelExport": "Eksportuj funnel do PDF",
   "DCC.PdfFunnelUnsupported": "Wybierz oficjalny, pusty, jednostronicowy szablon PDF firmy Goodman Games dla czterech postaci na poziomie 0.",
+  "DCC.PdfMeleeShort": "Wręcz",
   "DCC.PdfPortraitFailed": "Tekst został zapisany, ale portret pominięto.",
   "DCC.PdfSheetFunnel": "Funnel (cztery postacie poziomu 0)",
   "DCC.PdfSheetZeroLevel": "Postać poziomu 0",

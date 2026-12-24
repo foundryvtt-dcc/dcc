@@ -16,7 +16,9 @@ Three unchanged official class templates contain known sample values, not person
 
 ### What fits on the sheet
 
-The template's boxes have a fixed size. Text that doesn't fit is shortened with an ellipsis where possible; the single-character export doesn't add pages. Characters not covered by the standard PDF font use a bundled full Noto Sans Latin font, for example `Ł`. A user-supplied fallback font can cover other scripts such as Chinese, Japanese, Korean or Hebrew. Characters neither font can display appear as `?` with a warning; the original characters remain in the PDF field value.
+The melee and missile attack and damage boxes use the prepared values shown on the Foundry character sheet. Weapon entries include their damage formulas (melee damage is labeled for weapons that can also be thrown), with a redundant trailing `+0` omitted; armor entries show their AC bonuses. An item in a container shows its immediate container in brackets, for example `Torch ×2 [Backpack]`. The Treasure total includes coins stored in containers.
+
+The template's boxes have a fixed size. Combat values and funnel weapon entries can use smaller text to fit. In funnel weapon slots, the damage formula takes priority over the container label and, if necessary, part of the name or the melee label. Text that still doesn't fit is shortened with an ellipsis where possible; the single-character export doesn't add pages. Characters not covered by the standard PDF font use a bundled full Noto Sans Latin font, for example `Ł`. A user-supplied fallback font can cover other scripts such as Chinese, Japanese, Korean or Hebrew. Characters neither font can display appear as `?` with a warning; the original characters remain in the PDF field value.
 
 If the template has a portrait box, the export can include the character's portrait, scaled down if needed. If the image can't be included, the text still exports.
 
@@ -24,7 +26,7 @@ If the template has a portrait box, the export can include the character's portr
 
 On the Party sheet, only the Judge can choose **Export funnel to PDF** from the sheet header menu. In the file picker, select the official blank, form-fillable Goodman Games 0-level PDF with four characters on one page.
 
-The export uses the party's existing level-zero **Player** members in roster order and skips everyone else. If there are no eligible characters, nothing is downloaded. The PDF holds up to four characters per page, with extra editable pages appended as needed. Each character's HP box shows their maximum hit points.
+The export uses the party's existing level-zero **Player** members in roster order and skips everyone else. If there are no eligible characters, nothing is downloaded. The PDF holds up to four characters per page, with extra editable pages appended as needed. Each character's HP box shows their maximum hit points. Equipment lists armor, other equipment, all weapons beyond the three weapon slots, and all treasure (including loose items), space permitting. Resolved coin items include nonzero denomination amounts. If any denomination on a coin item is still a roll formula, the whole item is listed by name without an amount.
 
 Your browser downloads `<Party Name>-funnel.pdf`.
 

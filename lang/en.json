@@ -701,6 +701,7 @@
   "DCC.PdfFunnelEmpty": "This party has no level-zero player characters.",
   "DCC.PdfFunnelExport": "Export funnel to PDF",
   "DCC.PdfFunnelUnsupported": "Choose the official blank, one-page Goodman Games PDF for four level-zero characters.",
+  "DCC.PdfMeleeShort": "Melee",
   "DCC.PdfPortraitFailed": "The text was saved, but the portrait was skipped.",
   "DCC.PdfSheetFunnel": "Funnel (four zero-level characters)",
   "DCC.PdfSheetZeroLevel": "Zero-level character",
