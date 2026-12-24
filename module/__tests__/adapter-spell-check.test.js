@@ -23,7 +23,7 @@ import '../__mocks__/foundry.js'
 import DCCActor from '../actor.js'
 import DCCItem from '../item.js'
 import { createSpellEvents } from '../adapter/spell-events.mjs'
-import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable, resolveDisapprovalTablePath, resolveMercurialMagicTableName } from '../adapter/spell-input.mjs'
+import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable, resolveDisapprovalTablePath, resolveMercurialMagicTableName, spellActionDice } from '../adapter/spell-input.mjs'
 import { clearAllTableCaches, disapprovalTableCache, mercurialMagicTableCache } from '../adapter/table-cache.mjs'
 import { promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { calculateSpellCheck as libCalcSpellCheckMock, rollSpellFumble, rollSpellFumbleWithModifier } from '../vendor/dcc-core-lib/index.js'
@@ -4274,4 +4274,76 @@ test('#923 an in-range cleric natural bumps disapproval exactly once', async () 
 
   gameSettingsGetMock.mockReset()
   findSpy.mockRestore()
+})
+
+// ── Several action dice on a spell (2d12) ───────────────────────────
+// A half-dice mercurial effect has the caster set 2d12 on the spell; the
+// adapter dropped the count and rolled 1d12.
+function makeNPCCaster () {
+  // noinspection JSCheckFunctionSignatures
+  const actor = new DCCActor()
+  actor.type = 'NPC'
+  actor.isNPC = true
+  actor.isPC = false
+  actor.system.class.patron = ''
+  actor.system.class.className = ''
+  actor.system.details.sheetClass = ''
+  return actor
+}
+
+test.each(['wizard', 'cleric', 'generic'])('a %s spell set to 2d12 rolls both dice', async (castingMode) => {
+  const actor = makeNPCCaster()
+  const spellItem = makeWizardSpellItem()
+  spellItem.system.config = { castingMode, inheritActionDie: false }
+  spellItem.system.spellCheck = { die: '2d12', value: '6' }
+  const { rolledFormulas, restore } = captureRollFormulas()
+
+  try {
+    await actor.rollSpellCheck({ spellItem })
+  } finally {
+    restore()
+  }
+
+  expect(rolledFormulas[0]).toMatch(/^2d12\+/)
+})
+
+test('2d12 picked in the modifier dialog rolls both dice', async () => {
+  promptRollModifierDialog.mockReset()
+  promptRollModifierDialog.mockResolvedValue({ actionDie: '2d12', modifierTotal: 6 })
+  const actor = makeNPCCaster()
+  const { rolledFormulas, restore } = captureRollFormulas()
+
+  try {
+    await actor.rollSpellCheck({ spellItem: makeWizardSpellItem(), showModifierDialog: true })
+  } finally {
+    restore()
+  }
+
+  expect(rolledFormulas[0]).toMatch(/^2d12\+/)
+})
+
+test('a stat block 2d20 is two actions, so a naked check rolls and offers 1d20', async () => {
+  promptRollModifierDialog.mockReset()
+  promptRollModifierDialog.mockImplementation(async (terms) => ({ actionDie: terms[0].formula, modifierTotal: 0 }))
+  const actor = makeNPCCaster()
+  actor.system.attributes.actionDice = { value: '2d20' }
+  const { rolledFormulas, restore } = captureRollFormulas()
+
+  try {
+    await actor.rollSpellCheck()
+    await actor.rollSpellCheck({ showModifierDialog: true })
+  } finally {
+    restore()
+  }
+
+  expect(promptRollModifierDialog.mock.calls[0][0][0].formula).toBe('1d20')
+  expect(rolledFormulas.filter(formula => formula.includes('d20'))).toHaveLength(2)
+  expect(rolledFormulas.every(formula => !formula.startsWith('2d20'))).toBe(true)
+})
+
+test('spellActionDice keeps the count of plain dice only', () => {
+  expect(spellActionDice('2d12')).toEqual({ actionDie: 'd12', actionDieCount: 2 })
+  expect(spellActionDice('1d20+1d4')).toEqual({ actionDie: 'd20', actionDieCount: 1 })
+  expect(spellActionDice('2d20kh')).toEqual({ actionDie: 'd20', actionDieCount: 1 })
+  expect(spellActionDice('')).toEqual({ actionDie: 'd20', actionDieCount: 1 })
 })

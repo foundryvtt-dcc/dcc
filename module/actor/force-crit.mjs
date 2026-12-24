@@ -25,24 +25,43 @@
  * @returns {number} The natural value the lib should classify against.
  */
 export function applyForceCritToFoundryRoll (foundryRoll, natural, options) {
-  if (options?.forceCrit && natural !== 1) {
+  const count = rolledDiceCount(foundryRoll.dice?.[0])
+  if (natural === count) return natural
+  if (options?.forceCrit) {
     // Land on the rolled die's own max face, not a literal 20 — a smaller
     // action die (multiple-action-dice slot, spells-only die) can't roll a
     // 20, and the faces-aware crit detection keys off the die max. Matches
     // the forceCrit rule in processSpellCheck and the design doc.
-    const critFace = foundryRoll.dice?.[0]?.faces || 20
-    const original = natural
-    foundryRoll.terms[0].results[0].result = critFace
-    foundryRoll.terms[0]._total = critFace
-    foundryRoll._total += critFace - original
-    return critFace
+    return setEveryDie(foundryRoll, natural, foundryRoll.dice?.[0]?.faces || 20, count)
   }
-  if (options?.forceFumble && natural !== 1) {
-    const original = natural
-    foundryRoll.terms[0].results[0].result = 1
-    foundryRoll.terms[0]._total = 1
-    foundryRoll._total += 1 - original
-    return 1
+  if (options?.forceFumble) {
+    return setEveryDie(foundryRoll, natural, 1, count)
   }
   return natural
+}
+
+/**
+ * How many dice of a Foundry die term count toward its total: 2 for `2d12`,
+ * 1 for `1d20` and for `2d20kh` (the dropped die is inactive).
+ *
+ * @param {Die} [die]
+ * @returns {number}
+ */
+export function rolledDiceCount (die) {
+  return die?.results?.filter?.(result => result.active !== false).length || 1
+}
+
+/**
+ * Put every counted die of the roll's first term on `face`.
+ * @private
+ */
+function setEveryDie (foundryRoll, natural, face, count) {
+  const term = foundryRoll.terms[0]
+  for (const result of term.results) {
+    if (result.active !== false) result.result = face
+  }
+  const total = face * count
+  term._total = total
+  foundryRoll._total += total - natural
+  return total
 }

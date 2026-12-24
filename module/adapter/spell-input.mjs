@@ -55,7 +55,7 @@ import { actorToCharacter } from './character-accessors.mjs'
 import { disapprovalTableCache, mercurialMagicTableCache } from './table-cache.mjs'
 import { normalizeLibDie } from './attack-input.mjs'
 import { normalizeSpellLevel } from '../spell-check-success.mjs'
-import { MERCURIAL_MAGIC_TABLE_NAME, docNameMatches, findPackEntryByName, getMercurialSpecial, hasClassMercurialMagicTable, resolveMercurialMagicRollTable, resolveMercurialMagicTableName } from '../utilities.js'
+import { MERCURIAL_MAGIC_TABLE_NAME, docNameMatches, findPackEntryByName, getMercurialSpecial, getSingleActionDie, hasClassMercurialMagicTable, resolveMercurialMagicRollTable, resolveMercurialMagicTableName } from '../utilities.js'
 
 // Re-exported so existing importers of the name resolver keep working.
 export { resolveMercurialMagicTableName }
@@ -90,11 +90,29 @@ function deriveSpellId (spellItem) {
   return spellItem?.id || spellItem?.name || 'generic-spell-check'
 }
 
-function deriveActionDie (actor, spellItem) {
-  return normalizeLibDie(
+/**
+ * Lib action-die input for a spell check, keeping the dice count: a spell
+ * set to `2d12` rolls both dice. `normalizeLibDie` drops the count, which is
+ * right for a stat block's `2d20` (two actions), so pass the actor's own
+ * action dice through `getSingleActionDie` first. Only a plain `NdM` keeps
+ * its count; one with a dice modifier (`2d20kh`) rolls a single die.
+ *
+ * @param {string} formula
+ * @returns {{actionDie: string, actionDieCount: number}}
+ */
+export function spellActionDice (formula) {
+  const count = /^\s*(\d+)d\d+(?![a-z0-9<>=!])/i.exec(String(formula ?? ''))?.[1]
+  return {
+    actionDie: normalizeLibDie(formula),
+    actionDieCount: Math.max(1, Number(count) || 1)
+  }
+}
+
+function deriveActionDice (actor, spellItem) {
+  return spellActionDice(
     spellItem?.system?.spellCheck?.die ||
     actor.system.class?.spellCheckOverrideDie ||
-    actor.system.attributes?.actionDice?.value
+    getSingleActionDie(actor.system.attributes?.actionDice?.value)
   )
 }
 
@@ -187,7 +205,7 @@ export function buildSpellbookEntry (spellItem, spellId) {
 export function buildSpellCastInput (actor, spellItem, options = {}) {
   const { abilityId, abilityScore, abilityModifier } = deriveAbility(actor, options)
   const casterLevel = Number(actor.system.details?.level?.value ?? 0)
-  const actionDie = deriveActionDie(actor, spellItem)
+  const actionDice = deriveActionDice(actor, spellItem)
   const spell = buildSpellDefinition(spellItem)
 
   return {
@@ -197,7 +215,7 @@ export function buildSpellCastInput (actor, spellItem, options = {}) {
     casterLevel,
     abilityScore,
     abilityModifier,
-    actionDie
+    ...actionDice
   }
 }
 
@@ -323,12 +341,12 @@ export function buildSpellCheckArgs (actor, spellItem, options = {}) {
     }
   }
 
-  const actionDie = deriveActionDie(actor, spellItem)
+  const actionDice = deriveActionDice(actor, spellItem)
   const abilityId = options.abilityId || profile.spellCheckAbility
 
   const input = {
     spell,
-    actionDie
+    ...actionDice
   }
 
   // Session 5 — spellburn commitment. The caller (not wired yet to the
