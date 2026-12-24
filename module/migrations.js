@@ -1,6 +1,7 @@
 /* global CONST, foundry, game, ui */
 
 import { getSingleActionDie, inferWeaponDie } from './utilities.js'
+import { levelZeroClericReset, levelZeroSheetUpdate } from './level-zero-sheet.mjs'
 import { strayElfDetectSecretDoorsReset } from './stray-elf-detect-secret-doors.mjs'
 
 /**
@@ -97,8 +98,12 @@ async function buildClassNameLookup () {
  * `aggregate.hp` bar (#911) when their bar1 is still the system default.
  * A separate ceiling from 0.74 so worlds already swept for #962 still adopt
  * the bar.
+ *
+ * 0.76: level-zero characters with no sheet of their own move to the Generic
+ * sheet, and DCC core book pregens that had turned into Clerics turn back
+ * (see `level-zero-sheet.mjs`).
  */
-export const NEEDS_MIGRATION_VERSION = 0.75
+export const NEEDS_MIGRATION_VERSION = 0.76
 
 /**
  * World settings whose default changed from `false` to `true` in 0.74
@@ -601,6 +606,10 @@ export const migrateActorData = async function (actor) {
         updateData[`system.skills.detectSecretDoors.${key}`] = value
       }
     }
+  }
+
+  if (currentVersion < 0.76) {
+    Object.assign(updateData, levelZeroSheetUpdate(actor._source) ?? levelZeroClericReset(actor._source))
   }
 
   // Adopt the Party aggregate bar on the prototype token (#911), mirroring
