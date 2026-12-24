@@ -31,8 +31,14 @@ import { UNTRAINED_SKILL_DIE } from '../utilities.js'
  * - merges resolved coin-treasure items into `system.currency` and deletes them;
  * - repairs items whose `img` is missing or the default mystery-man icon.
  *
+ * None of these are written when `canSave` is false (a locked compendium, or a
+ * user who only observes the actor): Foundry rejects the save, and the rejection
+ * would stop the sheet from opening. Empty items are then only hidden, and coin
+ * items are listed as treasure.
+ *
  * @param {Actor} actor - the sheet's `options.document`.
  * @param {object} [deps] - injectable Foundry globals (default to the live ones).
+ * @param {boolean} [deps.canSave] - whether this user can save changes to the actor.
  * @param {object} [deps.TextEditor] - `foundry.applications.ux.TextEditor`.
  * @param {(type: string) => string} [deps.imageForItem] - item-type → icon path.
  * @param {object} [deps.i18n] - `game.i18n` (only `.localize` is used).
@@ -40,6 +46,7 @@ import { UNTRAINED_SKILL_DIE } from '../utilities.js'
  * @returns {Promise<object>} the inventory context merged into the sheet context.
  */
 export async function prepareItems (actor, {
+  canSave = true,
   TextEditor = globalThis.foundry?.applications?.ux?.TextEditor,
   imageForItem = (type) => EntityImages.imageForItem(type),
   i18n = globalThis.game?.i18n,
@@ -86,7 +93,7 @@ export async function prepareItems (actor, {
     // overrides and all) is too destructive — the trash control with its
     // confirm dialog is the removal path for weapons.
     if (removeEmptyItems && i.type !== 'weapon' && i.system.quantity !== undefined && i.system.quantity <= 0) {
-      await actor.deleteEmbeddedDocuments('Item', [i._id])
+      if (canSave) await actor.deleteEmbeddedDocuments('Item', [i._id])
       continue
     }
 
@@ -199,7 +206,7 @@ export async function prepareItems (actor, {
     } else if (i.type === 'treasure') {
       let treatAsCoins = false
 
-      if (i.system.isCoins) {
+      if (i.system.isCoins && canSave) {
         // Safe to treat as coins if the item's value is resolved
         const item = actor.items.get(i._id)
         if (!item.needsValueRoll()) {

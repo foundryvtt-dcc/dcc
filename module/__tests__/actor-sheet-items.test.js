@@ -194,6 +194,22 @@ describe('prepareItems — treasure and coins', () => {
     )
   })
 
+  test('writes nothing when the actor cannot be saved, and lists coins as treasure', async () => {
+    const actor = makeActor({
+      config: { removeEmptyItems: true },
+      currency: { pp: 0, ep: 0, gp: 0, sp: 0, cp: 0 },
+      items: [
+        coinItem({ pp: 0, ep: 0, gp: 0, sp: 0, cp: 25 }),
+        item('equipment', { quantity: 0 })
+      ]
+    })
+    const ctx = await prepareItems(actor, { ...makeDeps(), canSave: false })
+    expect(ctx['equipment.treasure']).toHaveLength(1)
+    expect(ctx['equipment.equipment']).toHaveLength(0)
+    expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled()
+    expect(actor.update).not.toHaveBeenCalled()
+  })
+
   test('keeps an unresolved coin item as treasure (needsValueRoll true)', async () => {
     const actor = makeActor({
       currency: { pp: 0, ep: 0, gp: 0, sp: 0, cp: 0 },

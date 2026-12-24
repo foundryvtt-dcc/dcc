@@ -229,7 +229,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       this.options.classes.push(this.options.document.type === 'Player' ? 'pc' : 'npc')
     }
 
-    const preparedItems = await prepareItems(this.options.document)
+    const preparedItems = await prepareItems(this.options.document, { canSave: this.isEditable })
 
     const actor = this.options.document
     foundry.utils.mergeObject(context, {
