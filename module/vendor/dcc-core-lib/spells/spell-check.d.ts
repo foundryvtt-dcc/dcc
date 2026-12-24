@@ -29,6 +29,8 @@ export interface SpellCheckInput {
     situationalModifiers?: LegacyRollModifier[];
     /** Action die override (if not d20) */
     actionDie?: DieType;
+    /** How many action dice to roll and add together (default 1) */
+    actionDieCount?: number;
     /** Result table for spell effects (pre-loaded) */
     resultTable?: TieredTable;
     /** Fumble table (pre-loaded) */

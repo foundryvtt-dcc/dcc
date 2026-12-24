@@ -254,6 +254,30 @@ export function calculateDisapprovalIncrease(natural, profile, disapprovalRange 
     return natural <= Math.max(1, disapprovalRange) ? 1 : 0;
 }
 // =============================================================================
+// Critical / Fumble Detection
+// =============================================================================
+/**
+ * Is this spell check a fumble? That is the lowest roll the dice can make:
+ * a natural 1 on one die, a 2 on two dice.
+ *
+ * @param natural - The dice total before modifiers
+ * @param count - How many dice were rolled
+ */
+export function isSpellCheckFumble(natural, count = 1) {
+    return natural === count;
+}
+/**
+ * Is this spell check a critical? That is the highest roll the dice can
+ * make: a natural 20 on 1d20, a 24 on 2d12.
+ *
+ * @param natural - The dice total before modifiers
+ * @param faces - The number of faces on each die
+ * @param count - How many dice were rolled
+ */
+export function isSpellCheckCritical(natural, faces, count = 1) {
+    return natural === faces * count;
+}
+// =============================================================================
 // Main Spell Casting Function
 // =============================================================================
 /**
@@ -277,8 +301,9 @@ export function castSpell(input, options = {}, events) {
     const modifiers = buildSpellCheckModifiers(input);
     // Determine die (default d20)
     const die = input.actionDie ?? "d20";
+    const dieCount = Math.max(1, Math.trunc(input.actionDieCount ?? 1));
     // Build formula
-    const formula = buildFormula(die, 1, modifiers);
+    const formula = buildFormula(die, dieCount, modifiers);
     // Evaluate roll if needed
     const rollOptions = {
         mode: options.mode ?? "evaluate",
@@ -297,7 +322,9 @@ export function castSpell(input, options = {}, events) {
         }
     }
     // Determine critical/fumble
-    const fumble = natural !== undefined && natural === 1;
+    const fumble = natural !== undefined && isSpellCheckFumble(natural, dieCount);
+    // A fumble on several dice counts as a natural 1, though it totals more
+    const effectiveNatural = fumble ? 1 : natural;
     // DCC RAW (core rulebook, cleric magic): a natural roll inside the
     // disapproval range is an automatic failure, even when the total would
     // otherwise succeed. A natural roll inside the caster's
@@ -309,7 +336,9 @@ export function castSpell(input, options = {}, events) {
         input.disapprovalRange !== undefined &&
         natural !== undefined &&
         natural <= input.disapprovalRange;
-    const critical = !disapprovalAutoFail && natural !== undefined && natural === getDieFaces(die);
+    const critical = !disapprovalAutoFail &&
+        natural !== undefined &&
+        isSpellCheckCritical(natural, getDieFaces(die), dieCount);
     // Natural 1 on a spell check is a fumble. Per DCC RAW (core rulebook,
     // spell-check chapter), a fumble eliminates modifiers — the total used
     // for result-table lookup is exactly 1, not `natural + modifiers`. This
@@ -344,9 +373,9 @@ export function castSpell(input, options = {}, events) {
     const spellLost = tier !== undefined && isSpellLostResult(resultEntry, tier, input.casterProfile);
     // Check for corruption trigger
     const corruptionTriggered = !options.skipCorruption &&
-        triggersCorruption(resultEntry, natural, input.casterProfile);
+        triggersCorruption(resultEntry, effectiveNatural, input.casterProfile);
     // Calculate disapproval increase
-    const disapprovalIncrease = calculateDisapprovalIncrease(natural, input.casterProfile, input.disapprovalRange);
+    const disapprovalIncrease = calculateDisapprovalIncrease(effectiveNatural, input.casterProfile, input.disapprovalRange);
     let newDisapprovalRange;
     if (input.casterProfile.usesDisapproval && input.disapprovalRange !== undefined) {
         newDisapprovalRange = input.disapprovalRange + disapprovalIncrease;
