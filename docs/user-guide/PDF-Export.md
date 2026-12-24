@@ -26,7 +26,7 @@ If the template has a portrait box, the export can include the character's portr
 
 On the Party sheet, only the Judge can choose **Export funnel to PDF** from the sheet header menu. In the file picker, select the official blank, form-fillable Goodman Games 0-level PDF with four characters on one page.
 
-The export uses the party's existing level-zero **Player** members in roster order and skips everyone else. If there are no eligible characters, nothing is downloaded. The PDF holds up to four characters per page, with extra editable pages appended as needed. Each character's HP box shows their maximum hit points. Equipment lists armor, other equipment, all weapons beyond the three weapon slots, and all treasure (including loose items), space permitting. Resolved coin items include nonzero denomination amounts. If any denomination on a coin item is still a roll formula, the whole item is listed by name without an amount.
+The export uses the party's existing level-zero **Player** members in roster order and skips everyone else. If there are no eligible characters, nothing is downloaded. The PDF holds up to four characters per page, with extra editable pages appended as needed. Each character's HP box shows their maximum hit points. Equipment lists the character's own money first, then armor, other equipment, all weapons beyond the three weapon slots, and all treasure (including loose items), space permitting. Resolved coin items include nonzero denomination amounts. If any denomination on a coin item is still a roll formula, the whole item is listed by name without an amount.
 
 Your browser downloads `<Party Name>-funnel.pdf`.
 
