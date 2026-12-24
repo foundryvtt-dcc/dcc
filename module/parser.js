@@ -188,6 +188,11 @@ async function createActors (type, folderId, actorData) {
     // Enable Compute AC for imported player actors since they have armor items
     if (type === 'Player') {
       parsedCharacter['config.computeAC'] = true
+
+      // A level-zero character has no class. Marking it as such puts it on the
+      // Generic sheet (see `level-zero-sheet.mjs`); left empty, it opened on
+      // the Cleric sheet and became a Cleric.
+      if (!parsedCharacter['class.className']) parsedCharacter['details.sheetClass'] = 'Zero'
     }
 
     // Create the actor
