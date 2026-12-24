@@ -100,6 +100,10 @@ test.describe('DCC Actor Importer', () => {
         // the parsed price instead of it being baked into the name.
         const honey = byName('Jar of honey')
         observed.honey = honey ? { type: honey.type, gp: honey.system.value.gp } : null
+        // A level-zero character opens on the Generic sheet, not as a Cleric.
+        await actor.sheet.render(true)
+        observed.levelZero = [actor.sheet.constructor.name, actor.system.class.className, actor.system.details.sheetClass]
+        await actor.sheet.close()
         observed.hasPricedNames = actor.items.some(i => / \(\d+ (?:pp|ep|gp|sp|cp)\)/.test(i.name))
       } finally {
         if (actor) await actor.delete().catch(() => {})
@@ -114,5 +118,6 @@ test.describe('DCC Actor Importer', () => {
     expect(result.rations).toEqual({ type: 'equipment' })
     expect(result.honey).toEqual({ type: 'equipment', gp: '25' })
     expect(result.hasPricedNames).toBe(false)
+    expect(result.levelZero).toEqual(['DCCActorSheetGeneric', 'Zero-Level', 'Generic'])
   })
 })
