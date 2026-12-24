@@ -4,7 +4,7 @@ NPCs can roll a morale check: 1d20 plus their Will save, against DC 11. On a suc
 
 ## From the NPC sheet
 
-The **Combat Basics** box on the NPC sheet has a **Morale** row. The value next to it is the morale modifier, which is the NPC's Will save; change the Will save to change it.
+The **Combat Basics** box on the NPC sheet has a **Morale** row. The value next to it is the morale modifier, which is the NPC's Will save; change the Will save to change it. If the Will save is blank (an immune creature, for example), the morale value is blank too, and the check rolls at +0.
 
 * **Click Morale** to roll.
 * **Ctrl/Command-click Morale** to open the roll modifier dialog. It has a **Situational** line for the judge's adjustment (for example, a fearsome leader or a hopeless fight). The situational adjustment is capped at ±4; if you enter more, the roll uses the cap and a notification says so. See [Modifying Rolls with Ctrl/Command Click](Modifying-Rolls-or-using-Spellburn-with-Ctrl-Command-Click.md).

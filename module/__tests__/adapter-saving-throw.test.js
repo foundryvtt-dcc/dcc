@@ -160,6 +160,24 @@ test('adapter path opens RollModifierDialog when showModifierDialog is true', as
   expect(dialogMod.value).toBe(5)
 })
 
+test('a blank (null) save rolls as +0, with and without the dialog', async () => {
+  const originalValue = actor.system.saves.wil.value
+  actor.system.saves.wil.value = null
+  try {
+    global.dccRollCreateRollMock.mockClear()
+    rollToMessageMock.mockClear()
+
+    await actor.rollSavingThrow('wil')
+    expect(rollToMessageMock.mock.calls[0][0].flags['dcc.libResult'].formula).not.toMatch(/NaN|null/)
+
+    await actor.rollSavingThrow('wil', { showModifierDialog: true })
+    const terms = global.dccRollCreateRollMock.mock.calls[0][0]
+    expect(terms.find(t => t.type === 'Modifier').formula).toBe('+0')
+  } finally {
+    actor.system.saves.wil.value = originalValue
+  }
+})
+
 test('dialog path subtracts a die typed into the dialog (#1153)', async () => {
   rollToMessageMock.mockClear()
   global.dccRollCreateRollMock.mockImplementationOnce(() => ({

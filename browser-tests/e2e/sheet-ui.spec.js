@@ -141,6 +141,32 @@ test.describe('DCC Sheet UI', () => {
     expect(lib.dc).toBe(11)
   })
 
+  test('a blank NPC save shows as blank, survives an edit and rolls as +0', async ({ page }) => {
+    await page.evaluate(() => Actor.create({ name: 'SMOKE Blank Save', type: 'NPC', system: { saves: { frt: { value: 3 }, wil: { value: null } } } }))
+    await openActorSheet(page, 'SMOKE Blank Save')
+    const sheet = page.locator('.dcc.actor.sheet')
+    const willSave = sheet.locator('input[name="system.saves.wil.value"]')
+    await expect(willSave).toHaveValue('')
+    await expect(sheet.locator('.morale-modifier')).toHaveValue('')
+    await expect(sheet.locator('input[name="system.saves.frt.value"]')).toHaveValue('+3')
+
+    // Any edit submits the whole form, blank save included
+    await sheet.locator('input[name="system.saves.frt.value"]').fill('4')
+    await sheet.locator('input[name="system.saves.frt.value"]').press('Tab')
+    await expect.poll(() => page.evaluate(() => {
+      const { frt, wil } = game.actors.getName('SMOKE Blank Save').system.saves
+      return [frt.value, wil.value]
+    })).toEqual([4, null])
+    await expect(willSave).toHaveValue('')
+
+    await clickRollAndExpectChat(page, '.dcc.actor.sheet .saving-throw-box[data-save="wil"] [data-action="rollSavingThrow"]', 'Will save')
+    const { lib, rollTotal } = await page.evaluate(() => {
+      const message = game.messages.contents.at(-1)
+      return { lib: message.flags.dcc.libResult, rollTotal: message.rolls[0].total }
+    })
+    expect(rollTotal).toBe(lib.natural)
+  })
+
   test('NPC sheet controls do not offer PDF export (#937)', async ({ page }) => {
     await page.evaluate(() => Actor.create({ name: 'V14 PDF NPC', type: 'NPC' }))
     await openActorSheet(page, 'V14 PDF NPC')
