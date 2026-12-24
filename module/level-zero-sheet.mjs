@@ -30,8 +30,9 @@ export function levelZeroSheetUpdate (source) {
 /**
  * The update that turns an imported DCC core book level-zero pregen back from
  * the Cleric it became when opened, or `null` when it doesn't apply. Limited to
- * actors that came from that compendium, are still level 0 and never had a
- * sheet chosen for them, so a character made as a Cleric is not touched.
+ * actors that came from that compendium, are still level 0, never had a sheet
+ * chosen for them and show no sign of play as a Cleric (a deity or a spell).
+ * Choosing the Cleric sheet undoes it.
  *
  * @param {object} source - raw actor data (`actor._source`).
  * @returns {object|null}
@@ -41,6 +42,7 @@ export function levelZeroClericReset (source) {
   if (!source._stats?.compendiumSource?.startsWith(CORE_BOOK_PREGENS)) return null
   const details = source.system?.details
   if (details?.sheetClass?.toLowerCase() !== 'cleric' || Number(details.level?.value) !== 0) return null
+  if (source.system.class?.deity || source.items?.some((item) => item.type === 'spell')) return null
   return {
     'flags.core.sheetClass': GENERIC_SHEET,
     'system.details.sheetClass': 'Generic',

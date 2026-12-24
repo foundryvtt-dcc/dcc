@@ -35,5 +35,8 @@ describe('levelZeroClericReset', () => {
     expect(levelZeroClericReset(actor({ sheetClass: 'Cleric' }))).toBeNull()
     expect(levelZeroClericReset(actor({ sheetClass: 'Cleric', from: PREGEN, level: 1 }))).toBeNull()
     expect(levelZeroClericReset(actor({ sheetClass: 'Cleric', from: PREGEN, assigned: 'dcc.DCCActorSheetCleric' }))).toBeNull()
+    const played = actor({ sheetClass: 'Cleric', from: PREGEN })
+    expect(levelZeroClericReset({ ...played, items: [{ type: 'spell' }] })).toBeNull()
+    expect(levelZeroClericReset({ ...played, system: { ...played.system, class: { deity: 'Shul' } } })).toBeNull()
   })
 })
