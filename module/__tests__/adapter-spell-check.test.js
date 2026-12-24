@@ -23,7 +23,7 @@ import '../__mocks__/foundry.js'
 import DCCActor from '../actor.js'
 import DCCItem from '../item.js'
 import { createSpellEvents } from '../adapter/spell-events.mjs'
-import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable, resolveMercurialMagicTableName } from '../adapter/spell-input.mjs'
+import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable, resolveDisapprovalTablePath, resolveMercurialMagicTableName } from '../adapter/spell-input.mjs'
 import { clearAllTableCaches, disapprovalTableCache, mercurialMagicTableCache } from '../adapter/table-cache.mjs'
 import { promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { calculateSpellCheck as libCalcSpellCheckMock, rollSpellFumble, rollSpellFumbleWithModifier } from '../vendor/dcc-core-lib/index.js'
@@ -2645,6 +2645,26 @@ test('loadDisapprovalTable resolves a Babele-translated pack entry by its origin
 
   expect(libTable?.entries).toHaveLength(2)
   expect(pack.getDocument).toHaveBeenCalledWith('pack-doc-de')
+
+  CONFIG.DCC.disapprovalPacks = originalPacks
+  game.packs = originalGamePacks
+})
+
+test('loadDisapprovalTable resolves the bare table name a new character starts with', async () => {
+  const originalPacks = CONFIG.DCC.disapprovalPacks
+  const originalGamePacks = game.packs
+  clearAllTableCaches()
+  const pack = {
+    index: [{ _id: 'pack-doc-de', name: 'Missbilligung', originalName: 'Disapproval' }],
+    getDocument: vi.fn().mockResolvedValue(makeDisapprovalSourceTable('pack-doc-de', 'Missbilligung'))
+  }
+  CONFIG.DCC.disapprovalPacks = { packs: ['dcc-core-book.dcc-core-disapproval'] }
+  game.packs = { get: vi.fn().mockReturnValue(pack) }
+
+  // The sheet's table list selects by this path.
+  expect(resolveDisapprovalTablePath('Disapproval')).toBe('dcc-core-book.dcc-core-disapproval.Missbilligung')
+  const libTable = await loadDisapprovalTable(makeDisapprovalActor('Disapproval'))
+  expect(libTable?.entries).toHaveLength(2)
 
   CONFIG.DCC.disapprovalPacks = originalPacks
   game.packs = originalGamePacks

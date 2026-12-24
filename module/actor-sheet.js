@@ -12,6 +12,7 @@ import { applyActiveVariantSheetTheme } from './extension-api.mjs'
 import { prepareAbilityEffects, prepareAttackBonusEffects, prepareSaveEffects, prepareAttributeEffects } from './actor-sheet/effects.mjs'
 import { prepareItems } from './actor-sheet/items.mjs'
 import { prepareNotes, prepareCorruption, prepareImage, prepareCompendiumLinks, prepareActionDiceContext } from './actor-sheet/presentation.mjs'
+import { resolveDisapprovalTablePath } from './adapter/spell-input.mjs'
 import { getCombatantForActor, toggleActionDiePip } from './action-dice-tracker.mjs'
 import { findDataset, buildDragStartData } from './actor-sheet/drag-drop.mjs'
 import { handleContainerDrop, dropActiveEffect } from './actor-sheet/drop.mjs'
@@ -242,6 +243,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       compendiumLinks: prepareCompendiumLinks(),
       config: CONFIG.DCC,
       corruptionHTML: await prepareCorruption(actor),
+      disapprovalTablePath: resolveDisapprovalTablePath(actor.system.class?.disapprovalTable),
       documentType: 'Actor',
       effects: this.options.document.effects,
       incomplete: {},

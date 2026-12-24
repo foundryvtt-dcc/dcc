@@ -2765,7 +2765,7 @@ test.describe('DCC Adapter Dispatch Validation', () => {
     })
 
     test('cleric cast without a configured disapproval table emits reason=noDisapprovalTable', async ({ page }) => {
-      // Cleric actor with no `disapprovalTable` set — adapter path
+      // Cleric actor with an empty `disapprovalTable` — adapter path
       // continues (not legacy) and posts the disapproval roll without a
       // result. The reason log is the telemetry, emitted only when a
       // disapproval roll actually happens: automation on, natural in range
@@ -2775,7 +2775,7 @@ test.describe('DCC Adapter Dispatch Validation', () => {
           name: 'P1 Spell NoDisapproval',
           type: 'Player',
           system: {
-            class: { className: 'Cleric', disapproval: 20 },
+            class: { className: 'Cleric', disapproval: 20, disapprovalTable: '' },
             details: { sheetClass: 'Cleric' }
           }
         })

@@ -456,6 +456,29 @@ function toLibMercurialTable (foundryTable) {
 }
 
 /**
+ * The full path of a disapproval table that is stored by name only, which is
+ * how a new character starts (`Disapproval`): the key of the matching entry in
+ * the sheet's table list, `<pack>.<table>` or a world table's name. Anything
+ * already resolved, or matching no table, is returned unchanged.
+ *
+ * @param {string} tableName - `system.class.disapprovalTable`.
+ * @returns {string}
+ */
+export function resolveDisapprovalTablePath (tableName) {
+  if (!tableName) return tableName
+  const listed = CONFIG.DCC?.disapprovalTables?.[tableName]
+  if (listed) return listed.path
+  const packs = CONFIG.DCC?.disapprovalPacks?.packs ?? []
+  if (packs.some((packName) => tableName.startsWith(`${packName}.`))) return tableName
+  // Babele-aware: the list above is keyed by translated names (issue #799).
+  for (const packName of packs) {
+    const entry = findPackEntryByName(game.packs?.get?.(packName), tableName)
+    if (entry) return `${packName}.${entry.name}`
+  }
+  return tableName
+}
+
+/**
  * Load the actor's configured disapproval table and convert it to
  * the lib's `SimpleTable` shape. Reads from the compendium pack
  * registry (`CONFIG.DCC.disapprovalPacks`) first, then falls back
@@ -478,7 +501,7 @@ function toLibMercurialTable (foundryTable) {
  * @returns {Promise<Object|null>}
  */
 export async function loadDisapprovalTable (actor) {
-  const tableName = actor?.system?.class?.disapprovalTable
+  const tableName = resolveDisapprovalTablePath(actor?.system?.class?.disapprovalTable)
   if (!tableName) return null
 
   // Cache hit — same tableName returns the same lib SimpleTable until a
