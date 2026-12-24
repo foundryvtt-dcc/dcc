@@ -81,7 +81,9 @@ class DCCSheet extends DCCActorSheet {
   async _prepareContext (options) {
     const context = await super._prepareContext(options)
     const classId = this.constructor.CLASS_ID
-    if (classId) {
+    // Foundry rejects saves to a locked compendium or by an observer, and the
+    // rejection would stop the sheet from opening.
+    if (classId && this.isEditable) {
       const result = await applyClassDefaults(this.options.document, classId)
       if (result === 'initialized') {
         const created = await applyClassStartingItems(this.options.document, classId)
@@ -203,7 +205,7 @@ class DCCActorSheetGeneric extends DCCActorSheet {
   async _prepareContext (options) {
     const context = await super._prepareContext(options)
 
-    if (this.options.document.system.details.sheetClass !== 'Generic') {
+    if (this.isEditable && this.options.document.system.details.sheetClass !== 'Generic') {
       await this.options.document.update({
         'system.class.className': game.i18n.localize('DCC.Generic'),
         'system.details.sheetClass': 'Generic',
