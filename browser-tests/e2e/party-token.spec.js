@@ -292,7 +292,13 @@ test('hex deploy keeps members apart and snaps the reused anchor to integers', a
     await page.waitForFunction(ids => ids.tokens.every(id => canvas.tokens.get(id)), ids)
     await page.evaluate(() => canvas.tokens.releaseAll())
     await click(page, sheetSwap(ids.party))
-    await page.waitForFunction(ids => game.actors.get(ids.party).getFlag('dcc', 'partyTokenSnapshots')?.members.length === 3, ids)
+    // The snapshot is saved before the member tokens are deleted, and a deploy
+    // click while the gather still runs is refused as busy. The notice is posted
+    // once the gather has released its lock.
+    await page.waitForFunction(ids => game.actors.get(ids.party).getFlag('dcc', 'partyTokenSnapshots')?.members.length === 3 &&
+      ids.tokens.every(id => !canvas.scene.tokens.has(id)) &&
+      [...document.querySelectorAll('#notifications .notification')].some(element =>
+        element.textContent.includes(game.i18n.format('DCC.PartyTokenGathered', { count: 3 }))), ids)
     const center = await page.evaluate(ids => canvas.scene.tokens.find(token => token.actorId === ids.party).getCenterPoint(), ids)
     await click(page, sheetSwap(ids.party))
     await page.waitForFunction(ids => !game.actors.get(ids.party).getFlag('dcc', 'partyTokenSnapshots'), ids)
