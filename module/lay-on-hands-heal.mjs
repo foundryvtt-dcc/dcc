@@ -1,4 +1,4 @@
-/* global console, fromUuid, game, Roll, ui */
+/* global console, fromUuid, game, Roll */
 
 /**
  * Lay on Hands: heal the targeted creature from the result card (#966).
@@ -389,14 +389,8 @@ export async function layOnHandsHealHandler ({ messageId, relation } = {}, userI
 }
 
 /**
- * Register the GM-side heal handler. Call once at ready, after the system
- * settings are registered: the chat log first renders before that, while the
- * `layOnHandsHealButton` setting can't be read yet, so cards already in the
- * log are re-rendered here to show their heal section.
+ * Register the GM-side heal handler. Call once at ready.
  */
 export function registerLayOnHandsHealHandler () {
   registerSocketHandler(LAY_ON_HANDS_HEAL_ACTION, layOnHandsHealHandler)
-  for (const message of game.messages ?? []) {
-    if (message.getFlag?.('dcc', 'layOnHands')) ui.chat?.updateMessage?.(message)
-  }
 }

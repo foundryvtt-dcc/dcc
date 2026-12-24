@@ -287,10 +287,10 @@ describe('menu registration', () => {
     }
   })
 
-  test('settings read before ready register early: fleeting luck pair and action dice', () => {
+  test('settings read before ready register early: fleeting luck pair, action dice and chat cards', () => {
     registerEarlySystemSettings()
     const keys = [...registeredSettings.keys()]
-    for (const key of ['dcc.enableFleetingLuck', 'dcc.automateFleetingLuck', 'dcc.multipleActionDice', 'dcc.trackActionDiceInCombat', 'dcc.autoResetActionDice', 'dcc.hideSingleActionDiePips']) {
+    for (const key of ['dcc.enableFleetingLuck', 'dcc.automateFleetingLuck', 'dcc.multipleActionDice', 'dcc.trackActionDiceInCombat', 'dcc.autoResetActionDice', 'dcc.hideSingleActionDiePips', 'dcc.emoteRolls', 'dcc.enhancedAttackCards', 'dcc.attackCardFormat', 'dcc.showHitMissOnCard', 'dcc.automateDamageFumblesCrits', 'dcc.layOnHandsHealButton', 'dcc.spellFumbleRolls']) {
       expect(keys, `${key} must be registered before ready`).toContain(key)
     }
     // The Fleeting Luck pair renders adjacently in the main settings list.

@@ -644,10 +644,10 @@ describe('registerTableLoadingHooks', () => {
     expect(globalThis.Hooks.once).toHaveBeenCalledWith('importAdventure', onImportAdventure)
   })
 
-  test('registers exactly four Hooks.on listeners and one Hooks.once listener', () => {
+  test('registers exactly four Hooks.on listeners and two Hooks.once listeners', () => {
     registerTableLoadingHooks()
 
     expect(globalThis.Hooks.on).toHaveBeenCalledTimes(4)
-    expect(globalThis.Hooks.once).toHaveBeenCalledTimes(1)
+    expect(globalThis.Hooks.once).toHaveBeenCalledTimes(2)
   })
 })

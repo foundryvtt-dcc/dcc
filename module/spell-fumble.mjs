@@ -577,16 +577,3 @@ export function onRenderChatMessageHTMLForSpellFumble (message, html) {
   wireButtons(container, 'button[data-action="spellFumbleRoll"]', allowed, message.id, button => rollSpellFumble(message, button.dataset.roll))
   wireButtons(container, 'button[data-action="corruptionTierRoll"]', allowed, message.id, () => rollCorruptionTier(message))
 }
-
-/**
- * Re-render fumbled spell cards already in the log. Call once at ready, after
- * the system settings are registered: the chat log first renders before that,
- * while the `spellFumbleRolls` setting can't be read yet.
- */
-export function refreshSpellFumbleCards () {
-  for (const message of game.messages ?? []) {
-    if (message.getFlag?.('dcc', 'spellFumble') || message.getFlag?.('dcc', 'corruptionTier')) {
-      ui.chat?.updateMessage?.(message)
-    }
-  }
-}
