@@ -141,17 +141,18 @@
         <label for="morale-modifier" class="rollable morale-check" title="{{localize 'DCC.MoraleCheckHint'}}" data-action="rollMoraleCheck">{{localize "DCC.Morale"}}</label>
         {{!-- Read-only: the morale modifier is the Will save. No name, so the form never submits it --}}
         <input id="morale-modifier" class="morale-modifier" type="text" readonly tabindex="-1" size="3"
-               value="{{numberFormat system.saves.wil.value decimals=0 sign=true}}"
+               value="{{skillValueFormat system.saves.wil.value}}"
                title="{{localize 'DCC.MoraleModifierHint'}}"
         >
       </div>
     </div>
 
     {{!-- Saving throws --}}
+    {{!-- A blank (null) save means the creature is immune or has none: it shows as blank and rolls as +0 --}}
     {{#* inline "save"}}
       <div class="saving-throw-box grid-col-gap-5" id="{{id}}" data-save="{{id}}">
-        <input id="system.saves.{{id}}.value" value="{{numberFormat save.value decimals=0 sign=true}}"
-               name="system.saves.{{id}}.value" data-dtype="Number" placeholder="0">
+        <input id="system.saves.{{id}}.value" value="{{skillValueFormat save.value}}"
+               name="system.saves.{{id}}.value" data-dtype="Number">
         <div class="save-label-effects" id="{{id}}" data-save="{{id}}">
           <label for="system.saves.{{id}}.value" class="rollable" title="{{localize 'DCC.RollSavingThrowHint'}}" data-action="rollSavingThrow" data-drag="true" data-drag-action="save">
             {{localize abbr}}

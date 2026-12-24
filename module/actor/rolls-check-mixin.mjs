@@ -936,7 +936,9 @@ export const RollsCheckMixin = (Base) => class extends Base {
       {
         type: 'Modifier',
         label: saveLabel,
-        formula: ensurePlus(save.value)
+        // A blank NPC save is null; a bare '+' here turns into +NaN when the
+        // dialog's bonus buttons are clicked
+        formula: ensurePlus(save.value ?? 0)
       }
     ]
     const checkPenaltyTerm = this._checkPenaltyDialogTerm(saveId)
