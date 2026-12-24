@@ -14,10 +14,11 @@
         <span>{{flavorText}}</span>
       {{/if}}
     </h3>
+    {{!-- No picture when there is no document behind it: an attack without a weapon item (unarmed, grapple), or a deleted weapon / actor --}}
     {{#if isPC}}
-      <img src="{{weaponImg}}" title="{{weaponName}}" width="36" height="36" class="{{#if hasDescription}}weapon-image-clickable{{else}}token-image{{/if}}"{{#if hasDescription}} data-action="toggle-weapon-description"{{/if}} />
+      {{#if weaponImg}}<img src="{{weaponImg}}" title="{{weaponName}}" width="36" height="36" class="{{#if hasDescription}}weapon-image-clickable{{else}}token-image{{/if}}"{{#if hasDescription}} data-action="toggle-weapon-description"{{/if}} />{{/if}}
     {{else}}
-      <img src="{{actorImg}}" title="{{actorName}}" width="36" height="36" class="token-image" />
+      {{#if actorImg}}<img src="{{actorImg}}" title="{{actorName}}" width="36" height="36" class="token-image" />{{/if}}
     {{/if}}
   </header>
 
