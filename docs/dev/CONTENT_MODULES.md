@@ -219,6 +219,38 @@ The system's dependencies must be installed (`pnpm install` in the system
 checkout). Releases do not use these scripts: `foundry-release-action`
 compiles the packs itself.
 
+## Translations through Babele
+
+[Babele](https://gitlab.com/riccisi/foundryvtt-babele) translates compendium
+content, but it only looks in folders that some script has registered with it;
+it doesn't read module manifests. A module that ships Babele files keeps one
+small script for that:
+
+```js
+/* global Hooks */
+
+Hooks.once('babele.init', babele => {
+  babele.register({ module: 'my-source-book', lang: 'de', dir: 'compendium/de' })
+})
+```
+
+The hook never fires in a world without Babele.
+
+## Console tools for maintainers
+
+Needs 0.70.96. A GM can run these from the browser console (F12):
+
+- `await game.dcc.checkForBrokenLinks('my-source-book')` lists the links in
+  that module's packs that lead nowhere: `@UUID` and `@Compendium` links in any
+  text, and the documents that roll table rows point to. Links to a package
+  that isn't active count as broken. Without a module id it checks every pack.
+- `await game.dcc.createClassLevelItems('my-source-book', ['cleric', 'thief'])`
+  creates level items from the module's `assets/json/<class>-combined-chart.json`
+  files, one folder per class, to drag into its level data pack. Pass
+  `{ img: '...' }` as a third argument for their icon.
+
+Source: `module/content-tools.mjs`.
+
 ## Converting an existing module
 
 1. `module.json`: remove `esmodules`, add `flags.dcc.welcome`, set the DCC
