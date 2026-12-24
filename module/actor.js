@@ -12,6 +12,7 @@ import { RollsWeaponMixin } from './actor/rolls-weapon-mixin.mjs'
 import { RollsCheckMixin } from './actor/rolls-check-mixin.mjs'
 import { RollsSkillMixin } from './actor/rolls-skill-mixin.mjs'
 import { getHealingFromRest, increaseDisapprovalRange, parseActionDice } from './vendor/dcc-core-lib/index.js'
+import { levelZeroSheetUpdate } from './level-zero-sheet.mjs'
 import { strayElfDetectSecretDoorsReset } from './stray-elf-detect-secret-doors.mjs'
 import { resolveDisapprovalRoll } from './adapter/disapproval.mjs'
 import { disapprovalDieFaces } from './adapter/disapproval-traits.mjs'
@@ -54,6 +55,8 @@ class DCCActor extends RollsSkillMixin(RollsCheckMixin(RollsWeaponMixin(RollsSpe
         this._source.system?.details?.sheetClass
       )
       if (reset) this.updateSource({ 'system.skills.detectSecretDoors': reset })
+      const levelZeroSheet = levelZeroSheetUpdate(this._source)
+      if (levelZeroSheet) this.updateSource(levelZeroSheet)
     }
   }
 
