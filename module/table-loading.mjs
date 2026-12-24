@@ -285,10 +285,15 @@ export function onDiceSoNiceReady (dice3d) {
  * Adventure import follow-up: enable map-note display and regenerate
  * scene thumbnails for every imported scene (the adventure packer
  * doesn't do it).
+ * @param {Adventure} adventure
+ * @param {object} [options]  Import options. A content module that asked for map
+ *                            notes to be left alone sets `dcc.enableNotes` to false.
  */
-export async function onImportAdventure () {
+export async function onImportAdventure (adventure, options) {
   // This is a client side setting so only the GM user is affected
-  game.settings.set('core', foundry.canvas.layers.NotesLayer.TOGGLE_SETTING, true)
+  if (options?.dcc?.enableNotes !== false) {
+    game.settings.set('core', foundry.canvas.layers.NotesLayer.TOGGLE_SETTING, true)
+  }
 
   // Regenerate all the scene thumbnails, since the adventure packer doesn't do that.
   // v14 reworked Scene#createThumbnail to render from a Level (the background

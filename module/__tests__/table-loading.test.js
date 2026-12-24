@@ -398,6 +398,12 @@ describe('onImportAdventure', () => {
     expect(sceneB.update).toHaveBeenCalledWith({ thumb: 'thumb-b' })
   })
 
+  test('leaves map notes alone for an import that asked for that', async () => {
+    globalThis.game.scenes = []
+    await onImportAdventure({}, { dcc: { enableNotes: false } })
+    expect(globalThis.game.settings.set).not.toHaveBeenCalled()
+  })
+
   test('skips the update for scenes whose createThumbnail returns no thumb', async () => {
     const scene = {
       name: 'Empty',

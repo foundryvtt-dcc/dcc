@@ -60,8 +60,8 @@ function * contentTables () {
         continue
       }
       for (const entry of [entries].flat()) {
-        if ((kind.hook && !entry.pack) || (kind.table && !entry.table)) {
-          console.warn(`DCC | ${module.id}: its "${kindId}" entry needs a ${entry.pack ? 'table' : 'pack'}, so it is ignored`)
+        if (!entry || (kind.hook && typeof entry.pack !== 'string') || (kind.table && !entry.table)) {
+          console.warn(`DCC | ${module.id}: its "${kindId}" entry is empty or lacks its pack or table, so it is ignored`)
           continue
         }
         yield { moduleId: module.id, kind, entry }

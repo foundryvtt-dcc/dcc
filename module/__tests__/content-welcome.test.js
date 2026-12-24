@@ -143,8 +143,11 @@ describe('importContent', () => {
 
   test('leaves map notes alone when enableNotes is false', async () => {
     stubGame()
-    game.packs.get.mockReturnValue(pack('Adventure Pack', [{ import: imports() }]))
+    const adventure = { import: imports() }
+    game.packs.get.mockReturnValue(pack('Adventure Pack', [adventure]))
     await importContent('adventure', { adventures: 'adventure-pack', enableNotes: false })
+    // The option stops the system's importAdventure listener too
+    expect(adventure.import).toHaveBeenCalledWith({ dcc: { enableNotes: false } })
     expect(game.settings.set).not.toHaveBeenCalled()
   })
 

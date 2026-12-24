@@ -16,16 +16,18 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
  * Import one pack. An Adventure unpacks its contents into the world; any other
  * pack's documents are copied into a folder.
  * @param {CompendiumCollection} pack
+ * @param {boolean} enableNotes  Passed on to the system's own `importAdventure` listener,
+ *                               which turns Map Notes on unless told not to
  * @returns {Promise<boolean>}  False if the GM declined to overwrite an adventure
  */
-async function importPack (pack) {
+async function importPack (pack, enableNotes) {
   if (pack.documentName !== 'Adventure') {
     await pack.importAll()
     return true
   }
   let imported = false
   for (const adventure of await pack.getDocuments()) {
-    const { created, updated } = await adventure.import() ?? {}
+    const { created, updated } = await adventure.import({ dcc: { enableNotes } }) ?? {}
     if (Object.keys(created ?? {}).length || Object.keys(updated ?? {}).length) imported = true
   }
   return imported
@@ -54,7 +56,7 @@ export async function importPacks (packIds, { enableNotes = true } = {}) {
       continue
     }
     try {
-      if (!await importPack(pack)) continue
+      if (!await importPack(pack, enableNotes)) continue
       imported.push(packId)
       hasScenes ||= ['Adventure', 'Scene'].includes(pack.documentName)
     } catch (err) {
@@ -191,6 +193,7 @@ export class ContentImporter extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     const button = this.element.querySelector('button[type="submit"]')
     const { imported, failed } = await whileBusy(button, () => importPacks(packIds, { enableNotes: this._enableNotes }))
+    if (!this.rendered) return // closed while the import ran
     if (imported.length === packIds.length) return this.close()
     for (const checkbox of this.#checkboxes) checkbox.checked = failed.includes(checkbox.value)
   }

@@ -75,7 +75,7 @@ describe('registerContentTables', () => {
 
   test('skips what is turned off, missing or malformed', () => {
     stubGame({
-      tables: { ...BOOK_TABLES, turnUnholy: { pack: 'crits' }, nonsense: { pack: 'crits' } },
+      tables: { ...BOOK_TABLES, turnUnholy: { pack: 'crits' }, nonsense: { pack: 'crits' }, divineAid: null },
       off: ['registerCriticalHits'],
       missingPacks: ['other.disapproval']
     })
@@ -84,6 +84,6 @@ describe('registerContentTables', () => {
       ['dcc.setFumbleTable', 'book.crits.Table 4-2: Fumbles'],
       ['dcc.registerDisapprovalPack', 'book.disapproval']
     ])
-    expect(console.warn).toHaveBeenCalledTimes(3)
+    expect(console.warn).toHaveBeenCalledTimes(4)
   })
 })
