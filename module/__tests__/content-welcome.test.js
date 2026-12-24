@@ -7,6 +7,11 @@
 
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+const importers = vi.hoisted(() => {
+  // content-importer.mjs reads its base classes from Foundry when it loads
+  globalThis.foundry = { applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: Base => Base } } }
+  return []
+})
 vi.mock('../settings.js', () => ({
   pubConstants: { name: 'dcc', langRoot: 'DCC', dccLogoPath: 'systems/dcc/logo.webp' }
 }))
@@ -18,7 +23,16 @@ vi.mock('../welcomeDialog.js', () => {
   return { default: WelcomeDialog, __instances: instances }
 })
 
+vi.mock('../content-importer.mjs', async (importOriginal) => ({
+  ...await importOriginal(),
+  ContentImporter: class ContentImporter {
+    constructor (config) { this.config = config; importers.push(this) }
+    async render () {}
+  }
+}))
+
 const { __instances: dialogs } = await import('../welcomeDialog.js')
+const { importPacks } = await import('../content-importer.mjs')
 const { importContent, registerContentWelcome, showContentWelcomes } = await import('../content-welcome.mjs')
 
 const ADVENTURE_WELCOME = { langRoot: 'DCC.Adventure.Welcome', import: { adventures: 'adventure-pack' } }
@@ -34,9 +48,9 @@ function stubGame ({ modules = [], isGM = true, showWelcomeDialog = true } = {})
     user: { isGM, getFlag: vi.fn(), setFlag: vi.fn() },
     settings: { register: vi.fn(), get: vi.fn().mockReturnValue(showWelcomeDialog), set: vi.fn() },
     packs: { get: vi.fn() },
-    i18n: { format: (key, data) => `${key} ${data.pack}` }
+    i18n: { format: (key, data) => `${key} ${data.pack ?? data.packs}` }
   }
-  globalThis.ui = { notifications: { error: vi.fn() } }
+  globalThis.ui = { notifications: { error: vi.fn(), success: vi.fn() } }
 }
 
 beforeEach(() => {
@@ -108,24 +122,57 @@ describe('showContentWelcomes', () => {
 })
 
 describe('importContent', () => {
-  test('imports every adventure in the named packs, then turns on map notes', async () => {
+  const imports = () => vi.fn().mockResolvedValue({ created: { Actor: [{}] }, updated: {} })
+  const pack = (title, documents, extra = {}) => ({ title, documentName: 'Adventure', getDocuments: async () => documents, ...extra })
+
+  test('imports every adventure in the named packs, says so and turns on map notes', async () => {
     stubGame()
-    const adventures = [{ import: vi.fn() }, { import: vi.fn() }]
-    game.packs.get.mockImplementation(id => id === 'missing.pack' ? undefined : { getDocuments: async () => adventures })
+    const adventures = [{ import: imports() }, { import: imports() }]
+    game.packs.get.mockImplementation(id => id === 'missing.pack' ? undefined : pack('Adventure Pack', adventures))
 
-    await importContent('adventure', { adventures: ['adventure-pack', 'missing.pack'] })
-
+    expect(await importContent('adventure', { adventures: 'adventure-pack' })).toBe(true)
     expect(game.packs.get).toHaveBeenCalledWith('adventure.adventure-pack')
     expect(adventures[0].import).toHaveBeenCalledTimes(1)
     expect(adventures[1].import).toHaveBeenCalledTimes(1)
-    expect(ui.notifications.error).toHaveBeenCalledWith('DCC.ContentWelcomePackNotFound missing.pack')
+    expect(ui.notifications.success).toHaveBeenCalledWith('DCC.ContentImportDone Adventure Pack')
     expect(game.settings.set).toHaveBeenCalledWith('core', 'notesDisplayToggle', true)
+
+    expect(await importContent('adventure', { adventures: ['adventure-pack', 'missing.pack'] })).toBe(false)
+    expect(ui.notifications.error).toHaveBeenCalledWith('DCC.ContentWelcomePackNotFound missing.pack')
   })
 
   test('leaves map notes alone when enableNotes is false', async () => {
     stubGame()
-    game.packs.get.mockReturnValue({ getDocuments: async () => [] })
+    const adventure = { import: imports() }
+    game.packs.get.mockReturnValue(pack('Adventure Pack', [adventure]))
     await importContent('adventure', { adventures: 'adventure-pack', enableNotes: false })
+    // The option stops the system's importAdventure listener too
+    expect(adventure.import).toHaveBeenCalledWith({ dcc: { enableNotes: false } })
     expect(game.settings.set).not.toHaveBeenCalled()
+  })
+
+  test('claims no success when the GM declines to overwrite, and reports a failure without stopping', async () => {
+    stubGame()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const packs = {
+      'book.declined': pack('Declined', [{ import: vi.fn().mockResolvedValue({ created: [], updated: [] }) }]),
+      'book.broken': pack('Broken', [{ import: vi.fn().mockRejectedValue(new Error('duplicate _id')) }]),
+      'book.items': pack('Items', [], { documentName: 'Item', importAll: vi.fn() })
+    }
+    game.packs.get.mockImplementation(id => packs[id])
+
+    expect(await importPacks(Object.keys(packs))).toEqual({ imported: ['book.items'], failed: ['book.broken'] })
+    expect(packs['book.items'].importAll).toHaveBeenCalledTimes(1)
+    expect(ui.notifications.success).toHaveBeenCalledWith('DCC.ContentImportDone Items')
+    expect(ui.notifications.error).toHaveBeenCalledWith('DCC.ContentImportFailed Broken', { permanent: true })
+    expect(game.settings.set).not.toHaveBeenCalled()
+  })
+
+  test('opens the pack chooser when the module lists packs', async () => {
+    stubGame()
+    const packs = { creatures: true, armor: false }
+    expect(await importContent('book', { packs })).toBe(false)
+    expect(importers[0].config).toEqual({ moduleId: 'book', packs, enableNotes: undefined })
+    expect(game.packs.get).not.toHaveBeenCalled()
   })
 })

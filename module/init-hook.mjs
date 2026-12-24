@@ -56,6 +56,7 @@ import { processSpellCheck } from './spell-check-processor.mjs'
 import { applySpellburn, buildSpellburnTerm, spellburnAbilitiesFor } from './spellburn.mjs'
 import { buildLuckBurnTerm } from './luck-burn.mjs'
 import { getSkillTable } from './table-loading.mjs'
+import { registerContentTableSettings } from './content-tables.mjs'
 import { registerContentWelcome } from './content-welcome.mjs'
 import { attachMightyDeedListeners, buildMightyDeedPrompt } from './chat.js'
 import { registerClassProgression, registerClassProgressions } from './vendor/dcc-core-lib/data/classes/progression-utils.js'
@@ -368,6 +369,7 @@ export async function onInit () {
   // Before the template await: a template-loading failure must not leave the
   // early settings unregistered while DCCToken (which reads one) is live.
   registerEarlySettings()
+  registerContentTableSettings()
   await loadSystemTemplates()
 }
 

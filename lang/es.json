@@ -1245,6 +1245,20 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Ambas manos sacaron un 1 natural en este asalto: fallo crítico.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Ambas manos sacaron un 1 natural en este asalto: el fallo crítico se tira en el ataque de la otra mano.",
   "DCC.WeaponWarningUnequipped": "No puedes atacar con un arma no equipada",
+  "DCC.ContentImportBusy": "Importando…",
+  "DCC.ContentImportDone": "Importado: {packs}",
+  "DCC.ContentImportFailed": "No se pudo importar {pack}: {error}",
+  "DCC.ContentImporterCheckAll": "Marcar todo",
+  "DCC.ContentImporterInfo": "Puedes usar todo este contenido directamente desde la pestaña de compendios. Marca los compendios que también quieras copiar a este mundo. Los que ya están marcados son los recomendados.",
+  "DCC.ContentImporterNothingChecked": "Marca al menos un compendio para importar.",
+  "DCC.ContentImporterTitle": "Importar contenido: {module}",
+  "DCC.ContentImporterUncheckAll": "Desmarcar todo",
+  "DCC.ContentTables": {
+    "NPCFumbles": "Tablas de fallos de monstruos",
+    "NPCFumblesHint": "Tira los fallos de los monstruos en las tablas de fallos de monstruos. Si se desactiva, los monstruos usan la tabla de fallos de los personajes.",
+    "PackHint": "Permite que el sistema use este compendio del módulo.",
+    "TableHint": "Usa esta tabla del módulo, salvo que se elija otra en los ajustes del sistema."
+  },
   "DCC.ContentWelcomeImportContent": "Importar contenido",
   "DCC.ContentWelcomePackNotFound": "No se encontró el compendio {pack}.",
   "DCC.Welcome": {

@@ -1245,6 +1245,20 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Beide Hände haben in dieser Runde eine natürliche 1 gewürfelt: Patzer.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Beide Hände haben in dieser Runde eine natürliche 1 gewürfelt: Der Patzer wird beim Angriff der anderen Hand gewürfelt.",
   "DCC.WeaponWarningUnequipped": "Kein Angriff möglich; Waffe nicht angelegt.",
+  "DCC.ContentImportBusy": "Wird importiert …",
+  "DCC.ContentImportDone": "Importiert: {packs}",
+  "DCC.ContentImportFailed": "{pack} konnte nicht importiert werden: {error}",
+  "DCC.ContentImporterCheckAll": "Alle auswählen",
+  "DCC.ContentImporterInfo": "Alle diese Inhalte lassen sich direkt über den Reiter „Kompendien“ nutzen. Wähle die Kompendien aus, die zusätzlich in diese Welt kopiert werden sollen. Die bereits ausgewählten werden empfohlen.",
+  "DCC.ContentImporterNothingChecked": "Wähle mindestens ein Kompendium zum Importieren aus.",
+  "DCC.ContentImporterTitle": "Inhalte importieren: {module}",
+  "DCC.ContentImporterUncheckAll": "Alle abwählen",
+  "DCC.ContentTables": {
+    "NPCFumbles": "Patzertabellen für Monster",
+    "NPCFumblesHint": "Patzer von Monstern auf den Patzertabellen für Monster auswürfeln. Wenn deaktiviert, nutzen Monster die Patzertabelle der Charaktere.",
+    "PackHint": "Das System darf dieses Kompendium des Moduls verwenden.",
+    "TableHint": "Diese Tabelle des Moduls verwenden, sofern in den Systemeinstellungen keine andere gewählt ist."
+  },
   "DCC.ContentWelcomeImportContent": "Inhalte importieren",
   "DCC.ContentWelcomePackNotFound": "Das Kompendium {pack} wurde nicht gefunden.",
   "DCC.Welcome": {

@@ -1245,6 +1245,20 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Both hands rolled a natural 1 this round: fumble.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Both hands rolled a natural 1 this round: the fumble is rolled on the other hand's attack.",
   "DCC.WeaponWarningUnequipped": "Cannot attack with unequipped weapon",
+  "DCC.ContentImportBusy": "Importing…",
+  "DCC.ContentImportDone": "Imported: {packs}",
+  "DCC.ContentImportFailed": "{pack} could not be imported: {error}",
+  "DCC.ContentImporterCheckAll": "Check All",
+  "DCC.ContentImporterInfo": "You can use all of this straight from the Compendium Packs tab. Check the packs you also want copied into this world. The ones already checked are recommended.",
+  "DCC.ContentImporterNothingChecked": "Check at least one pack to import.",
+  "DCC.ContentImporterTitle": "Import Content: {module}",
+  "DCC.ContentImporterUncheckAll": "Uncheck All",
+  "DCC.ContentTables": {
+    "NPCFumbles": "Monster Fumble Tables",
+    "NPCFumblesHint": "Roll monster fumbles on the monster fumble tables. When off, monsters use the characters' fumble table.",
+    "PackHint": "Let the system use this compendium from the module.",
+    "TableHint": "Use this table from the module, unless another one is chosen in the system settings."
+  },
   "DCC.ContentWelcomeImportContent": "Import Content",
   "DCC.ContentWelcomePackNotFound": "Compendium pack {pack} was not found.",
   "DCC.Welcome": {

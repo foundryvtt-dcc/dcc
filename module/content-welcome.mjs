@@ -1,4 +1,4 @@
-/* global game, ui */
+/* global game */
 
 /**
  * Welcome dialog and content import for content modules (adventures, source
@@ -17,7 +17,9 @@
  * See docs/dev/CONTENT_MODULES.md.
  */
 
+import { ContentImporter, importPacks } from './content-importer.mjs'
 import { pubConstants } from './settings.js'
+import { resolvePackId } from './utilities.js'
 import WelcomeDialog from './welcomeDialog.js'
 
 /**
@@ -33,9 +35,13 @@ import WelcomeDialog from './welcomeDialog.js'
 
 /**
  * @typedef {object} ContentImport
- * @property {string|string[]} adventures  Adventure pack(s) to import: a pack name from
- *                                         this module, or a full `package.pack` id
- * @property {boolean} [enableNotes=true]  Turn on the GM's Map Notes display afterwards
+ * Pack names are a pack of this module, or a full `package.pack` id.
+ * @property {string|string[]} [adventures]  Adventure pack(s) to import straight away
+ * @property {Object<string, boolean>} [packs]  Packs of any type to offer in a dialog, each
+ *                                              with whether it starts checked. Used instead
+ *                                              of `adventures`.
+ * @property {boolean} [enableNotes=true]  Turn on the GM's Map Notes display after importing
+ *                                         an adventure or scenes
  */
 
 /** Welcomes registered from code, by module id. These win over manifest flags. */
@@ -73,26 +79,24 @@ export function collectContentWelcomes () {
  * Run a content module's import.
  * @param {string} moduleId
  * @param {ContentImport|Function} contentImport
+ * @returns {Promise<boolean>}  Whether everything was imported. False when the import
+ *                              carries on in its own dialog.
  */
 export async function importContent (moduleId, contentImport) {
-  if (typeof contentImport === 'function') return contentImport()
-
-  for (const name of [contentImport.adventures ?? []].flat()) {
-    const packId = name.includes('.') ? name : `${moduleId}.${name}`
-    const pack = game.packs.get(packId)
-    if (!pack) {
-      ui.notifications.error(game.i18n.format('DCC.ContentWelcomePackNotFound', { pack: packId }))
-      continue
-    }
-    for (const adventure of await pack.getDocuments()) {
-      await adventure.import()
-    }
+  if (typeof contentImport === 'function') {
+    await contentImport()
+    return false
   }
 
-  // Adventures place their area keys as map notes, which are hidden until this is on
-  if (contentImport.enableNotes !== false) {
-    await game.settings.set('core', 'notesDisplayToggle', true)
+  const { adventures, packs, enableNotes } = contentImport
+  if (packs) {
+    await new ContentImporter({ moduleId, packs, enableNotes }).render(true)
+    return false
   }
+
+  const packIds = [adventures ?? []].flat().map(name => resolvePackId(moduleId, name))
+  const { imported } = await importPacks(packIds, { enableNotes })
+  return imported.length === packIds.length
 }
 
 /** Has this module's version changed since this user last loaded the world? */

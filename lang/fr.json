@@ -1233,6 +1233,20 @@
   "DCC.WeaponWarningUnequipped": "Ne peut pas attaquer avec une arme non équipée",
   "DCC.WeaponsAndArmor": "Armes et Armures",
   "DCC.Weight": "Poids",
+  "DCC.ContentImportBusy": "Importation en cours…",
+  "DCC.ContentImportDone": "Importé : {packs}",
+  "DCC.ContentImportFailed": "Impossible d'importer {pack} : {error}",
+  "DCC.ContentImporterCheckAll": "Tout cocher",
+  "DCC.ContentImporterInfo": "Tout ce contenu est utilisable directement depuis l'onglet des compendiums. Cochez les compendiums que vous voulez aussi copier dans ce monde. Ceux déjà cochés sont recommandés.",
+  "DCC.ContentImporterNothingChecked": "Cochez au moins un compendium à importer.",
+  "DCC.ContentImporterTitle": "Importer le contenu : {module}",
+  "DCC.ContentImporterUncheckAll": "Tout décocher",
+  "DCC.ContentTables": {
+    "NPCFumbles": "Tables de maladresses des monstres",
+    "NPCFumblesHint": "Lance les maladresses des monstres sur les tables de maladresses des monstres. Si désactivé, les monstres utilisent la table de maladresses des personnages.",
+    "PackHint": "Permet au système d'utiliser ce compendium du module.",
+    "TableHint": "Utilise cette table du module, sauf si une autre est choisie dans les paramètres du système."
+  },
   "DCC.ContentWelcomeImportContent": "Importer le contenu",
   "DCC.ContentWelcomePackNotFound": "Le compendium {pack} est introuvable.",
   "DCC.Welcome": {

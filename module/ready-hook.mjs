@@ -24,6 +24,7 @@ import KeyState from './key-state.js'
 import { defineStatusIcons } from './status-icons.js'
 import { pubConstants, registerSystemSettings } from './settings.js'
 import WelcomeDialog from './welcomeDialog.js'
+import { registerContentTables } from './content-tables.mjs'
 import { showContentWelcomes } from './content-welcome.mjs'
 import { registerTables, setupCoreBookCompendiumLinks } from './table-loading.mjs'
 import { registerClassProgressionsFromPacks } from './adapter/foundry-data-loader.mjs'
@@ -146,6 +147,9 @@ export async function onReady () {
   } catch (err) {
     console.error('DCC | Failed to load class progressions from level-data packs', err)
   }
+
+  // Tables that content modules declare in their manifest
+  registerContentTables()
 
   // Let modules know the DCC system is ready. The migration status (from
   // the awaited `checkMigrations` above) is threaded onto the payload so

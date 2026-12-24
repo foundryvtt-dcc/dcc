@@ -1,5 +1,6 @@
 /* global game, foundry */
 
+import { whileBusy } from './content-importer.mjs'
 import { pubConstants } from './settings.js'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
@@ -13,7 +14,8 @@ const { TextEditor } = foundry.applications.ux
  * @property {string} title      Window title, either text or an i18n key.
  * @property {string} logo       Logo image path.
  * @property {Function} [onImport]  Called when the Import Content button is clicked.
- *                                  There is no button without it.
+ *                                  Resolves to true if the content is in the world, which
+ *                                  closes the dialog. There is no button without it.
  */
 
 /** The system's own welcome. Content modules pass their own (see content-welcome.mjs). */
@@ -115,7 +117,7 @@ class WelcomeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
    * @returns {Promise<void>}
    */
   static async #importContent (event, target) {
-    await this._welcome.onImport?.()
+    if (await whileBusy(target, this._welcome.onImport) === true) await this.close()
   }
 }
 

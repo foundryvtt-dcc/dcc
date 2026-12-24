@@ -1245,6 +1245,20 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "本轮双手均投出自然 1：大失败。",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "本轮双手均投出自然 1：大失败在另一只手的攻击上投掷。",
   "DCC.WeaponWarningUnequipped": "无法使用未穿戴武器攻击",
+  "DCC.ContentImportBusy": "正在导入……",
+  "DCC.ContentImportDone": "已导入：{packs}",
+  "DCC.ContentImportFailed": "无法导入{pack}：{error}",
+  "DCC.ContentImporterCheckAll": "全选",
+  "DCC.ContentImporterInfo": "以下内容均可直接在合集包标签页中使用。请勾选还需要复制到此世界的合集包。已勾选的为推荐项。",
+  "DCC.ContentImporterNothingChecked": "请至少勾选一个要导入的合集包。",
+  "DCC.ContentImporterTitle": "导入内容：{module}",
+  "DCC.ContentImporterUncheckAll": "全不选",
+  "DCC.ContentTables": {
+    "NPCFumbles": "怪物大失败表",
+    "NPCFumblesHint": "怪物大失败时使用怪物大失败表。关闭后，怪物使用角色的大失败表。",
+    "PackHint": "允许系统使用此模组的这个合集包。",
+    "TableHint": "使用此模组的这张表格，除非在系统设置中选择了其他表格。"
+  },
   "DCC.ContentWelcomeImportContent": "导入内容",
   "DCC.ContentWelcomePackNotFound": "未找到合集包 {pack}。",
   "DCC.Welcome": {

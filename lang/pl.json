@@ -1245,6 +1245,20 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Obie ręce wyrzuciły naturalną 1 w tej rundzie: błąd krytyczny.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Obie ręce wyrzuciły naturalną 1 w tej rundzie: błąd krytyczny rzucany jest przy ataku drugiej ręki.",
   "DCC.WeaponWarningUnequipped": "Nie można atakować nieoddaną bronią",
+  "DCC.ContentImportBusy": "Importowanie…",
+  "DCC.ContentImportDone": "Zaimportowano: {packs}",
+  "DCC.ContentImportFailed": "Nie udało się zaimportować {pack}: {error}",
+  "DCC.ContentImporterCheckAll": "Zaznacz wszystko",
+  "DCC.ContentImporterInfo": "Całej tej zawartości możesz używać bezpośrednio z zakładki kompendiów. Zaznacz kompendia, które chcesz także skopiować do tego świata. Te już zaznaczone są zalecane.",
+  "DCC.ContentImporterNothingChecked": "Zaznacz co najmniej jedno kompendium do zaimportowania.",
+  "DCC.ContentImporterTitle": "Importuj zawartość: {module}",
+  "DCC.ContentImporterUncheckAll": "Odznacz wszystko",
+  "DCC.ContentTables": {
+    "NPCFumbles": "Tabele Potknięć Potworów",
+    "NPCFumblesHint": "Rzucaj na potknięcia potworów w tabelach potknięć potworów. Gdy wyłączone, potwory używają tabeli potknięć postaci.",
+    "PackHint": "Pozwala systemowi używać tego kompendium z modułu.",
+    "TableHint": "Używaj tej tabeli z modułu, chyba że w ustawieniach systemu wybrano inną."
+  },
   "DCC.ContentWelcomeImportContent": "Importuj zawartość",
   "DCC.ContentWelcomePackNotFound": "Nie znaleziono kompendium {pack}.",
   "DCC.Welcome": {
