@@ -22,6 +22,7 @@ vi.mock('../welcomeDialog.js', () => {
   const render = vi.fn()
   return { default: class WelcomeDialog { render (...args) { return render(...args) } }, __render: render }
 })
+vi.mock('../content-tables.mjs', () => ({ registerContentTables: vi.fn() }))
 vi.mock('../content-welcome.mjs', () => ({ showContentWelcomes: vi.fn() }))
 vi.mock('../table-loading.mjs', () => ({ registerTables: vi.fn(), setupCoreBookCompendiumLinks: vi.fn() }))
 vi.mock('../adapter/foundry-data-loader.mjs', () => ({ registerClassProgressionsFromPacks: vi.fn().mockResolvedValue(undefined) }))
@@ -33,6 +34,7 @@ const statusIcons = await import('../status-icons.js')
 const settings = await import('../settings.js')
 const welcomeDialogModule = await import('../welcomeDialog.js')
 const tableLoading = await import('../table-loading.mjs')
+const contentTables = await import('../content-tables.mjs')
 const foundryDataLoader = await import('../adapter/foundry-data-loader.mjs')
 const partyToken = await import('../party-token.mjs')
 
@@ -136,6 +138,13 @@ describe('onReady', () => {
     migrations.checkMigrations.mockResolvedValueOnce({ migrationComplete: false })
     await onReady()
     expect(globalThis.Hooks.callAll).toHaveBeenCalledWith('dcc.ready', { migrationComplete: false })
+  })
+
+  test('registers manifest-declared tables after the system registries and before dcc.ready', async () => {
+    await onReady()
+    const [tables] = contentTables.registerContentTables.mock.invocationCallOrder.slice(-1)
+    expect(tables).toBeGreaterThan(tableLoading.registerTables.mock.invocationCallOrder.at(-1))
+    expect(tables).toBeLessThan(globalThis.Hooks.callAll.mock.invocationCallOrder.at(-1))
   })
 
   test('applies the dark-theme-icon-filter body class only when the setting is on', async () => {

@@ -1244,6 +1244,20 @@
   "DCC.HalflingTwoWeaponFumbleConfirmed": "Entrambe le mani hanno ottenuto un 1 naturale in questo round: fallimento critico.",
   "DCC.HalflingTwoWeaponFumbleConfirmedElsewhere": "Entrambe le mani hanno ottenuto un 1 naturale in questo round: il fallimento critico si tira sull'attacco dell'altra mano.",
   "DCC.WeaponWarningUnequipped": "Non puoi attaccare se l'arma non è in uso",
+  "DCC.ContentImportBusy": "Importazione in corso…",
+  "DCC.ContentImportDone": "Importato: {packs}",
+  "DCC.ContentImportFailed": "Impossibile importare {pack}: {error}",
+  "DCC.ContentImporterCheckAll": "Seleziona tutto",
+  "DCC.ContentImporterInfo": "Puoi usare tutti questi contenuti direttamente dalla scheda dei compendi. Seleziona i compendi che vuoi anche copiare in questo mondo. Quelli già selezionati sono consigliati.",
+  "DCC.ContentImporterNothingChecked": "Seleziona almeno un compendio da importare.",
+  "DCC.ContentImporterTitle": "Importa contenuti: {module}",
+  "DCC.ContentImporterUncheckAll": "Deseleziona tutto",
+  "DCC.ContentTables": {
+    "NPCFumbles": "Tabelle dei fallimenti critici dei mostri",
+    "NPCFumblesHint": "Tira i fallimenti critici dei mostri sulle tabelle dedicate ai mostri. Se disattivato, i mostri usano la tabella dei fallimenti critici dei personaggi.",
+    "PackHint": "Permette al sistema di usare questo compendio del modulo.",
+    "TableHint": "Usa questa tabella del modulo, a meno che non ne sia scelta un'altra nelle impostazioni del sistema."
+  },
   "DCC.ContentWelcomeImportContent": "Importa contenuti",
   "DCC.ContentWelcomePackNotFound": "Il compendio {pack} non è stato trovato.",
   "DCC.Welcome": {

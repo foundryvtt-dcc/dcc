@@ -807,6 +807,42 @@
   }
 }
 
+/* Content Importer: which of a module's packs to import */
+.content-importer {
+  section.data-font {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0; /* the pack list scrolls, the buttons stay in view */
+    padding: 8px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .content-importer-packs {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  fieldset {
+    margin: 0 0 8px;
+  }
+
+  label {
+    align-items: center;
+    display: flex;
+    gap: 4px;
+  }
+
+  footer {
+    display: flex;
+    gap: 8px;
+  }
+}
+
 /* Release Notes Chat Card */
 .dcc-release-notes-card {
   p {

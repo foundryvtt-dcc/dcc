@@ -3697,4 +3697,42 @@ test.describe('DCC content-module welcome', () => {
     expect(result.closeReachableWhenShort).toBe(true)
     expect(result.imports).toBe(1)
   })
+
+  test('a module that lists packs lets the GM choose, imports the choice and closes', async ({ page }) => {
+    const chooserId = 'dcc-core-book-content-importer'
+
+    await page.evaluate(async () => {
+      const { importContent } = await import('/systems/dcc/module/content-welcome.mjs')
+      await importContent('dcc-core-book', {
+        packs: { 'dcc-core-creatures': true, 'dcc-core-mounts': false, 'dcc-core-no-such-pack': true }
+      })
+    })
+    await page.waitForFunction(id => foundry.applications.instances.get(id)?.rendered, chooserId, { timeout: 10000 })
+
+    const chooser = page.locator(`#${chooserId}`)
+    await expect(chooser.locator('legend')).toHaveText(['Actors', 'Items'])
+    await expect(chooser.locator('input[value="dcc-core-book.dcc-core-creatures"]')).toBeChecked()
+    await expect(chooser.locator('input[value="dcc-core-book.dcc-core-mounts"]')).not.toBeChecked()
+
+    const before = await page.evaluate(() => ({ items: game.items.map(i => i.id), folders: game.folders.map(f => f.id), actors: game.actors.size }))
+    try {
+      await chooser.locator('button[data-action="uncheckAll"]').click()
+      await chooser.getByLabel('Mounts').check()
+      await chooser.locator('button[type="submit"]').click()
+      await expect(chooser).toHaveCount(0, { timeout: 30000 })
+
+      const imported = await page.evaluate(before => ({
+        items: game.items.filter(i => !before.items.includes(i.id)).length,
+        inPack: game.packs.get('dcc-core-book.dcc-core-mounts').index.size,
+        actors: game.actors.size
+      }), before)
+      expect(imported.items).toBe(imported.inPack)
+      expect(imported.actors).toBe(before.actors)
+    } finally {
+      await page.evaluate(async before => {
+        await Item.deleteDocuments(game.items.filter(i => !before.items.includes(i.id)).map(i => i.id))
+        await Folder.deleteDocuments(game.folders.filter(f => !before.folders.includes(f.id)).map(f => f.id))
+      }, before)
+    }
+  })
 })

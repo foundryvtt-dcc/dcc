@@ -703,3 +703,13 @@ export function wantsModifierDialog (event) {
 
 /** The die an untrained skill check rolls (#969). */
 export const UNTRAINED_SKILL_DIE = '1d10'
+
+/**
+ * The full id of a pack named in a module's manifest.
+ * @param {string} moduleId
+ * @param {string} name  A pack name from that module, or a full `package.pack` id
+ * @returns {string}
+ */
+export function resolvePackId (moduleId, name) {
+  return name.includes('.') ? name : `${moduleId}.${name}`
+}

@@ -284,7 +284,7 @@ but `module.json` has its own required keys. Minimum viable manifest:
   ],
   "relationships": {
     "systems": [
-      { "id": "dcc", "type": "system", "compatibility": { "minimum": "0.70.91" } }
+      { "id": "dcc", "type": "system", "compatibility": { "minimum": "0.70.94" } }
     ]
   },
   "flags": {

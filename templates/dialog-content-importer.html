@@ -1,0 +1,21 @@
+<section class="data-font">
+  <p>{{localize "DCC.ContentImporterInfo"}}</p>
+  <div class="content-importer-packs">
+    {{#each groups as |group|}}
+    <fieldset>
+      <legend>{{localize group.label}}</legend>
+      {{#each group.packs as |pack|}}
+      <label>
+        <input type="checkbox" name="packs" value="{{pack.id}}" {{checked pack.checked}}>
+        {{pack.title}}
+      </label>
+      {{/each}}
+    </fieldset>
+    {{/each}}
+  </div>
+  <footer>
+    <button type="button" data-action="checkAll"><i class="fas fa-square-check"></i>{{localize "DCC.ContentImporterCheckAll"}}</button>
+    <button type="button" data-action="uncheckAll"><i class="far fa-square"></i>{{localize "DCC.ContentImporterUncheckAll"}}</button>
+    <button type="submit"><i class="fas fa-file-import"></i>{{localize "DCC.ContentWelcomeImportContent"}}</button>
+  </footer>
+</section>
