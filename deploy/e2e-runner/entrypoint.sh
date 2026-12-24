@@ -87,9 +87,20 @@ unset auth
 head=$(git -C "$src" rev-parse HEAD)
 if [ "$(cat /cache/modules/.core-book-head 2>/dev/null)" != "$head" ]; then
   log "Compiling dcc-core-book $head"
-  # dcc-core-book's install scripts never see the PAT.
-  (cd "$src" && export HOME=/cache/root-home CI=true && unset GH_RUNNER_PAT &&
-    pnpm install --frozen-lockfile && pnpm run todb)
+  # The module has no pack scripts of its own: it is compiled with the
+  # system's, from a checkout of main (docs/dev/CONTENT_MODULES.md).
+  system=/cache/dcc-system-src
+  if [ -d "$system/.git" ]; then
+    git -C "$system" fetch -q --depth=1 origin main
+    git -C "$system" reset -q --hard FETCH_HEAD
+  else
+    rm -rf "$system"
+    git clone -q --depth=1 --branch main "https://github.com/${GH_REPO}.git" "$system"
+  fi
+  # Install scripts never see the PAT.
+  (cd "$system" && export HOME=/cache/root-home CI=true && unset GH_RUNNER_PAT &&
+    pnpm install --frozen-lockfile &&
+    node scripts/content-module/packs.mjs compile "$src")
   rsync -a --delete --exclude .git --exclude node_modules "$src/" /cache/modules/dcc-core-book/
   echo "$head" > /cache/modules/.core-book-head
 fi
