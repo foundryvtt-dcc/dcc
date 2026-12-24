@@ -36,6 +36,8 @@ const textFields = [
   [['LUCKmod', 'LUCKmod2', 'LUCKmod3', 'LUCKmod4'], ({ stats }) => ensurePlus(stats.abilities.lck.mod)],
   ...weaponFields.map((names, index) => [names, ({ equipment }) => itemLineParts(equipment.weapons[index] ?? {})]),
   [['Equipment', 'Equipment2', 'Equipment3', 'Equipment4'], ({ equipment, treasure }) => itemList([
+    // The sheet has no treasure box. The character's own money goes first, so it is never the text that gets cut off.
+    { name: coinAmount(Object.entries(treasure.currency)) },
     ...equipment.items,
     ...equipment.weapons.slice(weaponFields.length),
     ...treasure.items.map(item => {

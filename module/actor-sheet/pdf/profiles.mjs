@@ -155,7 +155,7 @@ function resolvedCoinAmounts (item, currency) {
 
 export const resolvedCoins = (item, currency) => item.isCoins ? resolvedCoinAmounts(item, currency) : null
 
-export const coinAmount = (amounts) => amounts.filter(([, amount]) => Number(amount) !== 0)
+export const coinAmount = (amounts) => amounts.filter(([, amount]) => Number(amount))
   .map(([id, amount]) => currencyAmount(id, amount)).join(', ')
 
 function treasureText ({ treasure }) {

@@ -65,6 +65,7 @@ test('fills four slots on one page with prepared data, quantities, and only know
   second.system.attributes = { hp: { value: 1, max: 4 }, speed: { value: 30 }, init: { value: '+2' }, ac: { value: 11 } }
   second.system.abilities = { agl: { value: 9, effectiveValue: 13, mod: 1 } }
   second.system.saves = { ref: { value: 2 }, frt: { value: 0 }, wil: { value: -1 } }
+  second.system.currency = { pp: 0, gp: null, sp: 2, cp: 27 }
   second.items = [
     { type: 'armor', name: 'Shield', system: { quantity: 1, equipped: true, acBonus: '+1' } },
     { id: 'sling', type: 'weapon', name: 'Sling', system: { quantity: 1, damage: '1d4' } },
@@ -102,7 +103,7 @@ test('fills four slots on one page with prepared data, quantities, and only know
     Reflex2: '+2',
     Fort2: '+0',
     Will2: '-1',
-    Equipment2: `Shield (+1)\nPouch [Bag]\nBag\nRope ×2 [Pouch]\nLoose spear (1d6)\nSpare bow (1d6) [Bag]\nGem [Bag]\nLoose gem\nCoin purse (3 ${spanish['DCC.CurrencyShortGP']}) [Bag]\nMixed purse\nEmpty purse`,
+    Equipment2: `2 ${spanish['DCC.CurrencyShortSP']}, 27 ${spanish['DCC.CurrencyShortCP']}\nShield (+1)\nPouch [Bag]\nBag\nRope ×2 [Pouch]\nLoose spear (1d6)\nSpare bow (1d6) [Bag]\nGem [Bag]\nLoose gem\nCoin purse (3 ${spanish['DCC.CurrencyShortGP']}) [Bag]\nMixed purse\nEmpty purse`,
     Weapons1: 'Two-handed sword (1d10+2)',
     Weapon12: 'Sling (1d4)',
     Weapon22: 'Dagger ×2 (1d4+2) [Pouch]',
