@@ -184,6 +184,16 @@ describe('RollsSpellMixin extraction', () => {
       expect(penaltyTerm().formula).toBe(-4)
     })
 
+    // The plain click pays it, and the dialog total replaces that path's own
+    // modifier, so without the term a ctrl-click skipped the penalty (#1078).
+    test('with no spell item the check penalty term uses the actor\'s penalty', async () => {
+      inst.system.attributes.ac.checkPenalty = -4
+
+      await inst._promptSpellCheckDialog(null, {})
+
+      expect(penaltyTerm()).toMatchObject({ formula: -4, apply: true })
+    })
+
     test('a spell that does not inherit it uses its own penalty', async () => {
       inst.system.attributes.ac.checkPenalty = -4
       const ownPenalty = {
