@@ -1893,6 +1893,11 @@ export interface SpellCastInput {
 	situationalModifiers?: LegacyRollModifier[];
 	/** Action die override (if not d20) */
 	actionDie?: DieType;
+	/**
+	 * How many action dice to roll and add together (default 1), for effects
+	 * that replace the action die with several, e.g. 2d12.
+	 */
+	actionDieCount?: number;
 	/** Result table for spell effects (pre-loaded) */
 	resultTable?: TieredTable;
 	/** Fumble table (pre-loaded) */
@@ -1910,7 +1915,7 @@ export interface SpellCastResult {
 	spellId: string;
 	/** Die used for the check */
 	die: DieType;
-	/** Natural die result (before modifiers) */
+	/** Natural die result (before modifiers); the sum when several dice are rolled */
 	natural?: number;
 	/** Total check result (after all modifiers) */
 	total?: number;
@@ -1918,9 +1923,9 @@ export interface SpellCastResult {
 	formula: string;
 	/** All modifiers applied */
 	modifiers: LegacyRollModifier[];
-	/** Was this a critical (natural 20)? */
+	/** Was this a critical (the highest roll the dice can make)? */
 	critical: boolean;
-	/** Was this a fumble (natural 1)? */
+	/** Was this a fumble (the lowest roll the dice can make)? */
 	fumble: boolean;
 	/**
 	 * Did the natural roll land inside the caster's disapproval range
@@ -6363,6 +6368,8 @@ export interface SpellCheckInput {
 	situationalModifiers?: LegacyRollModifier[];
 	/** Action die override (if not d20) */
 	actionDie?: DieType;
+	/** How many action dice to roll and add together (default 1) */
+	actionDieCount?: number;
 	/** Result table for spell effects (pre-loaded) */
 	resultTable?: TieredTable;
 	/** Fumble table (pre-loaded) */
@@ -6557,6 +6564,23 @@ export declare function checkDisapproval(natural: number, disapprovalRange: numb
  *   natural 1 counts (the range is always at least 1).
  */
 export declare function calculateDisapprovalIncrease(natural: number | undefined, profile: CasterProfile, disapprovalRange?: number): number;
+/**
+ * Is this spell check a fumble? That is the lowest roll the dice can make:
+ * a natural 1 on one die, a 2 on two dice.
+ *
+ * @param natural - The dice total before modifiers
+ * @param count - How many dice were rolled
+ */
+export declare function isSpellCheckFumble(natural: number, count?: number): boolean;
+/**
+ * Is this spell check a critical? That is the highest roll the dice can
+ * make: a natural 20 on 1d20, a 24 on 2d12.
+ *
+ * @param natural - The dice total before modifiers
+ * @param faces - The number of faces on each die
+ * @param count - How many dice were rolled
+ */
+export declare function isSpellCheckCritical(natural: number, faces: number, count?: number): boolean;
 /**
  * Cast a spell, performing the spell check and determining results.
  *

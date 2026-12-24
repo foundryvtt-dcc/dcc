@@ -12,16 +12,15 @@ import {
 import { spellCheckSucceeded } from '../spell-check-success.mjs'
 import { applySpellburn, scoresFromBurnAmounts, spellburnCommitmentFor, spellburnDescriptor } from '../spellburn.mjs'
 import { renderSpellCheck, renderMercurialEffect } from '../adapter/chat-renderer.mjs'
-import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable } from '../adapter/spell-input.mjs'
+import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable, spellActionDice } from '../adapter/spell-input.mjs'
 import { createSpellEvents } from '../adapter/spell-events.mjs'
 import { promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
-import { normalizeLibDie } from '../adapter/attack-input.mjs'
 import { logDispatch, warnIfDivergent, withRollErrorBoundary } from '../adapter/debug.mjs'
-import { applyForceCritToFoundryRoll } from './force-crit.mjs'
+import { applyForceCritToFoundryRoll, rolledDiceCount } from './force-crit.mjs'
 import { emitAfterSpellCheckResult, sumSpellburn } from './spell-result-hook.mjs'
 import { planActionDie, spendPlannedActionDie, formatActionDiceChatLine, slotRollFormula, actionDicePresetsFromPlan, reconcilePlannedActionDie } from '../action-dice-tracker.mjs'
-import { formatMercurialDescriptionHTML } from '../utilities.js'
+import { formatMercurialDescriptionHTML, getSingleActionDie } from '../utilities.js'
 import { getClassTrait } from '../extension-api.mjs'
 import { disapprovalIncreasesOnFailure } from '../adapter/disapproval-traits.mjs'
 
@@ -316,7 +315,8 @@ export const RollsSpellMixin = (Base) => class extends Base {
       actionDie ||
       spellItem?.system?.spellCheck?.die ||
       this.system.class?.spellCheckOverrideDie ||
-      this.system.attributes?.actionDice?.value ||
+      // A stat block's `2d20` is two actions, not two dice on one check
+      getSingleActionDie(this.system.attributes?.actionDice?.value) ||
       '1d20'
 
     let bonus
@@ -599,7 +599,7 @@ export const RollsSpellMixin = (Base) => class extends Base {
     const profileType = isIdolMagic ? 'cleric' : 'wizard'
     const casterProfile = libGetCasterProfile(profileType) || libGetCasterProfile('wizard')
 
-    let actionDie = this.system.attributes?.actionDice?.value || '1d20'
+    let actionDie = getSingleActionDie(this.system.attributes?.actionDice?.value) || '1d20'
     if (this.system.class.spellCheckOverrideDie) {
       actionDie = this.system.class.spellCheckOverrideDie
     }
@@ -704,7 +704,7 @@ export const RollsSpellMixin = (Base) => class extends Base {
       casterLevel: suppressLibAuto ? 0 : casterLevel,
       abilityScore: parseInt(ability.value || 10, 10) || 10,
       abilityModifier: suppressLibAuto ? 0 : abilityModifier,
-      actionDie: normalizeLibDie(actionDie)
+      ...spellActionDice(actionDie)
     }
 
     if (situationalModifiers.length > 0) {
@@ -786,9 +786,11 @@ export const RollsSpellMixin = (Base) => class extends Base {
     const success = this._spellCheckSucceeded(null, foundryRoll, result)
     if (isIdolMagic && game.settings.get('dcc', 'automateClericDisapproval')) {
       const disapprovalRange = parseInt(this.system.class?.disapproval || 1, 10) || 1
-      const inRange = rollTriggersDisapproval(natural, disapprovalRange)
+      // A fumble on several dice totals more than 1 but counts as a natural 1
+      const disapprovalRoll = result.fumble ? 1 : natural
+      const inRange = rollTriggersDisapproval(disapprovalRoll, disapprovalRange)
       if (inRange) {
-        await this.rollDisapproval(natural, { disapprovalRange })
+        await this.rollDisapproval(disapprovalRoll, { disapprovalRange })
       }
       if (!success && disapprovalIncreasesOnFailure(this)) {
         await this.applyDisapproval()
@@ -822,7 +824,7 @@ export const RollsSpellMixin = (Base) => class extends Base {
     // spell/actor die directly, so apply the next-unspent-slot override here
     // (the naked + calculate branches read `actionDieOverride` themselves).
     if (options.actionDieOverride) {
-      input.actionDie = normalizeLibDie(options.actionDieOverride)
+      Object.assign(input, spellActionDice(options.actionDieOverride))
     }
 
     // The dialog reaches this branch now that it is offered for every casting
@@ -970,7 +972,7 @@ export const RollsSpellMixin = (Base) => class extends Base {
     // without double-counting (the lib re-adds level + ability from
     // `character` inside `buildSpellCastInput`).
     if (options.actionDieOverride) {
-      input.actionDie = normalizeLibDie(options.actionDieOverride)
+      Object.assign(input, spellActionDice(options.actionDieOverride))
     }
     // Dialog total + per-spell modifiers (#923). Here the lib's auto-additive
     // level + ability come off the `character`, not the input — the lib
@@ -1162,10 +1164,12 @@ export const RollsSpellMixin = (Base) => class extends Base {
     // The range is the pre-cast snapshot the lib checked against; the
     // actor's own range may already have been raised by the cast.
     const castDisapprovalRange = character.state.classState?.cleric?.disapprovalRange ?? 1
+    // A fumble on several dice totals more than 1 but counts as a natural 1
+    const disapprovalRoll = result.fumble ? 1 : result.natural
     if (
       profile?.usesDisapproval &&
-      result.natural !== undefined &&
-      rollTriggersDisapproval(result.natural, castDisapprovalRange) &&
+      disapprovalRoll !== undefined &&
+      rollTriggersDisapproval(disapprovalRoll, castDisapprovalRange) &&
       game.settings.get('dcc', 'automateClericDisapproval')
     ) {
       if (!(await loadDisapprovalTable(this))) {
@@ -1173,7 +1177,7 @@ export const RollsSpellMixin = (Base) => class extends Base {
         // disapproval roll is posted without a result entry.
         logDispatch('rollSpellCheck', 'adapter', { reason: 'noDisapprovalTable' })
       }
-      await this.rollDisapproval(result.natural, { disapprovalRange: castDisapprovalRange })
+      await this.rollDisapproval(disapprovalRoll, { disapprovalRange: castDisapprovalRange })
     }
 
     // Session 5 — mercurial display chat. Rendered directly from
@@ -1594,8 +1598,15 @@ export const RollsSpellMixin = (Base) => class extends Base {
 
   _annotateSpellCheckRoll (foundryRoll) {
     if (foundryRoll?.dice?.length > 0) {
-      foundryRoll.dice[0].options.dcc = {
+      const die = foundryRoll.dice[0]
+      die.options.dcc = {
         lowerThreshold: this.system.class?.disapproval
+      }
+      // Several dice: color the highest and lowest totals they can make
+      const count = rolledDiceCount(die)
+      if (count > 1) {
+        die.options.dcc.upperThreshold = die.faces * count
+        die.options.dcc.lowerThreshold = Math.max(count, parseInt(this.system.class?.disapproval) || 0)
       }
     }
   }

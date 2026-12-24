@@ -916,6 +916,30 @@ describe('processSpellCheck — crit threshold follows the rolled die', () => {
     // The forced result must be rollable on a d14 and must register as the crit.
     expect(roll.terms[0].results[0].result).toBe(14)
   })
+
+  test('on 2d12, only the highest total is a crit and only the lowest a fumble', async () => {
+    const roll2d12 = (...faces) => {
+      const total = faces[0] + faces[1]
+      const term = { faces: 12, total, _total: total, results: faces.map(result => ({ result, active: true })) }
+      return { _evaluated: true, _total: total, total, _formula: '2d12', dice: [term], terms: [term] }
+    }
+    const rollTable = { getResultsForRoll: vi.fn(() => [{ _id: 'r1' }]), displayRoll: true }
+
+    const cases = [
+      [roll2d12(5, 7), {}, { crit: false, fumble: false }],
+      [roll2d12(12, 12), {}, { crit: true, fumble: false }],
+      [roll2d12(1, 1), {}, { crit: false, fumble: true }],
+      [roll2d12(5, 7), { forceCrit: true }, { crit: true, fumble: false }]
+    ]
+    for (const [roll, force, expected] of cases) {
+      const stubs = installFoundryStubs()
+      await processSpellCheck(actor(), { roll, rollTable, ...force })
+      expect(stubs.addChatMessage).toHaveBeenCalledWith(
+        roll, rollTable, expect.anything(), expect.objectContaining(expected)
+      )
+    }
+    expect(cases[3][0].terms[0].results.map(r => r.result)).toEqual([12, 12])
+  })
 })
 
 describe('processSpellCheck — actionDiceChatLine', () => {

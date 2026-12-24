@@ -150,6 +150,9 @@ export function buildSpellCastInput(character, input, profile) {
     if (input.actionDie !== undefined) {
         castInput.actionDie = input.actionDie;
     }
+    if (input.actionDieCount !== undefined) {
+        castInput.actionDieCount = input.actionDieCount;
+    }
     if (input.resultTable !== undefined) {
         castInput.resultTable = input.resultTable;
     }
@@ -264,7 +267,9 @@ export function calculateSpellCheck(character, input, options = {}, events) {
     if (profile.usesDisapproval &&
         baseResult.natural !== undefined &&
         castInput.disapprovalRange !== undefined) {
-        const disapproval = handleClericDisapproval(baseResult.natural, castInput.disapprovalRange, input.disapprovalTable, getDisapprovalLuckModifier(castInput), profile.disapprovalDieFaces === undefined
+        const disapproval = handleClericDisapproval(
+        // A fumble on several dice counts as a natural 1, though it totals more
+        baseResult.fumble ? 1 : baseResult.natural, castInput.disapprovalRange, input.disapprovalTable, getDisapprovalLuckModifier(castInput), profile.disapprovalDieFaces === undefined
             ? options
             : { ...options, dieFaces: profile.disapprovalDieFaces });
         if (disapproval) {

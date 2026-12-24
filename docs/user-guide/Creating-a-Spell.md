@@ -19,6 +19,8 @@ Open the new spell and fill in the spell details (level, range, duration, castin
 
 ![Reusable Spell Config](images/reusable_spell_config.png)
 
+To have a spell roll its own dice instead of the caster's action die, open the **⋮** menu, choose **Config**, untick **Inherit Action Die**, and save. You can then type the dice into **Action Die** on the spell. Several dice work too: `2d12` rolls both and adds them together, for mercurial effects that swap the action die for two smaller ones. On several dice, only the highest possible roll is a critical (24 on 2d12) and only the lowest is a fumble (2 on 2d12).
+
 Don't enter Mercurial Magic — each player rolls that for themselves after adding the spell to their character sheet.
 
 ## Step 2: Create the Rollable Table

@@ -87,6 +87,23 @@ export declare function checkDisapproval(natural: number, disapprovalRange: numb
  */
 export declare function calculateDisapprovalIncrease(natural: number | undefined, profile: CasterProfile, disapprovalRange?: number): number;
 /**
+ * Is this spell check a fumble? That is the lowest roll the dice can make:
+ * a natural 1 on one die, a 2 on two dice.
+ *
+ * @param natural - The dice total before modifiers
+ * @param count - How many dice were rolled
+ */
+export declare function isSpellCheckFumble(natural: number, count?: number): boolean;
+/**
+ * Is this spell check a critical? That is the highest roll the dice can
+ * make: a natural 20 on 1d20, a 24 on 2d12.
+ *
+ * @param natural - The dice total before modifiers
+ * @param faces - The number of faces on each die
+ * @param count - How many dice were rolled
+ */
+export declare function isSpellCheckCritical(natural: number, faces: number, count?: number): boolean;
+/**
  * Cast a spell, performing the spell check and determining results.
  *
  * This is the main entry point for spell casting. It:
