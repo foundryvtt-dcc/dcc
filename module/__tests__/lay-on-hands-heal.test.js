@@ -101,6 +101,17 @@ describe('the card record', () => {
     expect(buildLayOnHandsHealFlag(cleric, result, new Set([{ actor: subject }, { actor: subject }]))).toBeNull()
   })
 
+  test('the button includes the cleric\'s healing modifier (#964)', () => {
+    const augured = { ...cleric, uuid: 'Actor.cleric', documentName: 'Actor', system: { ...cleric.system, attributes: { hp: { healingOtherMod: 2 } } } }
+    const originalFoundry = globalThis.foundry
+    globalThis.foundry = { utils: { fromUuidSync: uuid => uuid === 'Actor.cleric' ? augured : null } }
+    try {
+      expect(layOnHandsHealHtml(buildLayOnHandsHealFlag(augured, result, [{ name: 'Bob', actor: subject }]))).toContain('"formula":"2d8+2"')
+    } finally {
+      globalThis.foundry = originalFoundry
+    }
+  })
+
   test('the button states the capped dice; other columns stay available', () => {
     const html = layOnHandsHealHtml(buildLayOnHandsHealFlag(cleric, result, [{ name: 'Bob', actor: subject }]))
     expect(html).toContain('DCC.LayOnHandsHealCapped {"target":"Bob","relation":"DCC.LayOnHandsRelationSame","raw":3,"hd":2,"formula":"2d8"}')

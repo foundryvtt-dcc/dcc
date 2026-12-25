@@ -154,9 +154,11 @@ export async function chooseBirthAugur (actor) {
 
   const choice = await foundry.applications.api.DialogV2.prompt({
     window: { title: game.i18n.localize('DCC.BirthAugurChoose') },
+    // Room for the longest augur name
+    position: { width: 600 },
     content: `<div class="form-group"><label for="birth-augur-choice">${game.i18n.localize('DCC.BirthAugur')}</label>` +
       `<select id="birth-augur-choice" name="augur"><option value="">${game.i18n.localize('DCC.BirthAugurNone')}</option>${options.join('')}</select></div>` +
-      `<div class="form-group"><label for="birth-augur-luck">${game.i18n.localize('DCC.AbilityLck')}</label>` +
+      `<div class="form-group"><label for="birth-augur-luck">${game.i18n.localize('DCC.BirthAugurLuckMod')}</label>` +
       `<input id="birth-augur-luck" type="number" step="1" name="luckMod" value="${parseInt(luckMod) || 0}"></div>` +
       `<p class="hint">${game.i18n.localize('DCC.BirthAugurChooseHint')}</p>`,
     ok: {

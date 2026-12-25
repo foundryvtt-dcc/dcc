@@ -308,7 +308,6 @@
       height: 19px;
       line-height: 19px;
       min-height: 0;
-      opacity: 0.65;
       padding: 0;
       position: absolute;
       right: 0;
@@ -317,11 +316,11 @@
 
       &:hover {
         box-shadow: none;
-        opacity: 1;
+        filter: brightness(1.2);
       }
 
       i {
-        color: var(--system-primary-color);
+        color: var(--system-frame-title-icon-color);
         font-size: 12px;
       }
     }

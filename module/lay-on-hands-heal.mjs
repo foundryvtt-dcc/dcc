@@ -1,4 +1,4 @@
-/* global console, fromUuid, game, Roll */
+/* global console, foundry, fromUuid, game, Roll */
 
 /**
  * Lay on Hands: heal the targeted creature from the result card (#966).
@@ -269,6 +269,21 @@ function escapeHtml (text) {
 }
 
 /**
+ * Resolve an actor without awaiting, for render-time labels.
+ * @param {string} uuid
+ * @returns {Actor|null}
+ */
+function actorSync (uuid) {
+  if (!uuid) return null
+  try {
+    const doc = foundry.utils.fromUuidSync(uuid)
+    return doc?.documentName === 'Actor' ? doc : (doc?.actor ?? null)
+  } catch {
+    return null
+  }
+}
+
+/**
  * Localized alignment relationship phrase ("same alignment").
  * @param {string} relation
  * @returns {string}
@@ -296,6 +311,7 @@ export function layOnHandsHealHtml (rawRecord) {
     return `<div class="dcc-lay-on-hands-heal"><p class="healed">${text}</p></div>`
   }
 
+  const mod = healingModifier(actorSync(record.clericUuid), actorSync(record.targetUuid))
   const buttons = []
   const ordered = record.relation
     ? [record.relation, ...LAY_ON_HANDS_RELATIONS.filter(r => r !== record.relation)]
@@ -303,14 +319,15 @@ export function layOnHandsHealHtml (rawRecord) {
   for (const relation of ordered) {
     const heal = healingDice(record, relation)
     if (!heal) continue
+    const formula = healingFormula(heal.formula, mod)
     const relationText = relationLabel(relation)
     let label
     if (relation === record.relation) {
       label = heal.capped
-        ? game.i18n.format('DCC.LayOnHandsHealCapped', { target, relation: relationText, raw: heal.raw, hd: record.hitDice, formula: heal.formula })
-        : game.i18n.format('DCC.LayOnHandsHeal', { target, relation: relationText, formula: heal.formula })
+        ? game.i18n.format('DCC.LayOnHandsHealCapped', { target, relation: relationText, raw: heal.raw, hd: record.hitDice, formula })
+        : game.i18n.format('DCC.LayOnHandsHeal', { target, relation: relationText, formula })
     } else {
-      label = game.i18n.format('DCC.LayOnHandsHealAs', { relation: relationText, formula: heal.formula })
+      label = game.i18n.format('DCC.LayOnHandsHealAs', { relation: relationText, formula })
     }
     const cls = relation === record.relation ? 'lay-on-hands-heal primary' : 'lay-on-hands-heal alternate'
     buttons.push(`<button type="button" class="${cls}" data-action="layOnHandsHeal" data-relation="${relation}">${label}</button>`)
