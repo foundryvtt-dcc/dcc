@@ -8,6 +8,7 @@
  *   - `renderChatMessageHTML` — chat decorations (crit/fail highlight, minimum-damage
  *     enforcement, spell-result HTML, data-item-id, emote rolls, crit/fumble lookups,
  *     and TableResult navigation)
+ *   - `preCreateChatMessage` — record conditional Active Effect notes on roll cards (#964)
  *   - `getChatMessageContextOptions` — context-menu options on chat cards
  *   - `getCompendiumContextOptions` — hide "Import All" for non-world-document packs
  *     (our `dcc-effects` ActiveEffect compendium)
@@ -54,6 +55,7 @@ import { shouldRenderEnhancedAttackCard, renderEnhancedAttackCard } from './chat
 import { attachManualDamageAutoApply } from './auto-apply-damage.mjs'
 import { onRenderChatMessageHTMLForLayOnHands } from './lay-on-hands-heal.mjs'
 import { onRenderChatMessageHTMLForSpellFumble } from './spell-fumble.mjs'
+import { onPreCreateChatMessageForRollNotes, renderRollNotes } from './effect-roll-notes.mjs'
 import { onRenderActiveEffectConfig } from './active-effect-key-autocomplete.mjs'
 import {
   onGetCombatContextOptions,
@@ -407,14 +409,16 @@ export function onRenderCombatTrackerComposed (app, html) {
  * `renderChatMessageHTML` runs the roll-card pipeline (which bails early on
  * non-roll messages) and the button wiring on plain announcement cards: the
  * death-clock Roll the Body buttons, the half-HP Roll morale button, the
- * Lay on Hands heal offer, and the natural-1 spell fumble rolls.
+ * Lay on Hands heal offer, and the natural-1 spell fumble rolls. Conditional
+ * Active Effect notes go last, under whatever content the card ended up with.
  */
 export async function onRenderChatMessageHTMLComposed (message, html, data) {
   onRenderChatMessageHTMLForDeathClock(message, html)
   onRenderChatMessageHTMLForMorale(message, html)
   onRenderChatMessageHTMLForLayOnHands(message, html)
   onRenderChatMessageHTMLForSpellFumble(message, html)
-  return onRenderChatMessageHTML(message, html, data)
+  await onRenderChatMessageHTML(message, html, data)
+  renderRollNotes(message, html)
 }
 
 export async function onUpdateCombat (combat, changed, options, userId) {
@@ -541,6 +545,7 @@ export const CHAT_AND_HOOK_WIRING_HOOKS = Object.freeze({
   'dcc.modifyAttackRollTerms': { handler: onModifyAttackRollTerms, once: false },
   hotbarDrop: { handler: onHotbarDrop, once: false },
   renderChatMessageHTML: { handler: onRenderChatMessageHTMLComposed, once: false },
+  preCreateChatMessage: { handler: onPreCreateChatMessageForRollNotes, once: false },
   createChatMessage: { handler: onCreateChatMessage, once: false },
   getChatMessageContextOptions: { handler: onGetChatMessageContextOptions, once: false },
   getCompendiumContextOptions: { handler: onGetCompendiumContextOptions, once: false },

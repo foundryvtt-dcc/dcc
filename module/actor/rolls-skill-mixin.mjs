@@ -267,6 +267,17 @@ export const RollsSkillMixin = (Base) => class extends Base {
     const definition = this._buildSkillDefinition(skillId, resolved)
     let modifiers = this._buildSkillCheckModifiers(skillId, resolved)
 
+    // Active Effect on every skill check (#964). Shield bash is an attack, and
+    // the spell-like skills take the table path, so neither gets it.
+    const skillCheckMod = skillId === 'shieldBash' ? 0 : parseInt(this.system.details?.skillCheckOtherMod) || 0
+    if (skillCheckMod) {
+      modifiers.push({
+        kind: 'add',
+        value: skillCheckMod,
+        origin: { category: 'other', id: 'skill-check-other-mod', label: game.i18n.localize('DCC.SkillCheckAdjustment') }
+      })
+    }
+
     // Multiple action dice (Phase 3) — when enabled and this actor is in
     // combat, plan the next eligible action-die slot for this check and
     // spend it after the roll resolves. `planActionDie` returns null on the
@@ -282,6 +293,9 @@ export const RollsSkillMixin = (Base) => class extends Base {
 
     if (options.showModifierDialog) {
       const dialogTerms = this._buildSkillCheckRollTerms(skillId, resolved)
+      if (skillCheckMod) {
+        dialogTerms.push({ type: 'Modifier', label: game.i18n.localize('DCC.SkillCheckAdjustment'), formula: skillCheckMod })
+      }
       const luckBurnTerm = buildLuckBurnTerm(this, { source: options.title || game.i18n.localize(skill?.label || '') })
       if (luckBurnTerm) dialogTerms.push(luckBurnTerm)
       const prompt = await promptRollModifierDialog(dialogTerms, {

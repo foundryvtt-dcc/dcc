@@ -156,6 +156,7 @@ export function buildLayOnHandsHealFlag (cleric, tableResult, targets = game.use
   const dice = parseLayOnHandsDice(resultText(tableResult))
   if (!dice) return null
   return {
+    clericUuid: cleric?.uuid ?? '',
     targetUuid: actor.uuid,
     targetName: token.name ?? actor.name ?? '',
     relation: alignmentRelation(cleric?.system?.details?.alignment, actor.system?.details?.alignment),
@@ -196,6 +197,30 @@ export function healingDice (record, relation) {
 }
 
 /**
+ * The Active Effect modifier on this healing (#964, the Survived the plague
+ * birth augur): a cleric's counts on the healing they give, anyone else's on
+ * the magical healing they receive.
+ * @param {Actor|null} cleric
+ * @param {Actor} target
+ * @returns {number}
+ */
+export function healingModifier (cleric, target) {
+  const modOf = actor => parseInt(actor?.system?.attributes?.hp?.healingOtherMod) || 0
+  return modOf(cleric) + (target?.classId === 'cleric' ? 0 : modOf(target))
+}
+
+/**
+ * Add a modifier to a healing formula. A penalty can't turn healing into harm.
+ * @param {string} formula
+ * @param {number} mod
+ * @returns {string}
+ */
+function healingFormula (formula, mod) {
+  if (!mod) return formula
+  return mod > 0 ? `${formula}+${mod}` : `max(0, ${formula}${mod})`
+}
+
+/**
  * Clamp a value to an integer in [min, max]; anything non-numeric is min.
  * @param {*} value
  * @param {number} min
@@ -221,6 +246,7 @@ export function normalizeLayOnHandsRecord (record) {
   if (!hitDie) return null
   const knownRelation = relation => LAY_ON_HANDS_RELATIONS.includes(relation) ? relation : null
   return {
+    clericUuid: String(record.clericUuid ?? ''),
     targetUuid: String(record.targetUuid ?? ''),
     targetName: String(record.targetName ?? ''),
     relation: knownRelation(record.relation),
@@ -371,10 +397,12 @@ export async function layOnHandsHealHandler ({ messageId, relation } = {}, userI
     const hd = subjectHitDice(target)
     const heal = hd ? healingDice({ ...record, ...hd }, relation) : null
     if (!heal) return
-    const roll = new Roll(heal.formula)
+    const cleric = record.clericUuid ? await fromUuid(record.clericUuid) : null
+    const formula = healingFormula(heal.formula, healingModifier(cleric, target))
+    const roll = new Roll(formula)
     await roll.evaluate()
     cardsHealed.add(messageId)
-    await message.update({ 'flags.dcc.layOnHands.healed': { relation, hp: roll.total, formula: heal.formula } })
+    await message.update({ 'flags.dcc.layOnHands.healed': { relation, hp: roll.total, formula } })
     await roll.toMessage({
       speaker: message.speaker,
       flavor: game.i18n.format('DCC.LayOnHandsHealFlavor', { target: escapeHtml(record.targetName), relation: relationLabel(relation) }),

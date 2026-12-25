@@ -185,6 +185,12 @@ export class BaseActorData extends foundry.abstract.TypeDataModel {
           max: new NumberField({ initial: 10, integer: true }),
           temp: new NumberField({ initial: 0, integer: true }),
           tempmax: new NumberField({ initial: 0, integer: true }),
+          // Active Effect target: added to the hit points of each level
+          // gained (e.g. the Bountiful harvest birth augur).
+          levelOtherMod: new NumberField({ initial: 0, integer: true }),
+          // Active Effect target: added to Lay on Hands healing, given by a
+          // cleric or received by anyone else (Survived the plague).
+          healingOtherMod: new NumberField({ initial: 0, integer: true }),
           // Subdual damage taken, tracked apart from `value` (#966): it
           // never lowers hit points, and once it reaches them the creature
           // is knocked out instead of killed.
@@ -251,6 +257,10 @@ export class BaseActorData extends foundry.abstract.TypeDataModel {
         lastRolledAttackBonusCombat: new StringField({ initial: '' }),
         lastRolledAttackBonusRound: new NumberField({ initial: 0, integer: true }),
         birthAugurLuckMod: new NumberField({ initial: 0, integer: true }),
+        // Active Effect targets: every skill check (Born under the loom), and
+        // the minor / major / greater corruption rolls (Unholy house).
+        skillCheckOtherMod: new NumberField({ initial: 0, integer: true }),
+        corruptionOtherMod: new NumberField({ initial: 0, integer: true }),
         critRange: new NumberField({ initial: 20, integer: true, min: 1 }),
         sheetClass: new StringField({ initial: '' }),
         languages: new StringField({ initial: '' }),

@@ -82,6 +82,62 @@ test.describe('DCC Active Effects', () => {
     expect(errors, `Console errors detected: ${errors.join('\n')}`).toHaveLength(0)
   })
 
+  // ── Birth augurs (#964) ──────────────────────────────────────────────
+
+  test('birth augur picker applies and replaces the effect; conditional effects note the roll card (#964)', async ({ page }) => {
+    const hasPack = await page.evaluate(() => !!game.packs.get(CONFIG.DCC.birthAugurEffectsPack))
+    test.skip(!hasPack, 'needs the dcc-core-book module')
+    await page.evaluate(() => Actor.create({ name: 'V14 Birth Augur', type: 'Player' }))
+    await openActorSheet(page, 'V14 Birth Augur')
+
+    const choose = async (label, luckMod) => {
+      await page.click('.dcc.actor.sheet [data-action="chooseBirthAugur"]')
+      const dialog = page.locator('dialog.application', { has: page.locator('#birth-augur-choice') })
+      await dialog.locator('#birth-augur-choice').selectOption({ label })
+      await dialog.locator('#birth-augur-luck').fill(String(luckMod))
+      await dialog.locator('button[data-action="ok"]').click()
+      await expect(dialog).toHaveCount(0)
+    }
+    const state = () => page.evaluate(() => {
+      const actor = game.actors.getName('V14 Birth Augur')
+      return {
+        text: actor.system.details.birthAugur,
+        effects: actor.effects.map(e => e.name),
+        ac: actor.system.attributes.ac.otherMod,
+        melee: Number(actor.system.details.attackHitBonus.melee.adjustment)
+      }
+    })
+
+    await choose('Harsh winter: All attack rolls', 2)
+    await expect.poll(state).toEqual({ text: 'Harsh winter (All attack rolls) (+2)', effects: ['Harsh winter: All attack rolls'], ac: 0, melee: 2 })
+    await choose('Charmed house: Armor Class', -1)
+    await expect.poll(state).toEqual({ text: 'Charmed house (Armor Class) (-1)', effects: ['Charmed house: Armor Class'], ac: -1, melee: 0 })
+
+    const noted = await page.evaluate(async () => {
+      const actor = game.actors.getName('V14 Birth Augur')
+      await actor.createEmbeddedDocuments('ActiveEffect', [{
+        name: 'Poison saves',
+        system: { changes: [{ key: 'system.attributes.speed.otherMod', value: '5 * @system.details.birthAugurLuckMod', type: 'add' }] },
+        flags: { dcc: { rollNote: { rolls: ['save.frt'], value: '@system.details.birthAugurLuckMod' } } }
+      }])
+      const cardText = async (save) => {
+        await actor.rollSavingThrow(save)
+        const message = game.messages.contents.at(-1)
+        const html = await message.renderHTML()
+        await new Promise(resolve => setTimeout(resolve, 0))
+        const text = html.querySelector('.dcc-effect-roll-note')?.textContent ?? null
+        const notes = message.getFlag('dcc', 'rollNotes') ?? null
+        await message.delete()
+        return { text, notes }
+      }
+      return { speed: actor.system.attributes.speed.otherMod, frt: await cardText('frt'), wil: await cardText('wil') }
+    })
+    expect(noted.speed).toBe(-5)
+    expect(noted.frt.notes).toEqual([{ name: 'Poison saves', value: -1 }])
+    expect(noted.frt.text).toBe('-1 if this applies: Poison saves')
+    expect(noted.wil).toEqual({ text: null, notes: null })
+  })
+
   // ── Active Effects CRUD ──────────────────────────────────────────────
 
   test.describe('Active Effects CRUD', () => {

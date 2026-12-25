@@ -288,14 +288,15 @@ export function corruptionTierHtml (record, actor) {
 
 /**
  * The roll for a minor / major / greater corruption table: d10, minus the
- * spell's level, plus the caster's Luck modifier.
+ * spell's level, plus the caster's Luck modifier and any Active Effect on
+ * corruption rolls.
  * @param {Object} record - a card record carrying `spellLevel`
  * @param {Actor|null} actor
  * @returns {string}
  */
 export function corruptionTierFormula (record, actor) {
   const level = Math.max(0, parseInt(record?.spellLevel) || 0)
-  return `1d10${level ? `-${level}` : ''}${signed(luckModifier(actor))}`
+  return `1d10${level ? `-${level}` : ''}${signed(luckModifier(actor))}${signed(parseInt(actor?.system?.details?.corruptionOtherMod) || 0)}`
 }
 
 /**

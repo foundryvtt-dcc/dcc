@@ -825,7 +825,8 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
   }
 }
 
-.dcc-spell-fumble-note {
+.dcc-spell-fumble-note,
+.dcc-effect-roll-note {
   margin: 4px 0 0;
   font-style: italic;
 }

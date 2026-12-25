@@ -82,6 +82,19 @@ test('adapter path emits skill-value modifier with the skill label as origin', a
   expect(valueMod.origin.label).toBe('Custom Die And Value Skill')
 })
 
+test('the skill check Active Effect modifier reaches skills but not shield bash (#964)', async () => {
+  const roller = new DCCActor()
+  roller.system.details.skillCheckOtherMod = 2
+  roller.system.skills.shieldBash = { ...roller.system.skills.customDieSkill }
+  const modFor = async (skillId) => {
+    rollToMessageMock.mockClear()
+    await roller.rollSkillCheck(skillId)
+    return rollToMessageMock.mock.calls[0][0].flags['dcc.libResult'].modifiers.find(m => m.origin?.id === 'skill-check-other-mod')?.value
+  }
+  expect(await modFor('customDieSkill')).toBe(2)
+  expect(await modFor('shieldBash')).toBeUndefined()
+})
+
 test('adapter path handles a skill item (useDie, useValue, useAbility, useLevel)', async () => {
   rollToMessageMock.mockClear()
 

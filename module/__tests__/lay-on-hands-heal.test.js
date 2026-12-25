@@ -18,7 +18,8 @@ const {
   subjectHitDice,
   buildLayOnHandsHealFlag,
   layOnHandsHealHtml,
-  layOnHandsHealHandler
+  layOnHandsHealHandler,
+  healingModifier
 } = await import('../lay-on-hands-heal.mjs')
 
 /** A result in the shape of the core book's Lay on Hands table. */
@@ -85,6 +86,7 @@ describe('the card record', () => {
 
   test('records the one targeted token', () => {
     expect(buildLayOnHandsHealFlag(cleric, result, new Set([{ name: 'Bob', actor: subject }]))).toEqual({
+      clericUuid: '',
       targetUuid: 'Actor.bob',
       targetName: 'Bob',
       relation: 'same',
@@ -169,6 +171,14 @@ describe('GM-side heal', () => {
 
     expect(globalThis.Roll).toHaveBeenCalledWith('2d8')
     expect(applyDamage).toHaveBeenCalledTimes(1)
+  })
+
+  test('a cleric\'s healing modifier counts on healing given, others\' on healing received', () => {
+    const withMod = (classId, healingOtherMod) => ({ classId, system: { attributes: { hp: { healingOtherMod } } } })
+    expect(healingModifier(withMod('cleric', 2), withMod('warrior', 0))).toBe(2)
+    expect(healingModifier(withMod('cleric', 0), withMod('warrior', -1))).toBe(-1)
+    expect(healingModifier(withMod('cleric', 0), withMod('cleric', 3))).toBe(0)
+    expect(healingModifier(null, withMod('warrior', 1))).toBe(1)
   })
 
   test('refuses a user who may not act for the card', async () => {
