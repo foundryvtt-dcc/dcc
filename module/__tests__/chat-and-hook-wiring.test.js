@@ -62,6 +62,11 @@ vi.mock('../fleeting-luck.js', () => ({
   default: { addUserContextOptions: vi.fn() }
 }))
 
+vi.mock('../effect-roll-notes.mjs', () => ({
+  onPreCreateChatMessageForRollNotes: vi.fn(),
+  renderRollNotes: vi.fn()
+}))
+
 const chat = await import('../chat.js')
 const parserModule = await import('../parser.js')
 const parser = parserModule.default
@@ -796,7 +801,7 @@ describe('CHAT_AND_HOOK_WIRING_HOOKS dispatch table', () => {
     expect(CHAT_AND_HOOK_WIRING_HOOKS.getProseMirrorMenuDropDowns.handler).toBe(onGetProseMirrorMenuDropDowns)
   })
 
-  test('covers exactly the twenty-six documented hook names', () => {
+  test('covers exactly the twenty-seven documented hook names', () => {
     expect(Object.keys(CHAT_AND_HOOK_WIRING_HOOKS).sort()).toEqual([
       'applyActiveEffect',
       'combatRound',
@@ -815,6 +820,7 @@ describe('CHAT_AND_HOOK_WIRING_HOOKS dispatch table', () => {
       'hotbarDrop',
       'item-piles-ready',
       'preCreateActor',
+      'preCreateChatMessage',
       'preCreateItem',
       'preUpdateActor',
       'renderActiveEffectConfig',
@@ -880,13 +886,13 @@ describe('registerChatAndHookWiring', () => {
     expect(globalThis.Hooks.once).toHaveBeenCalledWith('item-piles-ready', onItemPilesReady)
   })
 
-  test('registers exactly twenty-seven Hooks.on listeners and one Hooks.once listener', () => {
+  test('registers exactly twenty-eight Hooks.on listeners and one Hooks.once listener', () => {
     registerChatAndHookWiring()
 
-    // Twenty-five dispatch-table listeners (incl. the seven action-dice combat
+    // Twenty-six dispatch-table listeners (incl. the seven action-dice combat
     // hooks and the two morale context menus) + the two extra preUpdateActor
     // listeners (ability-score-log fallback logger, morale pre-update HP)
-    expect(globalThis.Hooks.on).toHaveBeenCalledTimes(27)
+    expect(globalThis.Hooks.on).toHaveBeenCalledTimes(28)
     expect(globalThis.Hooks.once).toHaveBeenCalledTimes(1)
   })
 })

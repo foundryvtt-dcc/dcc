@@ -111,6 +111,10 @@ If the referenced path doesn't exist or isn't a number, it resolves to `0`. A wa
 | Add Luck mod to spell checks | `system.class.spellCheckOtherMod` | Add | `@system.abilities.lck.mod` |
 | Apply birth augur luck to AC (Charmed house) | `system.attributes.ac.otherMod` | Add | `@system.details.birthAugurLuckMod` |
 
+### Multiplying a Reference
+
+A reference can be multiplied by a whole number: `5 * @system.details.birthAugurLuckMod` is 5 per point. That is how the Wild child birth augur changes speed. No other arithmetic is supported.
+
 ## Common Use Cases
 
 ### Example 1: "-2 to next attack" (Temporary Penalty)
@@ -159,7 +163,15 @@ Target the `otherMod` key, not `system.abilities.str.value` — on system versio
 
 Birth augurs that modify a specific roll use the lucky roll modifier *frozen at character creation* — per the core rulebook (p. 19), this modifier does not change when Luck changes later. The DCC system stores this value at `system.details.birthAugurLuckMod`, which is populated automatically by the character parser.
 
-To apply the "Charmed house: Armor Class" augur:
+With the [DCC Core Book](https://foundryvtt.com/packages/dcc-core-book) module installed, you don't need to build this yourself:
+
+1. On the character sheet, click the star in the **Lucky Roll** box
+2. Pick the augur, and check the Luck modifier. For a new character it is filled in from their current Luck. For an older character, enter the modifier they had when they were created
+3. Click **Apply**. The Lucky Roll text, the Aug Mod and the effect are all set, and any augur the character had before is replaced
+
+Characters imported from Purple Sorcerer get their augur's effect automatically.
+
+To build the "Charmed house: Armor Class" augur by hand:
 
 1. Go to the actor's **Effects** tab
 2. Click **Create Effect**
@@ -170,7 +182,19 @@ To apply the "Charmed house: Armor Class" augur:
 
 The same pattern works for any birth augur that modifies a specific roll — just target the appropriate attribute key (e.g., `system.details.attackHitBonus.melee.adjustment` for "The bull: Melee attack rolls") and use `@system.details.birthAugurLuckMod` as the value.
 
-**Pre-made effects:** If the [DCC Core Book](https://foundryvtt.com/packages/dcc-core-book) module is installed, all of the automatable birth augur effects from the core book are already defined in the **DCC Core: Birth Augur Effects** compendium. Open the **Compendiums** sidebar, find that compendium, and drag the matching effect directly onto the actor.
+**Pre-made effects:** The effects come from the core book's **DCC Core: Birth Augur Effects** compendium. You can also drag one from there onto the actor, and set **Aug Mod** on the sheet yourself.
+
+**What stays with the judge:** Some augurs depend on something the system can't see, such as whether a save is against poison. Those add a note to the matching roll cards, like "+2 if this applies: Survived a spider bite: Saving throws against poison", and the total is not changed. See [Conditional Notes on Roll Cards](#conditional-notes-on-roll-cards).
+
+### Conditional Notes on Roll Cards
+
+An effect can add a note to roll cards instead of changing the roll, for bonuses that only count some of the time. Set a flag on the effect from a macro or a module:
+
+```js
+await effect.setFlag('dcc', 'rollNote', { rolls: ['save.frt'], value: '@system.details.birthAugurLuckMod' })
+```
+
+`rolls` lists the cards that get the note: `save`, `save.ref`, `save.frt`, `save.wil`, `attack`, `attack.melee`, `attack.missile`, `ability` or `spell`. `value` is a number or an `@`-reference, and a value of 0 adds no note.
 
 ## Effect Icons on Ability Scores
 
@@ -256,7 +280,10 @@ Both adjustments work like Luck: a positive value is better. A crit adjustment o
 
 These are how the Warrior's Arm and The Broken Star birth augurs are built: an Add effect with the value `@system.details.birthAugurLuckMod` on the crit or fumble adjustment.
 
-Hit Points (`system.attributes.hp.*`) have no modifier field — apply damage, healing, and maximum-HP changes directly on the sheet rather than through an Active Effect. Likewise, if you have turned auto-calculate AC off on a PC, adjust the AC number directly instead of using an effect.
+- `system.attributes.hp.levelOtherMod` - Hit Points per Level Adjustment: added to each level's hit die when the level changes (minimum 1 hit point per level). It doesn't change the hit points a character already has
+- `system.attributes.hp.healingOtherMod` - Magical Healing Adjustment: added once to the healing rolled by the Lay on Hands card's heal button. A cleric's counts on the healing they give, anyone else's on the healing they receive
+
+Current and maximum Hit Points (`system.attributes.hp.value` and `.max`) have no modifier field — apply damage, healing, and maximum-HP changes directly on the sheet rather than through an Active Effect. Likewise, if you have turned auto-calculate AC off on a PC, adjust the AC number directly instead of using an effect.
 
 ### Attack & Damage Modifiers
 - `system.details.attackHitBonus.melee.adjustment` - Melee Attack Bonus
@@ -271,6 +298,7 @@ Hit Points (`system.attributes.hp.*`) have no modifier field — apply damage, h
 
 ### Class-Specific
 - `system.class.spellCheckOtherMod` - Spell Check Bonus
+- `system.details.corruptionOtherMod` - Corruption Roll Adjustment: added to minor, major and greater corruption rolls, on top of Luck. A spell's own corruption table is not changed
 - `system.class.luckDie` - Luck Die (for Thieves/Halflings)
 - `system.class.backstab` - Backstab Bonus (for Thieves)
 - `system.attributes.critical.die` - Critical Hit Die
@@ -292,6 +320,7 @@ Target the `otherMod` modifier field, **not** the `value` base (see the warning 
 - `system.skills.castSpellFromScroll.otherMod` - Cast Spell From Scroll
 
 ### Other Skills
+- `system.details.skillCheckOtherMod` - Skill Check Adjustment: added to every skill check, including thief skills and skill items. Cleric abilities (which are spell checks) and shield bash don't get it
 - `system.skills.detectSecretDoors.otherMod` - Detect Secret Doors (all characters; Heightened Senses for elves)
 - `system.skills.sneakAndHide.otherMod` - Sneak and Hide (Halflings)
 - Cleric skills also support a modifier: `system.skills.divineAid.otherMod`, `system.skills.turnUnholy.otherMod`, `system.skills.layOnHands.otherMod`

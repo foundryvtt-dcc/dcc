@@ -104,6 +104,8 @@ describe('reading the result rows', () => {
 
   test('the tier roll is d10 minus spell level plus Luck', () => {
     expect(corruptionTierFormula({ spellLevel: 2 }, actor)).toBe('1d10-2+1')
+    const augur = { ...actor, system: { ...actor.system, details: { corruptionOtherMod: -1 } } }
+    expect(corruptionTierFormula({ spellLevel: 2 }, augur)).toBe('1d10-2+1-1')
   })
 })
 

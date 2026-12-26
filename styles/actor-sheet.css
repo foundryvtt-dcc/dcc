@@ -299,6 +299,31 @@
 
   .lucky-roll {
     height: 79px;
+    position: relative;
+
+    .birth-augur-button {
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      height: 19px;
+      line-height: 19px;
+      min-height: 0;
+      padding: 0;
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 20px;
+
+      &:hover {
+        box-shadow: none;
+        filter: brightness(1.2);
+      }
+
+      i {
+        color: var(--system-frame-title-icon-color);
+        font-size: 12px;
+      }
+    }
   }
 
   .languages textarea {

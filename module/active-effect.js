@@ -15,13 +15,15 @@ export default class DCCActiveEffect extends ActiveEffect {
    * Replaces @path.to.property with the actual value from the actor's data
    * Uses @-path syntax similar to Foundry roll formulas, but resolves against
    * the actor object directly (not roll data), so paths must include the system. prefix
+   * A reference can be multiplied by a whole number: `5 * @path` (Wild child's
+   * birth augur is 5' of speed per point)
    * @param {Actor} actor - The actor to resolve values from
    * @param {*} value - The raw effect value (may contain @references if string)
    * @returns {*} - Strings get references replaced by numbers; non-strings pass through unchanged
    */
   static resolveValue (actor, value) {
     if (!actor || typeof value !== 'string' || !value.includes('@')) return value
-    return value.replace(/@([a-zA-Z0-9_.]+)/g, (match, path) => {
+    const result = value.replace(/@([a-zA-Z0-9_.]+)/g, (match, path) => {
       try {
         const resolved = foundry.utils.getProperty(actor, path)
         if (resolved === undefined || resolved === null) {
@@ -39,5 +41,7 @@ export default class DCCActiveEffect extends ActiveEffect {
         return '0'
       }
     })
+    const product = result.match(/^\s*([+-]?\d+)\s*\*\s*([+-]?\d+)\s*$/)
+    return product ? String(parseInt(product[1]) * parseInt(product[2])) : result
   }
 }

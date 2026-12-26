@@ -300,11 +300,13 @@ class DCCActorLevelChange extends HandlebarsApplicationMixin(ApplicationV2) {
       // Calculate level data
       this.levelData = await this._getLevelDataFromItem(levelItem)
 
-      // Hit points: one hit die + Stamina modifier per level changed (#983)
+      // Hit points: one hit die + Stamina modifier per level changed (#983),
+      // plus any Active Effect on hit points per level (#964)
       const hitDie = this.levelData['system.attributes.hitDice.value'] || '1d6'
       this.hitPointChange = levelChangeHitPoints(
         hitDie,
-        this.options.document.system?.abilities?.sta?.mod,
+        (parseInt(this.options.document.system?.abilities?.sta?.mod) || 0) +
+          (parseInt(this.options.document.system?.attributes?.hp?.levelOtherMod) || 0),
         this.options.document.system.details.level.value,
         this.currentLevel
       )

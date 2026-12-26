@@ -18,7 +18,8 @@ const {
   subjectHitDice,
   buildLayOnHandsHealFlag,
   layOnHandsHealHtml,
-  layOnHandsHealHandler
+  layOnHandsHealHandler,
+  healingModifier
 } = await import('../lay-on-hands-heal.mjs')
 
 /** A result in the shape of the core book's Lay on Hands table. */
@@ -85,6 +86,7 @@ describe('the card record', () => {
 
   test('records the one targeted token', () => {
     expect(buildLayOnHandsHealFlag(cleric, result, new Set([{ name: 'Bob', actor: subject }]))).toEqual({
+      clericUuid: '',
       targetUuid: 'Actor.bob',
       targetName: 'Bob',
       relation: 'same',
@@ -97,6 +99,17 @@ describe('the card record', () => {
   test('no target, or more than one, leaves the card note-only', () => {
     expect(buildLayOnHandsHealFlag(cleric, result, new Set())).toBeNull()
     expect(buildLayOnHandsHealFlag(cleric, result, new Set([{ actor: subject }, { actor: subject }]))).toBeNull()
+  })
+
+  test('the button includes the cleric\'s healing modifier (#964)', () => {
+    const augured = { ...cleric, uuid: 'Actor.cleric', documentName: 'Actor', system: { ...cleric.system, attributes: { hp: { healingOtherMod: 2 } } } }
+    const originalFoundry = globalThis.foundry
+    globalThis.foundry = { utils: { fromUuidSync: uuid => uuid === 'Actor.cleric' ? augured : null } }
+    try {
+      expect(layOnHandsHealHtml(buildLayOnHandsHealFlag(augured, result, [{ name: 'Bob', actor: subject }]))).toContain('"formula":"2d8+2"')
+    } finally {
+      globalThis.foundry = originalFoundry
+    }
   })
 
   test('the button states the capped dice; other columns stay available', () => {
@@ -169,6 +182,14 @@ describe('GM-side heal', () => {
 
     expect(globalThis.Roll).toHaveBeenCalledWith('2d8')
     expect(applyDamage).toHaveBeenCalledTimes(1)
+  })
+
+  test('a cleric\'s healing modifier counts on healing given, others\' on healing received', () => {
+    const withMod = (classId, healingOtherMod) => ({ classId, system: { attributes: { hp: { healingOtherMod } } } })
+    expect(healingModifier(withMod('cleric', 2), withMod('warrior', 0))).toBe(2)
+    expect(healingModifier(withMod('cleric', 0), withMod('warrior', -1))).toBe(-1)
+    expect(healingModifier(withMod('cleric', 0), withMod('cleric', 3))).toBe(0)
+    expect(healingModifier(null, withMod('warrior', 1))).toBe(1)
   })
 
   test('refuses a user who may not act for the card', async () => {

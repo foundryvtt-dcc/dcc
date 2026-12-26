@@ -426,6 +426,12 @@
     {{!-- Lucky Roll --}}
     <div class="lucky-roll">
       <label for="system.details.birthAugur" class="box-title">{{localize "DCC.LuckyRoll"}}</label>
+      {{#if canChooseBirthAugur}}
+      <button type="button" class="birth-augur-button" data-action="chooseBirthAugur"
+              data-tooltip="{{localize 'DCC.BirthAugurChoose'}}" aria-label="{{localize 'DCC.BirthAugurChoose'}}">
+        <i class="fas fa-star"></i>
+      </button>
+      {{/if}}
       <textarea id="system.details.birthAugur" name="system.details.birthAugur" rows="5">{{system.details.birthAugur}}</textarea>
     </div>
 

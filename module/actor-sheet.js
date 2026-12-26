@@ -20,6 +20,7 @@ import { removeActiveEffectOverrides } from './utilities.js'
 import { setupResponsiveTabs } from './responsive-tabs.mjs'
 import { canExportCharacterPdf, exportCharacterPdf } from './actor-sheet/pdf/browser.mjs'
 import { promptNightsRest, restOvernight } from './rest.mjs'
+import { birthAugurPack, chooseBirthAugur } from './birth-augur.mjs'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
 // eslint-disable-next-line no-unused-vars
@@ -45,6 +46,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     actions: {
       adjustHitPoints: this.#adjustHitPoints,
       applyDisapproval: this.#applyDisapproval,
+      chooseBirthAugur: this.#chooseBirthAugur,
       castEquipmentSpell: this.#castEquipmentSpell,
       configureActor: this.#configureActor,
       editAbilityScore: this.#editAbilityScore,
@@ -240,6 +242,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       saveEffects: prepareSaveEffects(actor),
       attributeEffects: prepareAttributeEffects(actor),
       actor: this.options.document,
+      canChooseBirthAugur: this.isEditable && !!birthAugurPack(),
       compendiumLinks: prepareCompendiumLinks(),
       config: CONFIG.DCC,
       corruptionHTML: await prepareCorruption(actor),
@@ -726,6 +729,17 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         left: this.position.left + 60
       }
     }).render(true)
+  }
+
+  /**
+   * Choose the character's birth augur and apply its effect (#964)
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @returns {Promise<void>}
+   **/
+  static async #chooseBirthAugur (event) {
+    event.preventDefault()
+    await chooseBirthAugur(this.options.document)
   }
 
   /**

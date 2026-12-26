@@ -785,6 +785,7 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
     width: auto;
     height: auto;
     min-height: 24px;
+    padding: 4px 8px;
     line-height: 1.2;
     white-space: normal;
   }
@@ -825,7 +826,8 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
   }
 }
 
-.dcc-spell-fumble-note {
+.dcc-spell-fumble-note,
+.dcc-effect-roll-note {
   margin: 4px 0 0;
   font-style: italic;
 }

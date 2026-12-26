@@ -736,6 +736,12 @@ describe('Active Effects - @-Variable Resolution', () => {
     expect(result).toEqual('2')
   })
 
+  test('resolveValue multiplies a reference by a whole number', () => {
+    const actor = new DCCActor()
+    actor.system.details.birthAugurLuckMod = -2
+    expect(DCCActiveEffect.resolveValue(actor, '5 * @system.details.birthAugurLuckMod')).toEqual('-10')
+  })
+
   test('resolveValue returns plain numbers unchanged', () => {
     const actor = new DCCActor()
     expect(DCCActiveEffect.resolveValue(actor, '5')).toEqual('5')
