@@ -257,7 +257,8 @@ function _parseJSONPCs (pcObject) {
       pc['skills.castSpellFromScroll.die'] = `1${pcObject.thiefSkills.castSpellFromScroll || 'd10'}`
       delete pcObject.thiefSkills.castSpellFromScroll
       // Halflings use the sneakSilently and hideInShadowsSkills according to the generator
-      pc['skills.sneakAndHide.value'] = pcObject.thiefSkills.sneakSilently || '0'
+      pc['skills.sneakAndHide.value'] = pcObject.thiefSkills.sneakAndHide || pcObject.thiefSkills.sneakSilently || '0'
+      delete pcObject.thiefSkills.sneakAndHide
       // Handle standard thief skills
       for (const skill in pcObject.thiefSkills) {
         pc[`skills.${skill}.value`] = pcObject.thiefSkills[skill] || '0'
@@ -407,17 +408,7 @@ function _parsePlainPCToJSON (pcString) {
       pcObject.thiefSkills = {
         raw: thiefSkills,
         backstab: _firstMatch(thiefSkills.match(/Backstab:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        sneakSilently: _firstMatch(thiefSkills.match(/Sneak Silently:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        hideInShadows: _firstMatch(thiefSkills.match(/Hide In Shadows:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        pickPockets: _firstMatch(thiefSkills.match(/Pick Pocket:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        climbSheerSurfaces: _firstMatch(thiefSkills.match(/Climb Sheer Surfaces:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        pickLock: _firstMatch(thiefSkills.match(/Pick Lock:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        findTrap: _firstMatch(thiefSkills.match(/Find Trap:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        disableTrap: _firstMatch(thiefSkills.match(/Disable Trap:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        forgeDocument: _firstMatch(thiefSkills.match(/Forge Document:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        disguiseSelf: _firstMatch(thiefSkills.match(/Disguise Self:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        readLanguages: _firstMatch(thiefSkills.match(/Read Languages:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
-        handlePoison: _firstMatch(thiefSkills.match(/Handle Poison:\s+([+-]?\d+)\s+\([+-]?\d+\)/)),
+        ..._parseThiefSkillValues(thiefSkills, pcObject),
         castSpellFromScroll: _firstMatch(thiefSkills.match(/Cast Spell From Scroll\s+\((d\d+)\)/))
       }
     }
@@ -468,6 +459,44 @@ function _parsePlainPCToJSON (pcString) {
  */
 function _firstMatch (result) {
   return (result && result.length > 0) ? result[1] : null
+}
+
+/**
+ * Read the thief skills from a plain text stat block as sheet base values.
+ *
+ * Purple Sorcerer prints "Skill: TOTAL (MOD)", where TOTAL already includes MOD
+ * (ability modifier, armor check penalty). The skill roll adds those itself, so
+ * the base is TOTAL - MOD. Where the roll does not add one of them, it stays in
+ * the base so the roll still matches the printed total.
+ * @param {string} thiefSkills - The "Thief Skills:" section
+ * @param {object} pcObject - The character parsed so far
+ * @return {object} Base value (or null if not printed) by skill id
+ */
+function _parseThiefSkillValues (thiefSkills, pcObject) {
+  const checkPenalty = parseInt(_parseArmor(pcObject.armorData || '')?.system.checkPenalty) || 0
+  const agilityMod = pcObject.agilityScore ? abilityModifier(pcObject.agilityScore) : 0
+
+  const baseValue = (label, notAddedByRoll = 0) => {
+    const match = thiefSkills.match(new RegExp(`${label}:\\s+([+-]?\\d+)\\s+\\(([+-]?\\d+)\\)`))
+    return match ? String(parseInt(match[1]) - parseInt(match[2]) + notAddedByRoll) : null
+  }
+
+  return {
+    sneakSilently: baseValue('Sneak Silently'),
+    // Halfling skill: rolls with neither an ability nor the check penalty
+    sneakAndHide: baseValue('Sneak Silently', agilityMod + checkPenalty),
+    // The roll adds the check penalty to sneaking and climbing, not to hiding
+    hideInShadows: baseValue('Hide In Shadows', checkPenalty),
+    pickPockets: baseValue('Pick Pocket'),
+    climbSheerSurfaces: baseValue('Climb Sheer Surfaces'),
+    pickLock: baseValue('Pick Lock'),
+    findTrap: baseValue('Find Trap'),
+    disableTrap: baseValue('Disable Trap'),
+    forgeDocument: baseValue('Forge Document'),
+    disguiseSelf: baseValue('Disguise Self'),
+    readLanguages: baseValue('Read Languages'),
+    handlePoison: baseValue('Handle Poison')
+  }
 }
 
 /**

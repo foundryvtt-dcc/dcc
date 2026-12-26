@@ -279,9 +279,32 @@ describe('PC Parser Comprehensive Tests', () => {
 
         const result = parsePCs(text)
         expect(result[0]['class.backstab']).toBe('3')
-        expect(result[0]['skills.sneakSilently.value']).toBe('15')
-        expect(result[0]['skills.pickLock.value']).toBe('12')
+        expect(result[0]['skills.sneakSilently.value']).toBe('13')
+        expect(result[0]['skills.pickLock.value']).toBe('11')
         expect(result[0]['skills.castSpellFromScroll.die']).toBe('1d12')
+      })
+
+      it('should leave out of thief skills what the skill roll adds itself', async () => {
+        // Table bonuses +3 sneak, +1 hide, +3 climb, +0 poison. Printed totals
+        // add Agility +2, check penalty -1 and a +1 augur.
+        const text = `Neutral Thief (1st level)
+        Agility: 16 (+2)
+        AC: (14) (Leather (+2) Check penalty (-1) Fumble die (d8))
+        Lucky sign: Born under the loom (Skill checks) (+1)
+        Thief Skills:
+        Sneak Silently: 5 (2)
+        Hide In Shadows: 3 (2)
+        Climb Sheer Surfaces: 5 (2)
+        Handle Poison: 1 (1)`
+
+        const [pc] = parsePCs(text)
+        expect(pc['skills.sneakSilently.value']).toBe('3')
+        expect(pc['skills.climbSheerSurfaces.value']).toBe('3')
+        expect(pc['skills.handlePoison.value']).toBe('0')
+        // The roll doesn't add the check penalty to hiding, so it stays in
+        expect(pc['skills.hideInShadows.value']).toBe('0')
+        // Halfling skill: the roll adds only the augur
+        expect(pc['skills.sneakAndHide.value']).toBe('4')
       })
 
       it('should handle multiple weapon parsing', async () => {
@@ -502,14 +525,15 @@ describe('PC Parser Comprehensive Tests', () => {
 
     it('should handle halfling special sneak skills', async () => {
       const text = `Chaotic Halfling (2nd level)
+      Agility: 13 (+1)
       Thief Skills:
       Sneak Silently: 10 (+1)
-      Hide In Shadows: 8 (0)`
+      Hide In Shadows: 8 (+1)`
 
       const result = parsePCs(text)
       expect(result[0]['skills.sneakAndHide.value']).toBe('10')
-      expect(result[0]['skills.sneakSilently.value']).toBe('10')
-      expect(result[0]['skills.hideInShadows.value']).toBe('8')
+      expect(result[0]['skills.sneakSilently.value']).toBe('9')
+      expect(result[0]['skills.hideInShadows.value']).toBe('7')
     })
   })
 
