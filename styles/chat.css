@@ -785,6 +785,7 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
     width: auto;
     height: auto;
     min-height: 24px;
+    padding: 4px 8px;
     line-height: 1.2;
     white-space: normal;
   }
