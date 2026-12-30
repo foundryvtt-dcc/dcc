@@ -1,6 +1,6 @@
 # Charging
 
-A charge gives +2 to attack rolls and -2 AC until your next turn. You have to move at least half your speed to make one.
+A charge gives +2 to melee attack rolls and -2 AC until your next turn. You have to move at least half your speed to make one.
 
 ## Making a charge
 
@@ -9,7 +9,7 @@ A charge gives +2 to attack rolls and -2 AC until your next turn. You have to mo
 
 While you're charging:
 
-* Every attack roll has a **Charge** +2 line. A [grapple](Grappling.md) starts with +2 in your situational modifier, which you can change.
+* Every melee attack roll has a **Charge** +2 line. Missile attacks, thrown weapons included, don't get it. A [grapple](Grappling.md) starts with +2 in your situational modifier, which you can change.
 * Your AC is 2 lower. On a character sheet this needs **Compute AC**, which is on by default. If you type in your AC by hand, lower it yourself.
 * The attack card says how far you have to move. The system doesn't measure it.
 

@@ -661,7 +661,7 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     }
 
     // Charge (#973), surfaced to the lib below like the lucky weapon
-    const chargeBonus = chargeAttackBonus(this)
+    const chargeBonus = chargeAttackBonus(this, weapon.system?.melee !== false)
     if (chargeBonus !== 0) {
       terms.push({
         type: 'Modifier',

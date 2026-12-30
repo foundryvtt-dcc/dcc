@@ -1,12 +1,12 @@
 /* global console, foundry, game */
 
 /**
- * Charge (DCC core rulebook p. 96, issue #973): +2 to attack rolls and -2 AC
+ * Charge (DCC core rulebook p. 96, issue #973): +2 to melee attack rolls and -2 AC
  * until the charger's next turn, for a move of at least half its speed.
  *
  * A charge is the `charging` status effect, so the token shows it and anyone
  * who can edit the actor can end it. The effect itself carries the AC penalty
- * (`status-icons.js`); the attack bonus is its own line on each attack roll.
+ * (`status-icons.js`); the attack bonus is its own line on each melee attack roll.
  * The numbers come from the lib's `getChargeModifiers`.
  *
  * Tier (docs/dev/RULES_AUTOMATION.md): the player declares the charge, so its
@@ -34,12 +34,13 @@ export function hasStatus (actor, status) {
 }
 
 /**
- * The attack roll bonus from charging, or 0.
+ * The attack roll bonus from charging, or 0. Missile attacks don't get it.
  * @param {Actor} actor
+ * @param {boolean} isMelee
  * @returns {number}
  */
-export function chargeAttackBonus (actor) {
-  return hasStatus(actor, CHARGING_STATUS) ? getChargeModifiers(0).attackBonus : 0
+export function chargeAttackBonus (actor, isMelee) {
+  return isMelee && hasStatus(actor, CHARGING_STATUS) ? getChargeModifiers(0).attackBonus : 0
 }
 
 /**

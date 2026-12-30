@@ -238,7 +238,7 @@ export function rollGrapple (actor, options = {}) {
       actionDie: plannedDie,
       sizeMultiple: tokenSizeMultiple(attackerToken, defenderToken),
       breakFree: isPinned(actor),
-      maneuverBonus: chargeAttackBonus(actor) + mountedAttackBonus(actor, true, defender)
+      maneuverBonus: chargeAttackBonus(actor, true) + mountedAttackBonus(actor, true, defender)
     })
     if (!choice) return null
 
