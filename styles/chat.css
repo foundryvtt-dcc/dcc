@@ -831,3 +831,19 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
   margin: 4px 0 0;
   font-style: italic;
 }
+
+/* Grapple card (issue #973, module/grapple.mjs): outcome, then each side's roll. */
+.dcc-grapple-card {
+  .grapple-outcome {
+    font-size: 1.1em;
+    text-align: center;
+  }
+
+  .grapple-side {
+    margin-top: 8px;
+
+    h4 {
+      margin: 0 0 4px;
+    }
+  }
+}

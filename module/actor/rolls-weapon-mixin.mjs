@@ -14,6 +14,7 @@ import { qolHandlingCombat } from '../integrations.mjs'
 import { highestPcTargetLuckMod } from '../combat-targeting.mjs'
 import { applyAutomatedCardDamage, attackHitsTarget, DAMAGE_INLINE_FLAVOR } from '../auto-apply-damage.mjs'
 import { maybeFriendlyFire } from '../friendly-fire.mjs'
+import { rollGrapple } from '../grapple.mjs'
 import { buildAttackInput, hookTermsToBonuses, normalizeLibDie, parseDeedAttackBonus } from '../adapter/attack-input.mjs'
 import { buildDamageInput, buildPassthroughDamageResult, parseDamageFormula, parseMultiTypeFormula, parseWeaponMagicBonus, peelTrailingFlavor } from '../adapter/damage-input.mjs'
 import { buildCriticalInput, buildFumbleInput } from '../adapter/crit-fumble-input.mjs'
@@ -106,6 +107,16 @@ export const RollsWeaponMixin = (Base) => class extends Base {
       formula: game.dcc.DCCRoll.cleanFormula(roll.terms),
       attackBonus: roll.total
     }
+  }
+
+  /**
+   * Grapple the targeted token, or try to break free of it (#973). See
+   * `module/grapple.mjs`.
+   * @param {Object} options     `target` / `token` override the user's target and the actor's token
+   * @returns {Promise<ChatMessage|null>}
+   */
+  async rollGrapple (options = {}) {
+    return rollGrapple(this, options)
   }
 
   /**
