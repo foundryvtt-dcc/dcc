@@ -851,6 +851,6 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
 }
 
 /* Core's label line height leaves large gaps when a label wraps. */
-.dcc-grapple-dialog .form-group > label {
+:is(.dcc-grapple-dialog, .dcc-mount-dialog) .form-group > label {
   line-height: 1.4;
 }

@@ -378,7 +378,7 @@
   "DCC.EffectChanges": "Changes",
   "DCC.EffectsSummary": "Active Effects Summary",
   "DCC.Duration": "Duration",
-  "DCC.Mount": "Mount",
+  "DCC.MountSelect": "Mount",
   "DCC.MountedChargeNote": "Mounted charge: the weapon's damage die is doubled.",
   "DCC.MountedHint": "Mount up or dismount. Mounted: +1 AC, and +1 to melee attack rolls against a target that isn't mounted.",
   "DCC.MountedNoTargetNote": "Mounted: {bonus} to this attack roll if the target isn't mounted.",

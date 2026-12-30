@@ -394,7 +394,7 @@
   "DCC.EffectChanges": "Zmiany",
   "DCC.EffectsSummary": "Podsumowanie Aktywnych Efektów",
   "DCC.Duration": "Czas trwania",
-  "DCC.Mount": "Wierzchowiec",
+  "DCC.MountSelect": "Wierzchowiec",
   "DCC.MountedChargeNote": "Szarża konna: kość obrażeń broni jest podwojona.",
   "DCC.MountedHint": "Dosiądź wierzchowca lub zsiądź. Konno: +1 do KP i +1 do testów ataku wręcz przeciw celowi, który nie jest konno.",
   "DCC.MountedNoTargetNote": "Konno: {bonus} do tego testu ataku, jeśli cel nie jest konno.",

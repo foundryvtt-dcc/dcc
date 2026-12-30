@@ -363,7 +363,7 @@
   "DCC.EffectChanges": "Modifications",
   "DCC.EffectsSummary": "Résumé des Effets Actifs",
   "DCC.Duration": "Durée",
-  "DCC.Mount": "Monture",
+  "DCC.MountSelect": "Monture",
   "DCC.MountedChargeNote": "Charge montée : le dé de dégâts de l'arme est doublé.",
   "DCC.MountedHint": "Monter ou descendre de selle. À cheval : +1 à la CA et +1 aux attaques de mêlée contre une cible qui n'est pas montée.",
   "DCC.MountedNoTargetNote": "À cheval : {bonus} à ce jet d'attaque si la cible n'est pas montée.",

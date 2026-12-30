@@ -394,7 +394,7 @@
   "DCC.EffectChanges": "Cambios",
   "DCC.EffectsSummary": "Resumen de Efectos Activos",
   "DCC.Duration": "Duración",
-  "DCC.Mount": "Montura",
+  "DCC.MountSelect": "Montura",
   "DCC.MountedChargeNote": "Carga montada: se duplica el dado de daño del arma.",
   "DCC.MountedHint": "Montar o desmontar. Montado: +1 a la CA y +1 a los ataques cuerpo a cuerpo contra un objetivo que no esté montado.",
   "DCC.MountedNoTargetNote": "Montado: {bonus} a esta tirada de ataque si el objetivo no está montado.",

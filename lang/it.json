@@ -394,7 +394,7 @@
   "DCC.EffectChanges": "Modifiche",
   "DCC.EffectsSummary": "Riepilogo Effetti Attivi",
   "DCC.Duration": "Durata",
-  "DCC.Mount": "Cavalcatura",
+  "DCC.MountSelect": "Cavalcatura",
   "DCC.MountedChargeNote": "Carica in sella: il dado di danno dell'arma è raddoppiato.",
   "DCC.MountedHint": "Monta in sella o smonta. In sella: +1 alla CA e +1 agli attacchi in mischia contro un bersaglio che non è in sella.",
   "DCC.MountedNoTargetNote": "In sella: {bonus} a questo tiro per colpire se il bersaglio non è in sella.",

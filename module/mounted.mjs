@@ -96,7 +96,7 @@ async function promptMount (actor) {
   const checkbox = (name, label, checked) =>
     `<div class="form-group"><label for="dcc-mount-${name}">${label}</label><div class="form-fields"><input id="dcc-mount-${name}" name="${name}" type="checkbox"${checked ? ' checked' : ''}></div></div>`
 
-  const content = '<div class="form-group"><label for="dcc-mount-mount">' + t('DCC.Mount') + '</label><div class="form-fields">' +
+  const content = '<div class="form-group"><label for="dcc-mount-mount">' + t('DCC.MountSelect') + '</label><div class="form-fields">' +
     `<select id="dcc-mount-mount" name="mount"><option value="">${t('DCC.MountNoToken')}</option>${options.join('')}</select></div></div>` +
     checkbox('warhorse', t('DCC.MountWarhorse'), WARHORSE_NAME.test(selected?.name ?? '')) +
     checkbox('trained', t('DCC.MountTrainedRider'), trained)

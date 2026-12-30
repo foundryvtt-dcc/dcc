@@ -394,7 +394,7 @@
   "DCC.EffectChanges": "改变",
   "DCC.EffectsSummary": "激活效果概述",
   "DCC.Duration": "持续时间",
-  "DCC.Mount": "坐骑",
+  "DCC.MountSelect": "坐骑",
   "DCC.MountedChargeNote": "骑乘冲锋:武器的伤害骰加倍。",
   "DCC.MountedHint": "上马或下马。骑乘时:护甲等级 +1,对未骑乘目标的近战攻击检定 +1。",
   "DCC.MountedNoTargetNote": "骑乘:若目标未骑乘,此次攻击检定 {bonus}。",

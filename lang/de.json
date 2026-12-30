@@ -394,7 +394,7 @@
   "DCC.EffectChanges": "Änderungen",
   "DCC.EffectsSummary": "Zusammenfassung aktiver Effekte",
   "DCC.Duration": "Dauer",
-  "DCC.Mount": "Reittier",
+  "DCC.MountSelect": "Reittier",
   "DCC.MountedChargeNote": "Berittener Sturmangriff: Der Schadenswürfel der Waffe wird verdoppelt.",
   "DCC.MountedHint": "Aufsitzen oder absitzen. Beritten: +1 RK und +1 auf Nahkampfangriffe gegen ein Ziel, das nicht beritten ist.",
   "DCC.MountedNoTargetNote": "Beritten: {bonus} auf diesen Angriffswurf, wenn das Ziel nicht beritten ist.",
