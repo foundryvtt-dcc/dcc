@@ -66,6 +66,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollAbilityCheck: this.#rollAbilityCheck,
       rollCritDie: this.#rollCritDie,
       rollDisapproval: this.#rollDisapproval,
+      rollGrappleCheck: this.#rollGrappleCheck,
       rollHitDice: this.#rollHitDice,
       rollInitiative: this.#rollInitiative,
       rollLuckDie: this.#rollLuckDie,
@@ -916,6 +917,17 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const options = DCCActorSheet.fillRollOptions(event)
     const save = target.parentElement.dataset.save
     await this.options.document.rollSavingThrow(save, options)
+  }
+
+  /**
+   * Handle a grapple attempt against the targeted token
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @returns {Promise<void>}
+   */
+  static async #rollGrappleCheck (event) {
+    event.preventDefault()
+    await this.options.document.rollGrapple()
   }
 
   /**
