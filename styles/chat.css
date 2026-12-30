@@ -842,7 +842,7 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
   .grapple-side {
     margin-top: 8px;
 
-    h4 {
+    > h4 {
       font-size: 1em;
       margin: 0 0 4px;
     }
