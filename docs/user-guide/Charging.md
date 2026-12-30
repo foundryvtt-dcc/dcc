@@ -4,7 +4,7 @@ A charge gives +2 to attack rolls and -2 AC until your next turn. You have to mo
 
 ## Making a charge
 
-1. On your character or NPC sheet, click **Charge** in the title bar of the melee weapons section. Your token gets the **Charging** status.
+1. On your character or NPC sheet, click **Charge** (the running figure) in the title bar of the melee weapons section. Your token gets the **Charging** status.
 2. Move, then roll your attack as usual.
 
 While you're charging:
@@ -14,6 +14,8 @@ While you're charging:
 * The attack card says how far you have to move. The system doesn't measure it.
 
 The charge uses the same action as the attack, so it doesn't spend a second action die.
+
+Charging on horseback with a lance or spear also doubles the weapon's damage die. See [Mounted Combat](Mounted-Combat.md).
 
 ## Ending a charge
 

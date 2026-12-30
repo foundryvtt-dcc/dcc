@@ -5,10 +5,9 @@ import DCCActor from '../actor.js'
 
 const { chargeNote, onDeleteCombatForCharge, onUpdateCombatForCharge } = await import('../charge.mjs')
 
-const makeActor = (statuses = ['charging'], speed = "30'") => ({
+const makeActor = (statuses = ['charging']) => ({
   name: 'Knight',
   effects: statuses.map(status => ({ statuses: new Set([status]) })),
-  system: { attributes: { speed: { value: speed } } },
   toggleStatusEffect: vi.fn()
 })
 
@@ -35,7 +34,7 @@ test('a charging attack carries a +2 line in the lib result; others do not', asy
 
 test('the card note gives half the speed, and only while charging', () => {
   const format = vi.spyOn(game.i18n, 'format')
-  chargeNote(makeActor())
+  chargeNote(makeActor(), "30'")
   expect(format).toHaveBeenCalledWith('DCC.ChargeNote', { attack: '+2', ac: -2, distance: 15 })
   format.mockRestore()
   expect(chargeNote(makeActor([]))).toBeNull()

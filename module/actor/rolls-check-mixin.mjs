@@ -16,6 +16,7 @@ import { buildLuckBurnTerm } from '../luck-burn.mjs'
 import { logDispatch, withRollErrorBoundary, withRollErrorBoundarySync } from '../adapter/debug.mjs'
 import { planActionDie, spendPlannedActionDie, formatActionDiceChatLine } from '../action-dice-tracker.mjs'
 import { rollOrNullOnCancel } from '../roll-cancellation.mjs'
+import { initiativeModifier } from '../mounted.mjs'
 
 /**
  * Rolls that carry the armor check penalty note (#951): Strength and
@@ -602,7 +603,7 @@ export const RollsCheckMixin = (Base) => class extends Base {
     logDispatch('rollInit', 'adapter', { die: dieFormula })
 
     const libDie = this._stripDieCount(dieFormula) || 'd20'
-    const initValue = parseInt(this.system.attributes.init.value) || 0
+    const initValue = initiativeModifier(this)
 
     const definition = {
       id: 'initiative',
@@ -674,7 +675,7 @@ export const RollsCheckMixin = (Base) => class extends Base {
    */
   async _getInitiativeRollWithDialogViaAdapter (options = {}) {
     let die = this.system.attributes.init.die || '1d20'
-    const init = ensurePlus(this.system.attributes.init.value)
+    const init = ensurePlus(initiativeModifier(this))
     options.title = game.i18n.localize('DCC.RollModifierTitleInitiative')
 
     // Single pass over items (see `_getInitiativeRollViaAdapter`): first

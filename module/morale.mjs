@@ -33,7 +33,7 @@ import { isActiveGM } from './socket.mjs'
 import { wantsModifierDialog } from './utilities.js'
 
 /** Update option carrying the pre-update HP to every client's `updateActor`. */
-const HP_BEFORE_OPTION = 'dccMoraleHpBefore'
+export const HP_BEFORE_OPTION = 'dccMoraleHpBefore'
 
 /**
  * The NPC actor behind a combatant, or null.

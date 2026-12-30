@@ -48,7 +48,8 @@ import { setupItemPilesForDCC } from './item-piles-support.js'
 import FleetingLuck from './fleeting-luck.js'
 import { createDCCMacro } from './macros.mjs'
 import { onModifyAttackRollTerms } from './weapon-range.mjs'
-import { onDeleteCombatForCharge, onUpdateCombatForCharge, renderChargeNote } from './charge.mjs'
+import { onDeleteCombatForCharge, onUpdateCombatForCharge, renderManeuverNotes } from './charge.mjs'
+import { onRenderChatMessageHTMLForMount, onUpdateActorForMount } from './mounted.mjs'
 import { onCombatTurnForActionDice, onCombatRoundForActionDice, onRenderCombatTrackerForActionDice, onUpdateCombatantForActionDice, onCombatLifecycleForActionDice, onDeleteCombatForActionDice, onCombatantLifecycleForActionDice } from './action-dice-tracker.mjs'
 import { onUpdateActorForDeath } from './auto-dead-status.mjs'
 import { onRenderChatMessageHTMLForDeathClock, onRenderCombatTrackerForDeathClock, onUpdateActorForDeathClock, onUpdateCombatForDeathClock } from './death-clock.mjs'
@@ -394,13 +395,15 @@ export async function onDeleteCombatComposed (combat) {
 }
 
 /**
- * `updateActor` runs three independent HP concerns: the NPC auto-dead
+ * `updateActor` runs four independent HP concerns: the NPC auto-dead
  * status (auto-dead-status.mjs), the Player death clock (death-clock.mjs,
- * issue #843) and the NPC half-HP morale prompt (morale.mjs, issue #972).
+ * issue #843), the NPC half-HP morale prompt (morale.mjs, issue #972) and the
+ * spooked-mount prompt (mounted.mjs, issue #973).
  */
 export async function onUpdateActorComposed (actor, changes, options, userId) {
   await onUpdateActorForDeath(actor, changes, options, userId)
   await onUpdateActorForMorale(actor, changes, options)
+  await onUpdateActorForMount(actor, changes, options)
   return onUpdateActorForDeathClock(actor, changes)
 }
 
@@ -417,17 +420,18 @@ export function onRenderCombatTrackerComposed (app, html) {
  * `renderChatMessageHTML` runs the roll-card pipeline (which bails early on
  * non-roll messages) and the button wiring on plain announcement cards: the
  * death-clock Roll the Body buttons, the half-HP Roll morale button, the
- * Lay on Hands heal offer, and the natural-1 spell fumble rolls. Conditional
+ * stay-mounted check, the Lay on Hands heal offer, and the natural-1 spell fumble rolls. Conditional
  * Active Effect notes go last, under whatever content the card ended up with.
  */
 export async function onRenderChatMessageHTMLComposed (message, html, data) {
   onRenderChatMessageHTMLForDeathClock(message, html)
   onRenderChatMessageHTMLForMorale(message, html)
+  onRenderChatMessageHTMLForMount(message, html)
   onRenderChatMessageHTMLForLayOnHands(message, html)
   onRenderChatMessageHTMLForSpellFumble(message, html)
   await onRenderChatMessageHTML(message, html, data)
   renderRollNotes(message, html)
-  renderChargeNote(message, html)
+  renderManeuverNotes(message, html)
 }
 
 export async function onUpdateCombat (combat, changed, options, userId) {

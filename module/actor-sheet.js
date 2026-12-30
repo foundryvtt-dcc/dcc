@@ -22,6 +22,7 @@ import { canExportCharacterPdf, exportCharacterPdf } from './actor-sheet/pdf/bro
 import { promptNightsRest, restOvernight } from './rest.mjs'
 import { birthAugurPack, chooseBirthAugur } from './birth-augur.mjs'
 import { CHARGING_STATUS, hasStatus, toggleCharge } from './charge.mjs'
+import { MOUNTED_STATUS, toggleMounted } from './mounted.mjs'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
 // eslint-disable-next-line no-unused-vars
@@ -69,6 +70,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollDisapproval: this.#rollDisapproval,
       rollGrappleCheck: this.#rollGrappleCheck,
       toggleCharge: this.#toggleCharge,
+      toggleMounted: this.#toggleMounted,
       rollHitDice: this.#rollHitDice,
       rollInitiative: this.#rollInitiative,
       rollLuckDie: this.#rollLuckDie,
@@ -254,6 +256,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       effects: this.options.document.effects,
       incomplete: {},
       isCharging: hasStatus(actor, CHARGING_STATUS),
+      isMounted: hasStatus(actor, MOUNTED_STATUS),
       img: prepareImage(actor),
       isOwner: this.options.document.isOwner,
       isNPC: this.options.document.type === 'NPC',
@@ -942,6 +945,17 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #toggleCharge (event) {
     event.preventDefault()
     await toggleCharge(this.options.document)
+  }
+
+  /**
+   * Mount up or dismount
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @returns {Promise<void>}
+   */
+  static async #toggleMounted (event) {
+    event.preventDefault()
+    await toggleMounted(this.options.document)
   }
 
   /**

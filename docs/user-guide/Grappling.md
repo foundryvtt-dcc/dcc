@@ -5,7 +5,7 @@ A grapple is a pair of opposed attack rolls. The system rolls both sides at once
 ## Making a grapple attempt
 
 1. Target the one creature you want to grapple.
-2. On your character or NPC sheet, click **Grapple** in the title bar of the melee weapons section.
+2. On your character or NPC sheet, click **Grapple** (the fist) in the title bar of the melee weapons section.
 3. Check the dialog, then click **Roll**.
 
 The dialog asks for:

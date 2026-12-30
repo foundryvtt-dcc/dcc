@@ -98,6 +98,17 @@
       }
     }
 
+    /* The links' names only fit beside the centered title on a wide sheet */
+    &.has-maneuvers {
+      container-type: inline-size;
+    }
+
+    @container (width < 760px) {
+      .maneuver-links span {
+        display: none;
+      }
+    }
+
     .maneuver-links {
       display: flex;
       font-size: 12px;

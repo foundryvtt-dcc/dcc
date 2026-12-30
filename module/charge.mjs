@@ -54,11 +54,13 @@ export async function toggleCharge (actor, active = !hasStatus(actor, CHARGING_S
 /**
  * The note for a charging actor's attack card, or null.
  * @param {Actor} actor
+ * @param {string|number} [chargerSpeed] - speed the charge is measured by;
+ *   a rider's is the mount's
  * @returns {string|null}
  */
-export function chargeNote (actor) {
+export function chargeNote (actor, chargerSpeed) {
   if (!hasStatus(actor, CHARGING_STATUS)) return null
-  const speed = parseInt(actor.system.attributes.speed?.value) || 0
+  const speed = parseInt(chargerSpeed) || 0
   const { attackBonus, acPenalty, minDistance } = getChargeModifiers(speed)
   return game.i18n.format(speed ? 'DCC.ChargeNote' : 'DCC.ChargeNoteNoSpeed', {
     attack: ensurePlus(attackBonus),
@@ -68,16 +70,19 @@ export function chargeNote (actor) {
 }
 
 /**
- * `renderChatMessageHTML` handler: add the recorded charge note under an
- * attack card. Runs after the handlers that replace the card's content.
+ * `renderChatMessageHTML` handler: add the recorded charge and mounted combat
+ * notes under an attack card. Runs after the handlers that replace the card's content.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
-export function renderChargeNote (message, html) {
-  const note = message?.getFlag?.('dcc', 'chargeNote')
-  if (!note || !message.isContentVisible) return
-  html?.querySelector?.('.message-content')
-    ?.insertAdjacentHTML('beforeend', `<p class="dcc-effect-roll-note">${foundry.utils.escapeHTML(String(note))}</p>`)
+export function renderManeuverNotes (message, html) {
+  if (!message?.isContentVisible) return
+  for (const flag of ['chargeNote', 'mountedNote']) {
+    const note = message.getFlag?.('dcc', flag)
+    if (!note) continue
+    html?.querySelector?.('.message-content')
+      ?.insertAdjacentHTML('beforeend', `<p class="dcc-effect-roll-note">${foundry.utils.escapeHTML(String(note))}</p>`)
+  }
 }
 
 /** End a combatant's charge; a failure must not break the combat update. */

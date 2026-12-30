@@ -19,6 +19,7 @@ import { getGrappleSizeBonus, resolveGrapple } from './vendor/dcc-core-lib/index
 import { normalizeLibDie, parseDeedAttackBonus } from './adapter/attack-input.mjs'
 import { buildModifierBreakdownHtml } from './adapter/chat-renderer.mjs'
 import { chargeAttackBonus } from './charge.mjs'
+import { mountedAttackBonus } from './mounted.mjs'
 import { withRollErrorBoundary } from './adapter/debug.mjs'
 import {
   actionDicePresetsFromPlan, formatActionDiceChatLine, noEligibleActionDieWarning,
@@ -115,11 +116,12 @@ function isPinned (actor) {
 /**
  * Ask for what the system can't know: whether this is a grapple or an attempt
  * to break free, the action die, the size difference and any situational
- * modifiers. A grapple is an attack roll, so a charge fills in its bonus.
+ * modifiers. A grapple is an attack roll, so `maneuverBonus` (from a charge or
+ * a mount) is filled in for the attacker.
  * @returns {Promise<{breakFree: boolean, actionDie: string, sizeMultiple: number, attackerModifier: number, defenderModifier: number}|null>}
  *   null when cancelled
  */
-async function promptGrapple ({ actor, defenderName, dice, actionDie, sizeMultiple, breakFree }) {
+async function promptGrapple ({ actor, defenderName, dice, actionDie, sizeMultiple, breakFree, maneuverBonus }) {
   const esc = foundry.utils.escapeHTML
   const t = key => esc(game.i18n.localize(key))
   const option = (value, label, selected) => `<option value="${esc(String(value))}"${selected ? ' selected' : ''}>${label}</option>`
@@ -142,7 +144,7 @@ async function promptGrapple ({ actor, defenderName, dice, actionDie, sizeMultip
     ])),
     group('actionDie', t('DCC.ActionDie'), select('actionDie', dice.map(die => option(die.formula, esc(die.label), die.formula === actionDie)))),
     group('sizeMultiple', t('DCC.GrappleSize'), select('sizeMultiple', sizeOptions)),
-    group('attackerModifier', situationalLabel(actor.name), number('attackerModifier', chargeAttackBonus(actor))),
+    group('attackerModifier', situationalLabel(actor.name), number('attackerModifier', maneuverBonus)),
     group('defenderModifier', situationalLabel(defenderName), number('defenderModifier'))
   ].join('')
 
@@ -235,7 +237,8 @@ export function rollGrapple (actor, options = {}) {
       dice,
       actionDie: plannedDie,
       sizeMultiple: tokenSizeMultiple(attackerToken, defenderToken),
-      breakFree: isPinned(actor)
+      breakFree: isPinned(actor),
+      maneuverBonus: chargeAttackBonus(actor) + mountedAttackBonus(actor, true, defender)
     })
     if (!choice) return null
 

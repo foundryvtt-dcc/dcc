@@ -723,8 +723,9 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
 
 /*
  * Chat card action rows: death-clock Roll the Body / Roll Ability Loss
- * (issue #843, module/death-clock.mjs) and the half-HP Roll morale button
- * (issue #972, module/morale.mjs).
+ * (issue #843, module/death-clock.mjs), the half-HP Roll morale button
+ * (issue #972, module/morale.mjs) and the stay-mounted check (issue #973,
+ * module/mounted.mjs).
  */
 .dcc-death-clock-actions,
 .dcc-morale-actions {
