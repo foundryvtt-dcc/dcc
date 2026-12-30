@@ -547,7 +547,7 @@ export interface MountState {
 export interface MountedCombatBonuses {
     /** AC bonus while mounted (+1) */
     acBonus: number;
-    /** Attack bonus vs unmounted opponents (+1 higher ground) */
+    /** Melee attack bonus vs unmounted opponents (+1 higher ground, Table 4-1) */
     attackBonusVsUnmounted: number;
     /** Whether lance/spear damage dice are doubled (charging) */
     lanceDamageDoubled: boolean;

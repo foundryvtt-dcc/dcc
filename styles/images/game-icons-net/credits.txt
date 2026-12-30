@@ -30,6 +30,7 @@ Icons by Lorc (https://lorcblog.blogspot.com):
 Icons by Delapouite (https://delapouite.com):
   body-balance.svg
   bolt-spell-cast.svg
+  cavalry.svg
   coins.svg
   dice-eight-faces-eight.svg
   dice-six-faces-five.svg

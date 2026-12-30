@@ -15,6 +15,7 @@
  */
 import { evaluateRoll } from "../dice/roll.js";
 import { bumpDie } from "../dice/dice-chain.js";
+import { getAbilityModifier } from "../data/ability-modifiers.js";
 // =============================================================================
 // Ability Loss
 // =============================================================================
@@ -154,7 +155,7 @@ export function getChargeModifiers(speed) {
     return {
         attackBonus: 2,
         acPenalty: -2,
-        minDistance: Math.floor(speed / 2),
+        minDistance: speed / 2,
     };
 }
 /**
@@ -165,7 +166,7 @@ export function getChargeModifiers(speed) {
  * @returns Whether the charge is valid
  */
 export function isValidCharge(distanceMoved, speed) {
-    return distanceMoved >= Math.floor(speed / 2);
+    return distanceMoved >= speed / 2;
 }
 // =============================================================================
 // Dropping Torch
@@ -771,7 +772,7 @@ export function getMountedInitiativeModifier(riderInitMod, mountInitMod) {
  */
 export function checkHorseSpooked(mount, damageDealt) {
     const newHP = mount.currentHP - damageDealt;
-    const halfHP = Math.floor(mount.maxHP / 2);
+    const halfHP = mount.maxHP / 2;
     const isWarhorse = mount.horseType === "warhorse";
     // Update mount state
     const newState = {
@@ -780,9 +781,9 @@ export function checkHorseSpooked(mount, damageDealt) {
     };
     // Warhorse: only spooked when first dropping below half HP
     if (isWarhorse) {
-        const wasAboveHalf = mount.currentHP > halfHP;
-        const nowAtOrBelowHalf = newHP <= halfHP;
-        if (wasAboveHalf && nowAtOrBelowHalf && !mount.halfHPChecked) {
+        const wasAtLeastHalf = mount.currentHP >= halfHP;
+        const nowBelowHalf = newHP < halfHP;
+        if (wasAtLeastHalf && nowBelowHalf && !mount.halfHPChecked) {
             newState.halfHPChecked = true;
             return {
                 result: {
@@ -798,7 +799,7 @@ export function checkHorseSpooked(mount, damageDealt) {
                 spooked: false,
                 reason: mount.halfHPChecked
                     ? "Warhorse already checked for half HP"
-                    : "Warhorse not yet at half HP",
+                    : "Warhorse not yet below half HP",
                 requiresStayMountedCheck: false,
             },
             newState,
@@ -862,8 +863,7 @@ export function makeStayMountedCheck(agilityScore, isTrained, reason, dc = 10, r
     const dieUsed = isTrained ? "1d20" : "1d10";
     const rollResult = evaluateRoll(dieUsed, rollOptions);
     const roll = rollResult.total ?? (isTrained ? 10 : 5);
-    // Add Agility modifier (calculated from score)
-    const agilityMod = Math.floor((agilityScore - 10) / 2);
+    const agilityMod = getAbilityModifier(agilityScore);
     const total = roll + agilityMod;
     const stayedMounted = total >= dc;
     return {
@@ -883,7 +883,7 @@ export function makeStayMountedCheck(agilityScore, isTrained, reason, dc = 10, r
  */
 export function isLanceOrSpear(weaponName) {
     const normalized = weaponName.toLowerCase();
-    return normalized.includes("lance") || normalized.includes("spear") || normalized.includes("javelin");
+    return normalized.includes("lance") || normalized.includes("spear");
 }
 /**
  * Calculate mounted charge damage multiplier

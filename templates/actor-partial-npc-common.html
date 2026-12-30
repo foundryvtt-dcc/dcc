@@ -236,7 +236,7 @@
 
     {{!-- Melee Weapons --}}
     <div class="box-border grid-col-span-12">
-      <div class="box-title"><span class="maneuver-links"><a data-action="rollGrappleCheck" data-tooltip="{{localize 'DCC.GrappleHint'}}"><i class="fas fa-hand-fist"></i> {{localize "DCC.Grapple"}}</a><a class="{{#if isCharging}}active{{/if}}" data-action="toggleCharge" data-tooltip="{{localize 'DCC.ChargeHint'}}"><i class="fas fa-person-running"></i> {{localize "DCC.Charge"}}</a></span>{{localize "DCC.MeleeAttacks"}}</div>
+      <div class="box-title has-maneuvers"><span class="maneuver-links"><a data-action="rollGrappleCheck" data-tooltip="{{localize 'DCC.GrappleHint'}}" aria-label="{{localize 'DCC.Grapple'}}"><i class="fas fa-hand-fist"></i><span> {{localize "DCC.Grapple"}}</span></a><a class="{{#if isCharging}}active{{/if}}" data-action="toggleCharge" data-tooltip="{{localize 'DCC.ChargeHint'}}" aria-label="{{localize 'DCC.Charge'}}"><i class="fas fa-person-running"></i><span> {{localize "DCC.Charge"}}</span></a><a class="{{#if isMounted}}active{{/if}}" data-action="toggleMounted" data-tooltip="{{localize 'DCC.MountedHint'}}" aria-label="{{localize 'DCC.StatusMounted'}}"><i class="fas fa-horse"></i><span> {{localize "DCC.StatusMounted"}}</span></a></span>{{localize "DCC.MeleeAttacks"}}</div>
       <ol class="weapon-list npc-weapon-list" class="mb-0">
         <li class="grid-col-span-7 weapon-list-header">
           <div title="{{localize 'DCC.Equipped'}}"><i class="fa-solid fa-hand-holding"></i></div>

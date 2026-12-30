@@ -23,6 +23,7 @@ import { isRollCancellation, rollOrNullOnCancel } from '../roll-cancellation.mjs
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
 import { luckyWeaponBonus } from '../lucky-weapon.mjs'
 import { chargeAttackBonus, chargeNote } from '../charge.mjs'
+import { chargeSpeed, maybeMountAttackPrompt, mountedAttackBonus, mountedChargeWeapon, mountedNote } from '../mounted.mjs'
 import { buildDamageBreakdown } from './damage-breakdown.mjs'
 import { planActionDie, slotRollFormula, spendPlannedActionDie, formatActionDiceChatLine, noEligibleActionDieWarning, twoWeaponRoleForWeapon, actionDicePresetsFromPlan, reconcilePlannedActionDie } from '../action-dice-tracker.mjs'
 import DiceChain from '../dice-chain.js'
@@ -165,6 +166,11 @@ export const RollsWeaponMixin = (Base) => class extends Base {
 
     // Warn if weapon is not equipped
     if (!weapon.system?.equipped && game.settings.get('dcc', 'checkWeaponEquipment') && this.isPC) return ui.notifications.warn(game.i18n.localize('DCC.WeaponWarningUnequipped'))
+
+    // Mounted combat (#973): the card note, then the doubled damage of a
+    // mounted charge, as a temporary clone like the thrown weapon above
+    const mountedCardNote = mountedNote(this, weapon, !!game.user.targets?.size)
+    weapon = mountedChargeWeapon(this, weapon)
 
     // Accumulate all rolls for sending to the chat message
     const rolls = []
@@ -411,8 +417,9 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     }
     // Subdual weapon: its damage is tracked apart from hit points (#966)
     if (weapon.system?.subdual) flags['dcc.subdual'] = true
-    const chargeCardNote = chargeNote(this)
+    const chargeCardNote = chargeNote(this, chargeSpeed(this))
     if (chargeCardNote) flags['dcc.chargeNote'] = chargeCardNote
+    if (mountedCardNote) flags['dcc.mountedNote'] = mountedCardNote
     // Hit/miss vs the selected target, computed here while the targets are in
     // hand (they're stripped from system data before create). Read back by the
     // enhanced attack card's hit/miss banner.
@@ -541,6 +548,9 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     // Friendly fire: a missed missile shot into melee may stray into an ally
     // (setting-gated). Fire-and-forget — it swallows its own errors.
     maybeFriendlyFire(this, options, attackRollResult, weapon)
+
+    // An untrained mount that attacks may throw its rider (#973); same terms.
+    maybeMountAttackPrompt(this)
   }
 
   /**
@@ -657,6 +667,16 @@ export const RollsWeaponMixin = (Base) => class extends Base {
         type: 'Modifier',
         label: game.i18n.localize('DCC.Charge'),
         formula: chargeBonus
+      })
+    }
+
+    // Mounted against an unmounted target (#973)
+    const mountedBonus = mountedAttackBonus(this, weapon.system?.melee !== false, options.targets?.first?.()?.actor)
+    if (mountedBonus !== 0) {
+      terms.push({
+        type: 'Modifier',
+        label: game.i18n.localize('DCC.StatusMounted'),
+        formula: mountedBonus
       })
     }
 
@@ -792,6 +812,15 @@ export const RollsWeaponMixin = (Base) => class extends Base {
         source: { type: 'other', name: 'charge' },
         category: 'circumstance',
         effect: { type: 'modifier', value: chargeBonus }
+      })
+    }
+    if (mountedBonus !== 0) {
+      bonuses.push({
+        id: 'maneuver:mounted',
+        label: game.i18n.localize('DCC.StatusMounted'),
+        source: { type: 'other', name: 'mounted' },
+        category: 'circumstance',
+        effect: { type: 'modifier', value: mountedBonus }
       })
     }
     const hookBonuses = hookTermsToBonuses(hookAddedTerms)

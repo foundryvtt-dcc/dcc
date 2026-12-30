@@ -48,6 +48,7 @@ This is the documentation for the FoundryVTT Dungeon Crawl Classics (DCC) System
 * [NPC and Monster Fumbles](NPC-and-Monster-Fumbles.md)
 * [Charging](Charging.md)
 * [Grappling](Grappling.md)
+* [Mounted Combat](Mounted-Combat.md)
 * [Morale Checks](Morale-Checks.md)
 
 ## Usage

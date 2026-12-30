@@ -1,5 +1,6 @@
 import { CHARGING_STATUS } from './charge.mjs'
-import { getChargeModifiers } from './vendor/dcc-core-lib/index.js'
+import { MOUNTED_STATUS } from './mounted.mjs'
+import { getChargeModifiers, getMountedCombatBonuses } from './vendor/dcc-core-lib/index.js'
 
 export const defineStatusIcons = function () {
   window.CONFIG.statusEffects = window.CONFIG.statusEffects.concat([
@@ -44,6 +45,13 @@ export const defineStatusIcons = function () {
       id: 'kneecapped',
       name: 'DCC.StatusKneecapped',
       img: 'systems/dcc/styles/images/game-icons-net/knee-cap.svg'
+    },
+    {
+      // Mounted combat (#973): the other rules are applied per roll, see mounted.mjs
+      id: MOUNTED_STATUS,
+      name: 'DCC.StatusMounted',
+      img: 'systems/dcc/styles/images/game-icons-net/cavalry.svg',
+      system: { changes: [{ key: 'system.attributes.ac.otherMod', type: 'add', value: String(getMountedCombatBonuses().acBonus) }] }
     },
     {
       id: 'off-balance',

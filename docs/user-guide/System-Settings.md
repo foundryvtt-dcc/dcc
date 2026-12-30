@@ -24,7 +24,7 @@ Click the **Enhanced Combat** button to configure the enhanced attack cards and 
 
 **Check weapon is equipped** will check if the weapon is equipped before rolling an attack, and show an error if it is not equipped.
 
-The remaining settings add automated combat rules to the system. Each can be turned on or off independently. **Player Luck vs monster crits**, **Auto-apply dead status to NPCs** and **Prompt morale checks at half HP** are on by default; the rest are off by default, because they depend on where tokens sit on the map or make changes that are hard to undo. Worlds created before these defaults changed keep these settings as they were, so turn them on here if you want them. They act on the **targeted** token, so for the target-based options (range, firing into melee, damage, monster Luck) you must target a token when you attack — hover over it and press **T**.
+The remaining settings add automated combat rules to the system. Each can be turned on or off independently. **Player Luck vs monster crits**, **Auto-apply dead status to NPCs**, **Prompt morale checks at half HP** and **Prompt a check when a mount is spooked** are on by default; the rest are off by default, because they depend on where tokens sit on the map or make changes that are hard to undo. Worlds created before these defaults changed keep these settings as they were, so turn them on here if you want them. They act on the **targeted** token, so for the target-based options (range, firing into melee, damage, monster Luck) you must target a token when you attack — hover over it and press **T**.
 
 > **Using the DCC Quality of Life (dcc-qol) module?** These settings have no effect while it is active. While dcc-qol is active it provides this automation, and the system steps aside so the two never apply a rule twice. These built-in settings are intended for tables that do **not** run dcc-qol.
 
@@ -47,6 +47,8 @@ The remaining settings add automated combat rules to the system. Each can be tur
 **Auto-apply dead status to NPCs** (on by default in new worlds) automatically adds the "dead" status effect to a non-player character whose hit points drop to 0 or below. Player characters are left alone (at 0 HP they are dying and may recover per DCC rules). The status is added automatically but not removed automatically — a GM can clear it if the creature is healed or revived.
 
 **Prompt morale checks at half HP** (on by default) whispers the GM a card with a **Roll morale** button when damage takes a non-player character from above half its hit points to half or below. Nothing is rolled until the GM clicks. To stop the prompt for one NPC, tick **Never checks morale** in its sheet configuration. See [Morale Checks](Morale-Checks.md).
+
+**Prompt a check when a mount is spooked** (on by default) posts a card with a **Roll to stay mounted** button when a wound, or its own attack, spooks a mount that a rider chose on their sheet. Nothing is rolled until someone clicks. See [Mounted Combat](Mounted-Combat.md).
 
 **Enable death clock for PCs** implements the DCC death and dying rules for player characters: a PC dropping to 0 hit points begins bleeding out with their level in rounds to be healed (tracked in the combat tracker and the sidebar Death Clock tool), death applied like the tracker's skull button, the permanent Stamina cost of a bleed-out save, and the Roll the Body recovery check. See the [Death Clock](Death-Clock.md) guide for the full feature.
 

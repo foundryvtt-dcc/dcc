@@ -786,6 +786,19 @@ export const registerSystemSettings = async function () {
   })
 
   /**
+   * Post a card with a check to stay mounted when a mount is spooked (#973).
+   * Offer tier: nothing rolls until someone clicks.
+   */
+  game.settings.register('dcc', 'mountSpookPrompt', {
+    name: 'DCC.SettingMountSpookPrompt',
+    hint: 'DCC.SettingMountSpookPromptHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: false
+  })
+
+  /**
    * Disable icon filter in dark theme
    */
   game.settings.register('dcc', 'disableDarkThemeIconFilter', {
