@@ -32,6 +32,14 @@ describe('Roll Modifier - Compound Term Parsing', () => {
       expect(roll.formula).toContain('2')
     })
 
+    it('counts each part of a multiplied die formula once', () => {
+      const formula = input => RollModifierModule.createRollFromTerms([{ type: 'Compound', formula: input }], {}).formula.replace(/\s+/g, '')
+
+      expect(formula('(1d12)*2+2')).toBe('(1d12)*2+2')
+      expect(formula('(1d12)*2-1')).toBe('(1d12)*2-1')
+      expect(formula('(1d6+1d3)*2+2+1')).toBe('(1d6+1d3)*2+2+1')
+    })
+
     it('should handle die formula with flavor text like [fire]', () => {
       const terms = [
         { type: 'Compound', formula: '1d6[fire]' }
