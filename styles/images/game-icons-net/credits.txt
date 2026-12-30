@@ -23,6 +23,7 @@ Icons by Lorc (https://lorcblog.blogspot.com):
   psychic-waves.svg
   scroll-unfurled.svg
   snatch.svg
+  sprint.svg
   turtle-shell.svg
   wolf-trap.svg
 
