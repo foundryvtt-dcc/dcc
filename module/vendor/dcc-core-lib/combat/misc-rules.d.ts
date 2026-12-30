@@ -13,7 +13,7 @@
  * - Subdual damage
  * - Unarmed combat
  */
-import type { DiceRoller, LegacyRollModifier } from "../types/dice.js";
+import type { DiceRoller, DieType, LegacyRollModifier } from "../types/dice.js";
 import type { DCCAbilityId } from "../types/system.js";
 /**
  * Effect of having an ability reduced to 0
@@ -105,14 +105,26 @@ export interface FiringIntoMeleeResult {
  * Grapple participant stats
  */
 export interface GrappleParticipant {
-    /** Attack bonus */
+    /**
+     * Flat attack bonus. Leave the Strength modifier out: the grapple adds the
+     * higher of `strengthMod` and `agilityMod` itself.
+     */
     attackBonus: number;
+    /** Action die for the attack roll (default "d20") */
+    actionDie?: DieType | undefined;
+    /** Deed die, for classes that roll one as part of their attack bonus */
+    deedDie?: DieType | undefined;
     /** Strength modifier */
     strengthMod: number;
     /** Agility modifier */
     agilityMod: number;
-    /** Size category (1 = small, 2 = medium, 3 = large, etc.) */
-    sizeCategory: number;
+    /**
+     * Physical size as a linear measure (height in feet, squares on a side).
+     * Only the ratio between the two participants matters, so use the same unit
+     * for both. This is not a size category: 1 / 2 / 3 for small / medium /
+     * large gives the wrong ratios.
+     */
+    size: number;
     /** For monsters: hit dice (used instead of ability mods) */
     hitDice?: number | undefined;
 }
@@ -120,20 +132,26 @@ export interface GrappleParticipant {
  * Result of a grapple attempt
  */
 export interface GrappleResult {
-    /** Attacker's roll */
+    /** Attacker's action die roll */
     attackerRoll: number;
+    /** Attacker's deed die roll, when they have a deed die */
+    attackerDeedRoll?: number | undefined;
     /** Attacker's total (roll + mods) */
     attackerTotal: number;
-    /** Defender's roll */
+    /** Defender's action die roll */
     defenderRoll: number;
+    /** Defender's deed die roll, when they have a deed die */
+    defenderDeedRoll?: number | undefined;
     /** Defender's total (roll + mods) */
     defenderTotal: number;
-    /** Whether the attacker won */
+    /** Whether the attacker won (a tie goes to the defender) */
     attackerWins: boolean;
     /** Whether target is now pinned */
     targetPinned: boolean;
-    /** All modifiers applied */
+    /** Modifiers applied to the attacker's roll (deed die excluded) */
     modifiers: LegacyRollModifier[];
+    /** Modifiers applied to the defender's roll (deed die excluded) */
+    defenderModifiers: LegacyRollModifier[];
 }
 /**
  * Result of armor recovery check
@@ -349,11 +367,12 @@ export declare function parseMissileRange(range: string): MissileRangeBands | nu
  */
 export declare function getMissileRangePenalty(distance: number, bands: MissileRangeBands, actionDie?: string): MissileRangePenalty;
 /**
- * Calculate size bonus for grappling
+ * Size bonus to a grapple attacker's roll (core rulebook p. 96): +4 at twice
+ * the defender's size, doubling with each further multiple.
  *
- * @param attackerSize - Attacker's size category
- * @param defenderSize - Defender's size category
- * @returns Bonus to attacker's grapple check
+ * @param attackerSize - Attacker's size, as a linear measure
+ * @param defenderSize - Defender's size, in the same unit
+ * @returns Bonus to attacker's grapple check (0 below twice the size)
  */
 export declare function getGrappleSizeBonus(attackerSize: number, defenderSize: number): number;
 /**
@@ -364,7 +383,13 @@ export declare function getGrappleSizeBonus(attackerSize: number, defenderSize: 
  */
 export declare function getGrappleModifier(participant: GrappleParticipant): number;
 /**
- * Resolve a grapple attempt
+ * Resolve a grapple attempt as opposed attack rolls (core rulebook p. 96).
+ *
+ * Breaking free of a pin is another grapple check: call this again with the
+ * pinned creature as the attacker.
+ *
+ * Dice are rolled in this order: attacker's action die, attacker's deed die,
+ * defender's action die, defender's deed die. A side with no deed die skips it.
  *
  * @param attacker - Attacker's stats
  * @param defender - Defender's stats

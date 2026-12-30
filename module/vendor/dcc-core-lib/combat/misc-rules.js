@@ -374,21 +374,18 @@ export function getMissileRangePenalty(distance, bands, actionDie) {
 // Grappling
 // =============================================================================
 /**
- * Calculate size bonus for grappling
+ * Size bonus to a grapple attacker's roll (core rulebook p. 96): +4 at twice
+ * the defender's size, doubling with each further multiple.
  *
- * @param attackerSize - Attacker's size category
- * @param defenderSize - Defender's size category
- * @returns Bonus to attacker's grapple check
+ * @param attackerSize - Attacker's size, as a linear measure
+ * @param defenderSize - Defender's size, in the same unit
+ * @returns Bonus to attacker's grapple check (0 below twice the size)
  */
 export function getGrappleSizeBonus(attackerSize, defenderSize) {
-    const sizeRatio = attackerSize / defenderSize;
-    if (sizeRatio >= 4)
-        return 16;
-    if (sizeRatio >= 3)
-        return 8;
-    if (sizeRatio >= 2)
-        return 4;
-    return 0;
+    const multiple = Math.floor(attackerSize / defenderSize);
+    if (!Number.isFinite(multiple) || multiple < 2)
+        return 0;
+    return 2 ** multiple;
 }
 /**
  * Get the grapple modifier for a participant
@@ -403,7 +400,38 @@ export function getGrappleModifier(participant) {
     return Math.max(participant.strengthMod, participant.agilityMod);
 }
 /**
- * Resolve a grapple attempt
+ * Roll one side of a grapple: action die, deed die if any, and flat modifiers.
+ */
+function rollGrappleSide(participant, sizeBonus, roller) {
+    const rollOptions = roller !== undefined
+        ? { mode: "evaluate", roller }
+        : { mode: "evaluate" };
+    const roll = evaluateRoll(`1${participant.actionDie ?? "d20"}`, rollOptions).total ?? 10;
+    const deedRoll = participant.deedDie !== undefined
+        ? evaluateRoll(`1${participant.deedDie}`, rollOptions).total ?? 1
+        : undefined;
+    const modifiers = [
+        { source: "attack-bonus", value: participant.attackBonus, label: "Attack bonus" },
+        {
+            source: participant.hitDice !== undefined ? "hit-dice" : "ability",
+            value: getGrappleModifier(participant),
+            label: participant.hitDice !== undefined ? "Hit Dice" : "STR/AGL",
+        },
+    ];
+    if (sizeBonus > 0) {
+        modifiers.push({ source: "size", value: sizeBonus, label: "Size advantage" });
+    }
+    const total = modifiers.reduce((sum, mod) => sum + mod.value, roll + (deedRoll ?? 0));
+    return { roll, deedRoll, total, modifiers };
+}
+/**
+ * Resolve a grapple attempt as opposed attack rolls (core rulebook p. 96).
+ *
+ * Breaking free of a pin is another grapple check: call this again with the
+ * pinned creature as the attacker.
+ *
+ * Dice are rolled in this order: attacker's action die, attacker's deed die,
+ * defender's action die, defender's deed die. A side with no deed die skips it.
  *
  * @param attacker - Attacker's stats
  * @param defender - Defender's stats
@@ -411,46 +439,20 @@ export function getGrappleModifier(participant) {
  * @returns Grapple result
  */
 export function resolveGrapple(attacker, defender, roller) {
-    const rollOptions = roller !== undefined
-        ? { mode: "evaluate", roller }
-        : { mode: "evaluate" };
-    const modifiers = [];
-    // Roll attacks
-    const attackerRollResult = evaluateRoll("1d20", rollOptions);
-    const defenderRollResult = evaluateRoll("1d20", rollOptions);
-    const attackerRoll = attackerRollResult.total ?? 10;
-    const defenderRoll = defenderRollResult.total ?? 10;
-    // Calculate modifiers
-    const attackerMod = getGrappleModifier(attacker);
-    const defenderMod = getGrappleModifier(defender);
-    modifiers.push({
-        source: "ability",
-        value: attackerMod,
-        label: attacker.hitDice !== undefined ? "Hit Dice" : "STR/AGL",
-    });
-    // Attack bonus
-    let attackerBonus = attacker.attackBonus + attackerMod;
-    // Size bonus
-    const sizeBonus = getGrappleSizeBonus(attacker.sizeCategory, defender.sizeCategory);
-    if (sizeBonus > 0) {
-        attackerBonus += sizeBonus;
-        modifiers.push({
-            source: "size",
-            value: sizeBonus,
-            label: "Size advantage",
-        });
-    }
-    const attackerTotal = attackerRoll + attackerBonus;
-    const defenderTotal = defenderRoll + defender.attackBonus + defenderMod;
-    const attackerWins = attackerTotal > defenderTotal;
+    const attackerSide = rollGrappleSide(attacker, getGrappleSizeBonus(attacker.size, defender.size), roller);
+    const defenderSide = rollGrappleSide(defender, 0, roller);
+    const attackerWins = attackerSide.total > defenderSide.total;
     return {
-        attackerRoll,
-        attackerTotal,
-        defenderRoll,
-        defenderTotal,
+        attackerRoll: attackerSide.roll,
+        attackerDeedRoll: attackerSide.deedRoll,
+        attackerTotal: attackerSide.total,
+        defenderRoll: defenderSide.roll,
+        defenderDeedRoll: defenderSide.deedRoll,
+        defenderTotal: defenderSide.total,
         attackerWins,
         targetPinned: attackerWins,
-        modifiers,
+        modifiers: attackerSide.modifiers,
+        defenderModifiers: defenderSide.modifiers,
     };
 }
 // =============================================================================
