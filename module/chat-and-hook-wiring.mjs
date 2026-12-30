@@ -48,6 +48,7 @@ import { setupItemPilesForDCC } from './item-piles-support.js'
 import FleetingLuck from './fleeting-luck.js'
 import { createDCCMacro } from './macros.mjs'
 import { onModifyAttackRollTerms } from './weapon-range.mjs'
+import { onDeleteCombatForCharge, onUpdateCombatForCharge, renderChargeNote } from './charge.mjs'
 import { onCombatTurnForActionDice, onCombatRoundForActionDice, onRenderCombatTrackerForActionDice, onUpdateCombatantForActionDice, onCombatLifecycleForActionDice, onDeleteCombatForActionDice, onCombatantLifecycleForActionDice } from './action-dice-tracker.mjs'
 import { onUpdateActorForDeath } from './auto-dead-status.mjs'
 import { onRenderChatMessageHTMLForDeathClock, onRenderCombatTrackerForDeathClock, onUpdateActorForDeathClock, onUpdateCombatForDeathClock } from './death-clock.mjs'
@@ -382,7 +383,14 @@ export async function onUpdateCombatComposed (combat, changed, options, userId) 
   // Death clock ticks before the generic effect expiry so a dying PC's
   // round advance resolves (dead status + announcement) in one pass.
   await onUpdateCombatForDeathClock(combat, changed)
+  await onUpdateCombatForCharge(combat, changed, options)
   return onUpdateCombat(combat, changed, options, userId)
+}
+
+/** `deleteCombat` refreshes the action-dice pips and ends any charge (#973). */
+export async function onDeleteCombatComposed (combat) {
+  onDeleteCombatForActionDice(combat)
+  return onDeleteCombatForCharge(combat)
 }
 
 /**
@@ -419,6 +427,7 @@ export async function onRenderChatMessageHTMLComposed (message, html, data) {
   onRenderChatMessageHTMLForSpellFumble(message, html)
   await onRenderChatMessageHTML(message, html, data)
   renderRollNotes(message, html)
+  renderChargeNote(message, html)
 }
 
 export async function onUpdateCombat (combat, changed, options, userId) {
@@ -558,7 +567,7 @@ export const CHAT_AND_HOOK_WIRING_HOOKS = Object.freeze({
   preUpdateActor: { handler: onPreUpdateActor, once: false },
   updateActor: { handler: onUpdateActorComposed, once: false },
   updateCombat: { handler: onUpdateCombatComposed, once: false },
-  deleteCombat: { handler: onDeleteCombatForActionDice, once: false },
+  deleteCombat: { handler: onDeleteCombatComposed, once: false },
   updateCombatant: { handler: onUpdateCombatantForActionDice, once: false },
   createCombatant: { handler: onCombatantLifecycleForActionDice, once: false },
   deleteCombatant: { handler: onCombatantLifecycleForActionDice, once: false },

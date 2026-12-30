@@ -18,6 +18,7 @@
 import { getGrappleSizeBonus, resolveGrapple } from './vendor/dcc-core-lib/index.js'
 import { normalizeLibDie, parseDeedAttackBonus } from './adapter/attack-input.mjs'
 import { buildModifierBreakdownHtml } from './adapter/chat-renderer.mjs'
+import { chargeAttackBonus } from './charge.mjs'
 import { withRollErrorBoundary } from './adapter/debug.mjs'
 import {
   actionDicePresetsFromPlan, formatActionDiceChatLine, noEligibleActionDieWarning,
@@ -114,7 +115,7 @@ function isPinned (actor) {
 /**
  * Ask for what the system can't know: whether this is a grapple or an attempt
  * to break free, the action die, the size difference and any situational
- * modifiers.
+ * modifiers. A grapple is an attack roll, so a charge fills in its bonus.
  * @returns {Promise<{breakFree: boolean, actionDie: string, sizeMultiple: number, attackerModifier: number, defenderModifier: number}|null>}
  *   null when cancelled
  */
@@ -125,7 +126,7 @@ async function promptGrapple ({ actor, defenderName, dice, actionDie, sizeMultip
   const group = (name, label, field) =>
     `<div class="form-group"><label for="dcc-grapple-${name}">${label}</label><div class="form-fields">${field}</div></div>`
   const select = (name, options) => `<select id="dcc-grapple-${name}" name="${name}">${options.join('')}</select>`
-  const number = name => `<input id="dcc-grapple-${name}" name="${name}" type="number" step="1" value="0">`
+  const number = (name, value = 0) => `<input id="dcc-grapple-${name}" name="${name}" type="number" step="1" value="${value}">`
 
   const multiples = Array.from({ length: Math.max(MAX_SIZE_MULTIPLE, sizeMultiple) }, (_, i) => i + 1)
   const sizeOptions = multiples.map(multiple => option(multiple, multiple === 1
@@ -141,7 +142,7 @@ async function promptGrapple ({ actor, defenderName, dice, actionDie, sizeMultip
     ])),
     group('actionDie', t('DCC.ActionDie'), select('actionDie', dice.map(die => option(die.formula, esc(die.label), die.formula === actionDie)))),
     group('sizeMultiple', t('DCC.GrappleSize'), select('sizeMultiple', sizeOptions)),
-    group('attackerModifier', situationalLabel(actor.name), number('attackerModifier')),
+    group('attackerModifier', situationalLabel(actor.name), number('attackerModifier', chargeAttackBonus(actor))),
     group('defenderModifier', situationalLabel(defenderName), number('defenderModifier'))
   ].join('')
 

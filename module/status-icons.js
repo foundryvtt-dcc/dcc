@@ -1,3 +1,6 @@
+import { CHARGING_STATUS } from './charge.mjs'
+import { getChargeModifiers } from './vendor/dcc-core-lib/index.js'
+
 export const defineStatusIcons = function () {
   window.CONFIG.statusEffects = window.CONFIG.statusEffects.concat([
     {
@@ -9,6 +12,13 @@ export const defineStatusIcons = function () {
       id: 'battle-rage',
       name: 'DCC.StatusBattleRage',
       img: 'systems/dcc/styles/images/game-icons-net/enrage.svg'
+    },
+    {
+      // Charge (#973): the attack bonus is added per roll, see charge.mjs
+      id: CHARGING_STATUS,
+      name: 'DCC.StatusCharging',
+      img: 'systems/dcc/styles/images/game-icons-net/sprint.svg',
+      system: { changes: [{ key: 'system.attributes.ac.otherMod', type: 'add', value: String(getChargeModifiers(0).acPenalty) }] }
     },
     {
       id: 'disarmed',

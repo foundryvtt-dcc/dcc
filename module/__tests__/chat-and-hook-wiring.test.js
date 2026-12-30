@@ -94,6 +94,7 @@ const {
   onApplyActiveEffect,
   onPreUpdateActor,
   onUpdateCombat,
+  onDeleteCombatComposed,
   onUpdateCombatComposed,
   onUpdateActorComposed,
   onRenderCombatTrackerComposed,
@@ -111,7 +112,6 @@ const {
   onCombatTurnForActionDice,
   onCombatRoundForActionDice,
   onUpdateCombatantForActionDice,
-  onDeleteCombatForActionDice,
   onCombatantLifecycleForActionDice
 } = await import('../action-dice-tracker.mjs')
 
@@ -793,7 +793,7 @@ describe('CHAT_AND_HOOK_WIRING_HOOKS dispatch table', () => {
     expect(CHAT_AND_HOOK_WIRING_HOOKS.applyActiveEffect.handler).toBe(onApplyActiveEffect)
     expect(CHAT_AND_HOOK_WIRING_HOOKS.preUpdateActor.handler).toBe(onPreUpdateActor)
     expect(CHAT_AND_HOOK_WIRING_HOOKS.updateCombat.handler).toBe(onUpdateCombatComposed)
-    expect(CHAT_AND_HOOK_WIRING_HOOKS.deleteCombat.handler).toBe(onDeleteCombatForActionDice)
+    expect(CHAT_AND_HOOK_WIRING_HOOKS.deleteCombat.handler).toBe(onDeleteCombatComposed)
     expect(CHAT_AND_HOOK_WIRING_HOOKS.updateCombatant.handler).toBe(onUpdateCombatantForActionDice)
     expect(CHAT_AND_HOOK_WIRING_HOOKS.createCombatant.handler).toBe(onCombatantLifecycleForActionDice)
     expect(CHAT_AND_HOOK_WIRING_HOOKS.deleteCombatant.handler).toBe(onCombatantLifecycleForActionDice)
@@ -869,7 +869,7 @@ describe('registerChatAndHookWiring', () => {
     expect(onCalls.preUpdateActor).toEqual([onPreUpdateActor, abilityLogPreUpdateActor, onPreUpdateActorForMorale])
     expect(onCalls.updateActor).toEqual([onUpdateActorComposed])
     expect(onCalls.updateCombat).toEqual([onUpdateCombatComposed])
-    expect(onCalls.deleteCombat).toEqual([onDeleteCombatForActionDice])
+    expect(onCalls.deleteCombat).toEqual([onDeleteCombatComposed])
     expect(onCalls.updateCombatant).toEqual([onUpdateCombatantForActionDice])
     expect(onCalls.createCombatant).toEqual([onCombatantLifecycleForActionDice])
     expect(onCalls.deleteCombatant).toEqual([onCombatantLifecycleForActionDice])

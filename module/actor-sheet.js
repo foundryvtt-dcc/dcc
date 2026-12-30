@@ -21,6 +21,7 @@ import { setupResponsiveTabs } from './responsive-tabs.mjs'
 import { canExportCharacterPdf, exportCharacterPdf } from './actor-sheet/pdf/browser.mjs'
 import { promptNightsRest, restOvernight } from './rest.mjs'
 import { birthAugurPack, chooseBirthAugur } from './birth-augur.mjs'
+import { CHARGING_STATUS, hasStatus, toggleCharge } from './charge.mjs'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
 // eslint-disable-next-line no-unused-vars
@@ -67,6 +68,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollCritDie: this.#rollCritDie,
       rollDisapproval: this.#rollDisapproval,
       rollGrappleCheck: this.#rollGrappleCheck,
+      toggleCharge: this.#toggleCharge,
       rollHitDice: this.#rollHitDice,
       rollInitiative: this.#rollInitiative,
       rollLuckDie: this.#rollLuckDie,
@@ -251,6 +253,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       documentType: 'Actor',
       effects: this.options.document.effects,
       incomplete: {},
+      isCharging: hasStatus(actor, CHARGING_STATUS),
       img: prepareImage(actor),
       isOwner: this.options.document.isOwner,
       isNPC: this.options.document.type === 'NPC',
@@ -928,6 +931,17 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #rollGrappleCheck (event) {
     event.preventDefault()
     await this.options.document.rollGrapple()
+  }
+
+  /**
+   * Start or end a charge
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @returns {Promise<void>}
+   */
+  static async #toggleCharge (event) {
+    event.preventDefault()
+    await toggleCharge(this.options.document)
   }
 
   /**

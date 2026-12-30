@@ -98,17 +98,27 @@
       }
     }
 
-    .grapple-link {
-      color: var(--system-frame-title-color);
-      cursor: pointer;
+    .maneuver-links {
+      display: flex;
       font-size: 12px;
+      gap: 8px;
       left: 5px;
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
 
-      &:hover {
-        text-decoration: underline;
+      a {
+        color: var(--system-frame-title-color);
+        cursor: pointer;
+
+        &:hover,
+        &.active {
+          text-decoration: underline;
+        }
+
+        &.active {
+          font-weight: bold;
+        }
       }
     }
 

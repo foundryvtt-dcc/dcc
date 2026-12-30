@@ -22,6 +22,7 @@ import { logDispatch, warnIfDivergent, withRollErrorBoundary } from '../adapter/
 import { isRollCancellation, rollOrNullOnCancel } from '../roll-cancellation.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
 import { luckyWeaponBonus } from '../lucky-weapon.mjs'
+import { chargeAttackBonus, chargeNote } from '../charge.mjs'
 import { buildDamageBreakdown } from './damage-breakdown.mjs'
 import { planActionDie, slotRollFormula, spendPlannedActionDie, formatActionDiceChatLine, noEligibleActionDieWarning, twoWeaponRoleForWeapon, actionDicePresetsFromPlan, reconcilePlannedActionDie } from '../action-dice-tracker.mjs'
 import DiceChain from '../dice-chain.js'
@@ -410,6 +411,8 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     }
     // Subdual weapon: its damage is tracked apart from hit points (#966)
     if (weapon.system?.subdual) flags['dcc.subdual'] = true
+    const chargeCardNote = chargeNote(this)
+    if (chargeCardNote) flags['dcc.chargeNote'] = chargeCardNote
     // Hit/miss vs the selected target, computed here while the targets are in
     // hand (they're stripped from system data before create). Read back by the
     // enhanced attack card's hit/miss banner.
@@ -647,6 +650,16 @@ export const RollsWeaponMixin = (Base) => class extends Base {
       })
     }
 
+    // Charge (#973), surfaced to the lib below like the lucky weapon
+    const chargeBonus = chargeAttackBonus(this)
+    if (chargeBonus !== 0) {
+      terms.push({
+        type: 'Modifier',
+        label: game.i18n.localize('DCC.Charge'),
+        formula: chargeBonus
+      })
+    }
+
     if (this.isNPC) {
       const isMelee = weapon.system?.melee !== false
       const attackAdjustment = isMelee
@@ -770,6 +783,15 @@ export const RollsWeaponMixin = (Base) => class extends Base {
         source: { type: 'class', id: this.classId },
         category: 'inherent',
         effect: { type: 'modifier', value: luckyBonus }
+      })
+    }
+    if (chargeBonus !== 0) {
+      bonuses.push({
+        id: 'maneuver:charge',
+        label: game.i18n.localize('DCC.Charge'),
+        source: { type: 'other', name: 'charge' },
+        category: 'circumstance',
+        effect: { type: 'modifier', value: chargeBonus }
       })
     }
     const hookBonuses = hookTermsToBonuses(hookAddedTerms)
