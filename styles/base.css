@@ -116,8 +116,9 @@
         }
 
         &.active {
-          background: color-mix(in srgb, var(--system-frame-title-color) 30%, transparent);
+          background: var(--system-frame-title-color);
           border-radius: 3px;
+          color: var(--system-frame-title-active-color);
           margin: 0 -3px;
           padding: 0 3px;
         }
