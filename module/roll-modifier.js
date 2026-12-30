@@ -231,7 +231,7 @@ function DCCFleetingLuckTerm (options) {
 /**
  * Split a cleaned formula into signed terms at top-level `+` / `-`, leaving
  * `[flavor]` text intact (a localized label such as "Patzer-Anpassung" can
- * contain a hyphen)
+ * contain a hyphen), and parenthesized groups such as `(1d6+1d3)*2`
  * @param formula {String}
  * @return {Array<String>}
  */
@@ -240,8 +240,8 @@ function _splitFormulaTerms (formula) {
   let current = ''
   let depth = 0
   for (const char of formula) {
-    if (char === '[') depth++
-    if (char === ']') depth = Math.max(0, depth - 1)
+    if (char === '[' || char === '(') depth++
+    if (char === ']' || char === ')') depth = Math.max(0, depth - 1)
     if (depth === 0 && (char === '+' || char === '-')) {
       if (current) terms.push(current)
       current = char === '-' ? '-' : ''
@@ -308,7 +308,7 @@ function DCCCompoundTerm (options) {
       terms.push({
         type: 'Compound',
         partial: 'systems/dcc/templates/roll-modifier-partial-none.html',
-        formula: options.formula
+        formula: inputTerm
       })
     }
   }
