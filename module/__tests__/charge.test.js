@@ -23,7 +23,7 @@ afterEach(() => {
   game.users = originalUsers
 })
 
-test('a charging attack carries a +2 line in the lib result; others do not', async () => {
+test('a charging melee attack carries a +2 line in the lib result; others do not', async () => {
   const actor = new DCCActor()
   const weapon = { name: 'Longsword', system: { actionDie: '1d20', toHit: '+1', critRange: 20, melee: true } }
   const chargeLine = result => result.libResult.bonuses.find(b => b.id === 'maneuver:charge')?.effect.value
@@ -31,6 +31,8 @@ test('a charging attack carries a +2 line in the lib result; others do not', asy
   expect(chargeLine(await actor.rollToHit(weapon, {}))).toBeUndefined()
   actor.effects = [{ statuses: new Set(['charging']) }]
   expect(chargeLine(await actor.rollToHit(weapon, {}))).toBe(2)
+  const bow = { name: 'Longbow', system: { ...weapon.system, melee: false } }
+  expect(chargeLine(await actor.rollToHit(bow, {}))).toBeUndefined()
 })
 
 test('the card note gives half the speed, and only while charging', () => {

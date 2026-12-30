@@ -142,7 +142,7 @@ async function promptGrapple ({ actor, defenderName, dice, actionDie, sizeMultip
     ])),
     group('actionDie', t('DCC.ActionDie'), select('actionDie', dice.map(die => option(die.formula, esc(die.label), die.formula === actionDie)))),
     group('sizeMultiple', t('DCC.GrappleSize'), select('sizeMultiple', sizeOptions)),
-    group('attackerModifier', situationalLabel(actor.name), number('attackerModifier', chargeAttackBonus(actor))),
+    group('attackerModifier', situationalLabel(actor.name), number('attackerModifier', chargeAttackBonus(actor, true))),
     group('defenderModifier', situationalLabel(defenderName), number('defenderModifier'))
   ].join('')
 
