@@ -101,6 +101,17 @@ export function tokenSizeMultiple (attackerToken, defenderToken) {
 }
 
 /**
+ * Whether the actor carries a held status. Reads the live effects: DCC's
+ * `applyActiveEffects` override never fills `actor.statuses`.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function isPinned (actor) {
+  return [...(actor.effects ?? [])].some(effect =>
+    !effect.disabled && PINNED_STATUSES.some(status => effect.statuses?.has?.(status)))
+}
+
+/**
  * Ask for what the system can't know: whether this is a grapple or an attempt
  * to break free, the action die, the size difference and any situational
  * modifiers.
@@ -223,7 +234,7 @@ export function rollGrapple (actor, options = {}) {
       dice,
       actionDie: plannedDie,
       sizeMultiple: tokenSizeMultiple(attackerToken, defenderToken),
-      breakFree: PINNED_STATUSES.some(status => actor.statuses?.has(status))
+      breakFree: isPinned(actor)
     })
     if (!choice) return null
 

@@ -24,6 +24,7 @@ test('the sheet Grapple link opens the dialog and posts one opposed-roll card', 
     if (!game.canvas?.ready || !game.canvas?.scene) {
       const scene = await Scene.create({ name: 'DCC Grapple Probe', width: 4000, height: 3000, grid: { type: 1, size: 100, distance: 5, units: 'ft' } })
       await scene.view()
+      await waitFor(() => game.canvas.ready && !game.canvas.loading && game.canvas.scene?.id === scene.id)
     }
     const scene = game.canvas.scene
     const ogre = await Actor.create({

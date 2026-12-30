@@ -9,7 +9,8 @@ function makeActor (type, { attackBonus = '+0', adjustment = '+0', str = 0, agl 
     type,
     name: type,
     uuid: `Actor.${type}`,
-    statuses: new Set(statuses),
+    statuses: new Set(), // never filled in DCC
+    effects: statuses.map(status => ({ statuses: new Set([status]) })),
     items: attacks.map(([toHit, melee]) => ({ type: 'weapon', system: { toHit, melee } })),
     system: {
       abilities: { str: { mod: str }, agl: { mod: agl } },

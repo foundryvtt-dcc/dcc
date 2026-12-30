@@ -452,7 +452,7 @@
   "DCC.GrappleModifierFor": "Situational modifier: {name}",
   "DCC.GrappleNeedsTarget": "Target one other creature to grapple.",
   "DCC.GrapplePinned": "{name} grapples and pins {target}.",
-  "DCC.GrapplePinnedNote": "{target} can't move or take a significant action until it breaks free. A melee attack that misses {target} has a 50% chance of endangering {name} instead.",
+  "DCC.GrapplePinnedNote": "Until freed, {target} can't move or take a significant action. A melee attack that misses {target} has a 50% chance of endangering {name} instead.",
   "DCC.GrappleSituational": "Situational",
   "DCC.GrappleSize": "Size compared to the target",
   "DCC.GrappleSizeBonus": "Size advantage",
