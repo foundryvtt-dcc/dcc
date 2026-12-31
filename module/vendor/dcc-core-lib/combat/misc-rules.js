@@ -13,7 +13,7 @@
  * - Subdual damage
  * - Unarmed combat
  */
-import { evaluateRoll } from "../dice/roll.js";
+import { evaluateRoll, isAutoHit } from "../dice/roll.js";
 import { bumpDie } from "../dice/dice-chain.js";
 import { getAbilityModifier } from "../data/ability-modifiers.js";
 // =============================================================================
@@ -104,7 +104,11 @@ export function createOnFireState(options) {
     };
 }
 /**
- * Process a round of being on fire
+ * Process a round of being on fire (core rulebook p. 96; Table 3-4 for the
+ * order: the save comes before the damage, and success avoids it).
+ *
+ * Dice are rolled in this order: Reflex save (if attempted), damage (unless
+ * the save put the fire out).
  *
  * @param state - Current fire state
  * @param attemptExtinguish - Whether character spends action to stop/drop/roll
@@ -113,28 +117,24 @@ export function createOnFireState(options) {
  * @returns Fire damage result
  */
 export function processFireRound(state, attemptExtinguish, reflexSave, roller) {
-    // Roll fire damage
     const rollOptions = roller !== undefined
         ? { mode: "evaluate", roller }
         : { mode: "evaluate" };
-    const damageResult = evaluateRoll(state.damageDie, rollOptions);
-    const damage = damageResult.total ?? 0;
     const result = {
-        damage,
+        damage: 0,
         attemptedExtinguish: attemptExtinguish,
         extinguished: false,
     };
-    // If attempting to put out fire
+    // The save comes first: putting the fire out avoids this round's damage
     if (attemptExtinguish) {
-        const saveResult = evaluateRoll("1d20", rollOptions);
-        const reflexRoll = saveResult.total ?? 10;
+        const reflexRoll = evaluateRoll("1d20", rollOptions).total ?? 10;
         result.reflexRoll = reflexRoll;
-        const total = reflexRoll + reflexSave;
-        if (total >= state.extinguishDC) {
+        if (reflexRoll + reflexSave >= state.extinguishDC) {
             result.extinguished = true;
             return result;
         }
     }
+    result.damage = evaluateRoll(state.damageDie, rollOptions).total ?? 0;
     // Fire continues
     result.newState = {
         ...state,
@@ -635,7 +635,9 @@ export function checkMeleeAgainstGrappled(grapplerAC, attackBonus, roller) {
  * Process a withdrawal from melee combat
  *
  * When a character withdraws from an active melee, all engaged opponents
- * receive a single free attack against them.
+ * receive a single free attack against them (core rulebook p. 95). It is an
+ * ordinary attack roll, so a natural 1 misses and the die's natural maximum
+ * hits whatever the AC.
  *
  * @param withdrawingAC - AC of the withdrawing character
  * @param opponents - Array of opponents engaged in melee
@@ -650,10 +652,10 @@ export function processWithdrawal(withdrawingAC, opponents, roller) {
     let totalDamage = 0;
     for (const opponent of opponents) {
         // Roll attack
-        const attackResult = evaluateRoll("1d20", rollOptions);
+        const attackResult = evaluateRoll(`1${opponent.actionDie ?? "d20"}`, rollOptions);
         const attackRoll = attackResult.total ?? 10;
         const attackTotal = attackRoll + opponent.attackBonus;
-        const hit = attackTotal >= withdrawingAC;
+        const hit = attackRoll !== 1 && (isAutoHit(attackResult) || attackTotal >= withdrawingAC);
         const attack = {
             opponentName: opponent.name,
             attackRoll,

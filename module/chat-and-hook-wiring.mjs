@@ -50,6 +50,8 @@ import { createDCCMacro } from './macros.mjs'
 import { onModifyAttackRollTerms } from './weapon-range.mjs'
 import { onDeleteCombatForCharge, onUpdateCombatForCharge, renderManeuverNotes } from './charge.mjs'
 import { onRenderChatMessageHTMLForMount, onUpdateActorForMount } from './mounted.mjs'
+import { onRenderChatMessageHTMLForWithdrawal } from './withdrawal.mjs'
+import { onRenderChatMessageHTMLForHazards, onUpdateCombatForBurning } from './hazards.mjs'
 import { onCombatTurnForActionDice, onCombatRoundForActionDice, onRenderCombatTrackerForActionDice, onUpdateCombatantForActionDice, onCombatLifecycleForActionDice, onDeleteCombatForActionDice, onCombatantLifecycleForActionDice } from './action-dice-tracker.mjs'
 import { onUpdateActorForDeath } from './auto-dead-status.mjs'
 import { onRenderChatMessageHTMLForDeathClock, onRenderCombatTrackerForDeathClock, onUpdateActorForDeathClock, onUpdateCombatForDeathClock } from './death-clock.mjs'
@@ -385,6 +387,7 @@ export async function onUpdateCombatComposed (combat, changed, options, userId) 
   // round advance resolves (dead status + announcement) in one pass.
   await onUpdateCombatForDeathClock(combat, changed)
   await onUpdateCombatForCharge(combat, changed, options)
+  await onUpdateCombatForBurning(combat, changed, options)
   return onUpdateCombat(combat, changed, options, userId)
 }
 
@@ -421,7 +424,8 @@ export function onRenderCombatTrackerComposed (app, html) {
  * non-roll messages) and the button wiring on plain announcement cards: the
  * death-clock Roll the Body buttons, the half-HP Roll morale button, the
  * stay-mounted check, the Lay on Hands heal offer, and the natural-1 spell fumble rolls. Conditional
- * Active Effect notes go last, under whatever content the card ended up with.
+ * Active Effect notes, and the withdrawal, falling and burning buttons (#973),
+ * go last, under whatever content the card ended up with.
  */
 export async function onRenderChatMessageHTMLComposed (message, html, data) {
   onRenderChatMessageHTMLForDeathClock(message, html)
@@ -432,6 +436,8 @@ export async function onRenderChatMessageHTMLComposed (message, html, data) {
   await onRenderChatMessageHTML(message, html, data)
   renderRollNotes(message, html)
   renderManeuverNotes(message, html)
+  onRenderChatMessageHTMLForWithdrawal(message, html)
+  onRenderChatMessageHTMLForHazards(message, html)
 }
 
 export async function onUpdateCombat (combat, changed, options, userId) {

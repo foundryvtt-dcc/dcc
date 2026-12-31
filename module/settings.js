@@ -799,6 +799,19 @@ export const registerSystemSettings = async function () {
   })
 
   /**
+   * Buttons on the card for a burning creature's turn (#973). Offer tier: with
+   * it off the card is a note.
+   */
+  game.settings.register('dcc', 'burningPrompt', {
+    name: 'DCC.SettingBurningPrompt',
+    hint: 'DCC.SettingBurningPromptHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: false
+  })
+
+  /**
    * Disable icon filter in dark theme
    */
   game.settings.register('dcc', 'disableDarkThemeIconFilter', {

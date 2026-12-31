@@ -724,10 +724,12 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
 /*
  * Chat card action rows: death-clock Roll the Body / Roll Ability Loss
  * (issue #843, module/death-clock.mjs), the half-HP Roll morale button
- * (issue #972, module/morale.mjs) and the stay-mounted check (issue #973,
- * module/mounted.mjs).
+ * (issue #972, module/morale.mjs), the stay-mounted check (module/mounted.mjs),
+ * and free attacks, falling and burning (issue #973, module/withdrawal.mjs and
+ * module/hazards.mjs). The last group can have several buttons, so it wraps.
  */
 .dcc-death-clock-actions,
+.dcc-maneuver-actions,
 .dcc-morale-actions {
   display: flex;
   gap: 6px;
@@ -737,6 +739,10 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
   button {
     width: auto;
   }
+}
+
+.dcc-maneuver-actions {
+  flex-wrap: wrap;
 }
 
 /*
@@ -851,6 +857,6 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
 }
 
 /* Core's label line height leaves large gaps when a label wraps. */
-:is(.dcc-grapple-dialog, .dcc-mount-dialog) .form-group > label {
+:is(.dcc-grapple-dialog, .dcc-mount-dialog, .dcc-hazard-dialog) .form-group > label {
   line-height: 1.4;
 }

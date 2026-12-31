@@ -8603,7 +8603,11 @@ export declare function createOnFireState(options?: {
 	source?: string;
 }): OnFireState;
 /**
- * Process a round of being on fire
+ * Process a round of being on fire (core rulebook p. 96; Table 3-4 for the
+ * order: the save comes before the damage, and success avoids it).
+ *
+ * Dice are rolled in this order: Reflex save (if attempted), damage (unless
+ * the save put the fire out).
  *
  * @param state - Current fire state
  * @param attemptExtinguish - Whether character spends action to stop/drop/roll
@@ -8852,6 +8856,8 @@ export declare function checkMeleeAgainstGrappled(grapplerAC: number, attackBonu
 export interface WithdrawalOpponent {
 	/** Opponent's name/identifier */
 	name: string;
+	/** Opponent's action die (default "d20") */
+	actionDie?: DieType | undefined;
 	/** Opponent's attack bonus */
 	attackBonus: number;
 	/** Opponent's damage die */
@@ -8889,7 +8895,9 @@ export interface WithdrawalResult {
  * Process a withdrawal from melee combat
  *
  * When a character withdraws from an active melee, all engaged opponents
- * receive a single free attack against them.
+ * receive a single free attack against them (core rulebook p. 95). It is an
+ * ordinary attack roll, so a natural 1 misses and the die's natural maximum
+ * hits whatever the AC.
  *
  * @param withdrawingAC - AC of the withdrawing character
  * @param opponents - Array of opponents engaged in melee
