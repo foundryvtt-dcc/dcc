@@ -38,9 +38,15 @@ packages:
 # sync-core-lib skill). Quarantining our own releases would stall that sync for
 # a week every time while buying nothing — the risk here is a third party's
 # account being compromised, not ours.
+#
+# The minimatch and @isaacs/nonrecursive-glob-match entries are temporary: the
+# audit fix in #1237 took these releases before they were a week old. Remove
+# both on or after 2027-01-06, when they are past the quarantine.
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@moonloch/dcc-core-lib'
+  - '@isaacs/nonrecursive-glob-match@1.1.14'
+  - 'minimatch@11.0.31'
 # Forced versions for transitive dependencies — each entry needs a reason and
 # a removal condition.
 #
