@@ -171,6 +171,22 @@ test.describe('DCC Ability Score Log E2E Tests', () => {
     const healedRow = page.locator('.dcc.ability-score-log .ability-log-table tbody tr.healed')
     await expect(healedRow).toHaveCount(1)
     await expect(healedRow.locator('.heal-button')).toHaveCount(0)
+
+    // Bed Rest in the Adjust Hit Points dialog heals 2 points of a new loss,
+    // but leaves Luck alone even when it was logged as ability damage
+    await page.evaluate(async () => {
+      const actor = game.actors.getName('ASL Test Wizard')
+      await game.dcc.logAbilityChange(actor, { ability: 'str', change: -3, type: 'damage' }, { announce: false })
+      await game.dcc.logAbilityChange(actor, { ability: 'lck', change: -1, type: 'damage' }, { announce: false })
+      const { default: HitPointsConfig } = await import('/systems/dcc/module/hit-points-config.js')
+      await new HitPointsConfig({ document: actor }).render(true)
+    })
+    await page.locator('.dcc.hit-points-config [data-rest-type="bed-rest"]').click()
+    await expect(page.locator('.dcc.hit-points-config')).toHaveCount(0)
+    expect(await page.evaluate(() => {
+      const { str, lck } = game.actors.getName('ASL Test Wizard').system.abilities
+      return { str: str.value, lck: lck.value }
+    })).toEqual({ str: 11, lck: 9 })
   })
 
   /**

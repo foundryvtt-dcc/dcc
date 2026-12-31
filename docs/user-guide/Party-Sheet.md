@@ -40,7 +40,7 @@ The Night's Rest button (moon icon) at the top of the party sheet rests every pl
 
 - Spells marked as lost return.
 - A cleric's disapproval range resets to 1.
-- Each lowered ability score recovers 1 point, and thieves and halflings recover spent Luck at their class rate. This part needs the **Enable Ability Score Log** setting: without the log there is no record of what was lost, so it is skipped and the GM is told.
+- Each lowered ability score except Luck recovers 1 point. Lost Luck doesn't heal, but thieves and halflings recover Luck they spent at their class rate. This part needs the **Enable Ability Score Log** setting: without the log there is no record of what was lost, so it is skipped and the GM is told.
 - Hit points heal by one night of natural healing, unless you untick that option in the confirmation dialog.
 
 Each character that recovered something posts a summary card to chat. A single character can rest the same way from **Night's Rest** in their own sheet's window menu.

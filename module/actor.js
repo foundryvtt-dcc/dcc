@@ -569,8 +569,8 @@ class DCCActor extends RollsSkillMixin(RollsCheckMixin(RollsWeaponMixin(RollsSpe
    * The lib's natural-healing rule sets the rate: one hit point per night of
    * rest while adventuring, two per day of bed rest. The healing goes through
    * `applyDamage`, so it never raises hit points past their maximum.
-   * Ability score damage also heals with rest; that is left to the Ability
-   * Score Log, which knows which losses are temporary.
+   * Hit points only: ability score loss also heals with rest, and
+   * `healNaturally` in rest.mjs does both.
    *
    * @param {string} restType   'active-adventure' (a night's rest) or 'bed-rest' (a day of bed rest)
    * @param {Object} [options]

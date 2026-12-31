@@ -1,5 +1,6 @@
 /* global foundry, game */
 
+import { healNaturally } from './rest.mjs'
 import { getHealingFromRest } from './vendor/dcc-core-lib/index.js'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
@@ -136,7 +137,7 @@ class HitPointsConfig extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /**
    * Heal naturally from rest: a night's rest or a day of bed rest, times the
-   * number of days entered (#966)
+   * number of days entered (#966). Logged ability loss heals at the same rate.
    * @this {HitPointsConfig}
    * @param {PointerEvent} event - The click event
    * @param {HTMLElement} target - The rest button (carries data-rest-type)
@@ -145,7 +146,7 @@ class HitPointsConfig extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onRest (event, target) {
     event.preventDefault()
     const days = this.element.querySelector('input[name="restDays"]')?.value
-    await this.options.document.applyNaturalHealing(target.dataset.restType, { days })
+    await healNaturally(this.options.document, target.dataset.restType, { days })
     if (typeof this.options.callback === 'function') {
       this.options.callback()
     }

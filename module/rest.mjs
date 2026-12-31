@@ -7,6 +7,7 @@ import {
   isHealable,
   recoverLuckOvernight
 } from './ability-score-log.js'
+import { getHealingFromRest } from './vendor/dcc-core-lib/index.js'
 
 /**
  * Night's Rest: everything that resets or recovers when a character sleeps
@@ -19,20 +20,63 @@ import {
 const restingActors = new Set()
 
 /**
- * The oldest log entry per ability that a night's rest can still heal
- * @param {Object} actor    The actor resting
- * @returns {Array<Object>} At most one `rest`-class entry per ability
+ * Heal logged ability loss with rest, oldest entry first
+ *
+ * Never raises a score past its maximum: a score already there keeps its log
+ * entries as they are instead of using them up. Luck is never included,
+ * because lost Luck does not heal with rest (see `getRecoveryClass`).
+ * @param {Object} actor     The actor resting
+ * @param {number} points    Points each lowered ability recovers
+ * @returns {Promise<Object>} Points recovered per ability id
  */
-function restHealableEntries (actor) {
-  const oldest = new Map()
+async function healAbilitiesWithRest (actor, points) {
+  const recovered = {}
   const entries = [...(actor.system.abilityLog ?? [])]
     .sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
-  for (const entry of entries) {
-    if (oldest.has(entry.ability)) continue
-    if (getRecoveryClass(entry.type, actor) !== 'rest' || !isHealable(entry, actor)) continue
-    oldest.set(entry.ability, entry)
+  for (const { id, ability, type, change, healedAmount } of entries) {
+    if (getRecoveryClass(type, actor, ability) !== 'rest' || !isHealable({ ability, type, change, healedAmount }, actor)) continue
+    const score = () => parseInt(actor.system.abilities[ability]?.value) || 0
+    const before = score()
+    const lost = (parseInt(actor.system.abilities[ability]?.max) || 0) - before
+    const heal = Math.min(points - (recovered[ability] ?? 0), lost)
+    if (heal <= 0) continue
+    await healAbilityLogEntry(actor, id, { points: heal, announce: false })
+    const healed = score() - before
+    if (healed > 0) recovered[ability] = (recovered[ability] ?? 0) + healed
   }
-  return [...oldest.values()]
+  return recovered
+}
+
+/**
+ * Natural healing over one or more nights or days of rest: hit points, and
+ * logged ability loss at the same rate (core book, Healing). Spells,
+ * disapproval and spent Luck are left to `restOvernight`.
+ *
+ * Ability scores need the Ability Score Log, because nothing else says what
+ * was lost. They heal first, so hit points regained with Stamina count
+ * towards the maximum.
+ *
+ * @param {Object} actor      The actor resting
+ * @param {string} restType   'active-adventure' (a night's rest) or 'bed-rest' (a day of bed rest)
+ * @param {Object} [options]
+ * @param {number|string} [options.days=1]   Nights or days of rest
+ * @returns {Promise<Object|null>} Points recovered per ability id, or null
+ *   when a rest for this actor is already running
+ */
+export async function healNaturally (actor, restType, { days = 1 } = {}) {
+  if (restingActors.has(actor.id)) return null
+  restingActors.add(actor.id)
+  try {
+    const nights = Math.max(1, parseInt(days) || 1)
+    const abilities = abilityScoreLogEnabled()
+      ? await healAbilitiesWithRest(actor, getHealingFromRest(restType) * nights)
+      : {}
+    await announceRest(actor, { abilities, spells: [] }, restType === 'bed-rest' ? 'DCC.NaturalHealingBedRest' : undefined)
+    await actor.applyNaturalHealing(restType, { days: nights })
+    return abilities
+  } finally {
+    restingActors.delete(actor.id)
+  }
 }
 
 /**
@@ -69,15 +113,7 @@ export async function restOvernight (actor, { naturalHealing = true, announce = 
     }
 
     if (abilityScoreLogEnabled()) {
-      for (const entry of restHealableEntries(actor)) {
-        // A score already back at its maximum has nothing to heal: leave
-        // the log entry alone instead of using it up and reporting a +1
-        const score = () => parseInt(actor.system.abilities[entry.ability]?.value) || 0
-        const before = score()
-        if (before >= (parseInt(actor.system.abilities[entry.ability]?.max) || 0)) continue
-        await healAbilityLogEntry(actor, entry.id, { announce: false })
-        if (score() > before) result.abilities[entry.ability] = score() - before
-      }
+      result.abilities = await healAbilitiesWithRest(actor, getHealingFromRest('active-adventure'))
       const luck = await recoverLuckOvernight(actor, { announce: false })
       if (luck.status === 'recovered') result.luck = luck.restored
     }
@@ -107,13 +143,14 @@ export async function restOvernight (actor, { naturalHealing = true, announce = 
 }
 
 /**
- * Post the Night's Rest summary card
+ * Post the rest summary card, if there is anything to report
  * Natural healing posts its own healing card, so it is not repeated here.
  * @param {Object} actor    The actor that rested
- * @param {Object} result   What `restOvernight` changed
+ * @param {Object} result   What the rest changed (`restOvernight`'s result shape)
+ * @param {string} [headlineKey]  Localization key of the headline
  * @returns {Promise}
  */
-async function announceRest (actor, result) {
+async function announceRest (actor, result, headlineKey = 'DCC.NightsRestSummary') {
   const escape = foundry.utils.escapeHTML
   const list = game.i18n.getListFormatter({ type: 'conjunction' })
   const lines = []
@@ -138,7 +175,7 @@ async function announceRest (actor, result) {
     lines.push(game.i18n.format('DCC.NightsRestAbilities', { abilities: list.format(abilities) }))
   }
   if (!lines.length) return
-  const headline = game.i18n.localize('DCC.NightsRestSummary')
+  const headline = game.i18n.localize(headlineKey)
   return CONFIG.ChatMessage.documentClass.create({
     user: game.user.id,
     speaker: ChatMessage.getSpeaker({ actor }),

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, afterEach } from 'vitest'
 import '../__mocks__/foundry.js'
-import { restOvernight } from '../rest.mjs'
+import { healNaturally, restOvernight } from '../rest.mjs'
 
 const originalSettings = globalThis.gameSettingsGetMock.getMockImplementation()
 const setLog = enabled => globalThis.gameSettingsGetMock.mockImplementation(
@@ -63,6 +63,18 @@ describe('restOvernight (#967)', () => {
     expect(actor.system.abilityLog.find(e => e.id === 'old').healedAmount).toBe(1)
   })
 
+  test('lost Luck does not heal overnight, whatever reason it was logged under', async () => {
+    setLog(true)
+    const actor = tiredCaster()
+    actor.system.abilities.lck.value = 7
+    actor.system.abilityLog = ['damage', 'otherTemporary', 'luckSpend'].map((type, i) =>
+      ({ id: type, timestamp: i, ability: 'lck', change: -1, type, healedAmount: 0 }))
+    const result = await restOvernight(actor, { announce: false })
+
+    expect(actor.system.abilities.lck.value).toBe(7)
+    expect(result).toMatchObject({ abilities: {}, luck: 0 })
+  })
+
   test('with the log off and healing declined, only spells and disapproval reset', async () => {
     setLog(false)
     const actor = tiredCaster()
@@ -71,5 +83,29 @@ describe('restOvernight (#967)', () => {
     expect(actor.system.abilities.str.value).toBe(9)
     expect(actor.applyNaturalHealing).not.toHaveBeenCalled()
     expect(result).toMatchObject({ changed: true, spells: ['Sleep'], disapproval: 4, abilities: {}, hp: 0 })
+  })
+})
+
+describe('healNaturally', () => {
+  const i18n = globalThis.game.i18n
+  afterEach(() => { globalThis.game.i18n = i18n })
+
+  test('bed rest heals 2 points per lowered ability per day across log entries, never past the maximum', async () => {
+    setLog(true)
+    globalThis.game.i18n = {
+      localize: key => key,
+      format: key => key,
+      getListFormatter: () => new Intl.ListFormat('en', { type: 'conjunction' })
+    }
+    const actor = tiredCaster()
+    // 9/12 with 3 points logged over two entries
+    expect(await healNaturally(actor, 'bed-rest')).toEqual({ str: 2 })
+    expect(actor.system.abilities.str.value).toBe(11)
+    expect(actor.system.abilityLog.map(e => [e.id, e.healedAmount])).toEqual([['new', 0], ['old', 2]])
+    expect(actor.applyNaturalHealing).toHaveBeenCalledWith('bed-rest', { days: 1 })
+
+    expect(await healNaturally(actor, 'bed-rest', { days: '3' })).toEqual({ str: 1 })
+    expect(actor.system.abilities.str.value).toBe(12)
+    expect(actor.applyNaturalHealing).toHaveBeenLastCalledWith('bed-rest', { days: 3 })
   })
 })
