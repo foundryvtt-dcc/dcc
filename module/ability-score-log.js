@@ -38,12 +38,15 @@ export function abilityScoreLogEnabled () {
 /**
  * Derive the recovery class for a log entry type
  * Luck spends regenerate for thieves and halflings and are permanent for
- * everyone else - derived at call time so class changes stay correct
+ * everyone else - derived at call time so class changes stay correct.
+ * Lost Luck does not heal with rest whatever the reason it was logged under
+ * (core book, Healing), so a rest-healing reason on Luck is permanent too.
  * @param {string} type     Log entry type (key into CONFIG.DCC.abilityLogTypes)
  * @param {Object} actor    The actor the entry belongs to
+ * @param {string} [ability]  The ability the entry changes
  * @returns {string}        rest, luckRegen, permanent, none, or unknown
  */
-export function getRecoveryClass (type, actor) {
+export function getRecoveryClass (type, actor, ability) {
   const recoveryClass = CONFIG.DCC.abilityLogRecoveryClasses[type] ?? 'unknown'
   if (recoveryClass === 'luckRegen') {
     // Prefer the canonical lowercase classId getter; fall back to the raw
@@ -54,6 +57,7 @@ export function getRecoveryClass (type, actor) {
       return 'permanent'
     }
   }
+  if (recoveryClass === 'rest' && ability === 'lck') return 'permanent'
   return recoveryClass
 }
 
@@ -71,19 +75,19 @@ function luckRecoveryLevel (actor) {
 
 /**
  * Localized recovery expectation text for a log entry
- * @param {Object} entry    The log entry (or {type, change} subset)
+ * @param {Object} entry    The log entry (or {type, ability} subset)
  * @param {Object} actor    The actor the entry belongs to
  * @returns {string}
  */
 export function getRecoveryText (entry, actor) {
-  const recoveryClass = getRecoveryClass(entry.type, actor)
+  const recoveryClass = getRecoveryClass(entry.type, actor, entry.ability)
   switch (recoveryClass) {
     case 'rest':
       return game.i18n.localize('DCC.AbilityLogRecoveryRest')
     case 'luckRegen':
       return game.i18n.format('DCC.AbilityLogRecoveryLuckRegen', { level: luckRecoveryLevel(actor) })
     case 'permanent':
-      if (entry.type === 'luckSpend') {
+      if (entry.type === 'luckSpend' || CONFIG.DCC.abilityLogRecoveryClasses[entry.type] === 'rest') {
         return game.i18n.localize('DCC.AbilityLogRecoveryPermanentLuck')
       }
       return game.i18n.localize('DCC.AbilityLogRecoveryPermanent')
@@ -222,7 +226,7 @@ function applyHpChange (actor, update, hpChange) {
  */
 export function isHealable (entry, actor) {
   if (entry.change >= 0) return false
-  const recoveryClass = getRecoveryClass(entry.type, actor)
+  const recoveryClass = getRecoveryClass(entry.type, actor, entry.ability)
   if (recoveryClass !== 'rest' && recoveryClass !== 'luckRegen') return false
   return (entry.healedAmount ?? 0) < Math.abs(entry.change)
 }
@@ -465,10 +469,11 @@ export async function logSpellburn (actor, burned, source = '', { adjustHP = fal
  * @param {Object} actor      The actor to heal
  * @param {string} entryId    The id of the log entry to heal
  * @param {Object} options    {healAll} - heal the full remainder (shift-click);
+ *                            {points} - points to heal, up to the remainder (default 1);
  *                            {announce} - post the chat card (default true)
  * @returns {Promise<Object|null>}  The updated entry, or null if not healable
  */
-export async function healAbilityLogEntry (actor, entryId, { healAll = false, announce = true } = {}) {
+export async function healAbilityLogEntry (actor, entryId, { healAll = false, points = 1, announce = true } = {}) {
   const log = actor.system.abilityLog ?? []
   const index = log.findIndex(e => e.id === entryId)
   if (index === -1) return null
@@ -477,7 +482,7 @@ export async function healAbilityLogEntry (actor, entryId, { healAll = false, an
 
   const total = Math.abs(entry.change)
   const remaining = total - (entry.healedAmount ?? 0)
-  const steps = healAll ? remaining : 1
+  const steps = healAll ? remaining : Math.min(remaining, points)
 
   const ability = actor.system.abilities[entry.ability]
   const max = parseInt(ability.max) || 0

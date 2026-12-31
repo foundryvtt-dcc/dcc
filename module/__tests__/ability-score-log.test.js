@@ -426,6 +426,14 @@ describe('recovery class derivation', () => {
     }
   })
 
+  test('Luck lost for any reason does not heal with rest, and the log says so', () => {
+    const actor = makeActor()
+    expect(getRecoveryClass('damage', actor, 'lck')).toEqual('permanent')
+    expect(isHealable({ ability: 'lck', change: -1, type: 'otherTemporary', healedAmount: 0 }, actor)).toBe(false)
+    expect(getRecoveryText({ type: 'damage', ability: 'lck' }, actor))
+      .toEqual(getRecoveryText({ type: 'luckSpend' }, actor))
+  })
+
   test('unknown and manual types derive unknown', () => {
     const actor = makeActor()
     expect(getRecoveryClass('manual', actor)).toEqual('unknown')

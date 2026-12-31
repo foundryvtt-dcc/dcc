@@ -36,9 +36,9 @@ With the setting off, subdual damage reduces hit points like any other damage.
 
 Open **Adjust Hit Points** from the sheet's window menu (or click a member's HP on the party sheet). Under **Natural Healing**, enter the number of nights or days and click:
 
-- **Night's Rest**: 1 hit point per night of rest while adventuring.
-- **Bed Rest**: 2 hit points per day of complete bed rest.
+- **Night's Rest**: 1 hit point, and 1 point of each lowered ability score, per night of rest while adventuring.
+- **Bed Rest**: 2 hit points, and 2 points of each lowered ability score, per day of complete bed rest.
 
-Healing never raises hit points above the maximum. It also reduces any subdual damage by the same amount. Ability score damage also heals with rest; record that recovery in the Ability Score Change Log.
+Healing never raises hit points above the maximum. It also reduces any subdual damage by the same amount. Ability scores heal only with the **Enable Ability Score Log** setting on, because the log is the record of what was lost, and only for losses that aren't permanent. Lost Luck never heals this way.
 
 **Night's Rest** in the sheet's window menu (or on the party sheet) does a full night in one step: one night of natural healing plus lost spells, disapproval and logged ability score loss. See [Party Sheet](Party-Sheet.md#nights-rest).

@@ -222,7 +222,7 @@ class AbilityScoreConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     // Recovery hint follows the selected reason
     const recoveryHint = this.element.querySelector('.recovery-hint')
     if (recoveryHint && state.reason) {
-      const recovery = getRecoveryText({ type: state.reason }, this.actor)
+      const recovery = getRecoveryText({ type: state.reason, ability: this.abilityId }, this.actor)
       recoveryHint.textContent = `${game.i18n.localize('DCC.AbilityLogRecovery')}: ${recovery}`
     }
 
