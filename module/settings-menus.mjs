@@ -216,6 +216,7 @@ class DCCEnhancedCombatSettings extends DCCSettingsMenu {
         'autoApplyDeadStatus',
         'moraleHalfHpPrompt',
         'mountSpookPrompt',
+        'burningPrompt',
         'enableDeathClock'
       ]
     }

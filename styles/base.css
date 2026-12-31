@@ -103,7 +103,7 @@
       container-type: inline-size;
     }
 
-    @container (width < 760px) {
+    @container (width < 1100px) {
       .maneuver-links span {
         display: none;
       }

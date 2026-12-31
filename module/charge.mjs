@@ -71,14 +71,14 @@ export function chargeNote (actor, chargerSpeed) {
 }
 
 /**
- * `renderChatMessageHTML` handler: add the recorded charge and mounted combat
- * notes under an attack card. Runs after the handlers that replace the card's content.
+ * `renderChatMessageHTML` handler: add the recorded charge, mounted combat
+ * and withdrawal notes under an attack card. Runs after the handlers that replace the card's content.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
 export function renderManeuverNotes (message, html) {
   if (!message?.isContentVisible) return
-  for (const flag of ['chargeNote', 'mountedNote']) {
+  for (const flag of ['chargeNote', 'mountedNote', 'withdrawalNote']) {
     const note = message.getFlag?.('dcc', flag)
     if (!note) continue
     html?.querySelector?.('.message-content')

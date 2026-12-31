@@ -68,8 +68,8 @@ export function attackHitsTarget (attackRollResult, targetActor) {
 
 /**
  * Whether a card's damage is still owed to its target: auto-apply is on,
- * dcc-qol isn't driving, the card is an attack or friendly-fire card that hit
- * a known target, and no damage has been applied from it yet.
+ * dcc-qol isn't driving, the card is an attack, friendly-fire or hazard
+ * (`module/hazards.mjs`) card that hit a known target, and no damage has been applied from it yet.
  *
  * @param {ChatMessage} message - an attack or friendly-fire card
  * @returns {boolean}
@@ -79,7 +79,7 @@ function cardDamagePending (message) {
     if (qolHandlingCombat()) return false
     if (!game.settings.get('dcc', 'autoApplyDamage')) return false
     const flag = (key) => message?.getFlag?.('dcc', key)
-    if (!flag('isToHit') && !flag('isFriendlyFire')) return false
+    if (!flag('isToHit') && !flag('isFriendlyFire') && !flag('isHazard')) return false
     return flag('hitsTarget') === true && !!flag('targetUuid') && !flag('damageApplied')
   } catch {
     return false

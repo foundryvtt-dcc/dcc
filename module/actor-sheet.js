@@ -23,6 +23,8 @@ import { promptNightsRest, restOvernight } from './rest.mjs'
 import { birthAugurPack, chooseBirthAugur } from './birth-augur.mjs'
 import { CHARGING_STATUS, hasStatus, toggleCharge } from './charge.mjs'
 import { MOUNTED_STATUS, toggleMounted } from './mounted.mjs'
+import { withdraw } from './withdrawal.mjs'
+import { BURNING_STATUS, rollFall, toggleBurning } from './hazards.mjs'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
 // eslint-disable-next-line no-unused-vars
@@ -71,6 +73,9 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollGrappleCheck: this.#rollGrappleCheck,
       toggleCharge: this.#toggleCharge,
       toggleMounted: this.#toggleMounted,
+      withdraw: this.#withdraw,
+      rollFall: this.#rollFall,
+      toggleBurning: this.#toggleBurning,
       rollHitDice: this.#rollHitDice,
       rollInitiative: this.#rollInitiative,
       rollLuckDie: this.#rollLuckDie,
@@ -257,6 +262,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       incomplete: {},
       isCharging: hasStatus(actor, CHARGING_STATUS),
       isMounted: hasStatus(actor, MOUNTED_STATUS),
+      isBurning: hasStatus(actor, BURNING_STATUS),
       img: prepareImage(actor),
       isOwner: this.options.document.isOwner,
       isNPC: this.options.document.type === 'NPC',
@@ -956,6 +962,39 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #toggleMounted (event) {
     event.preventDefault()
     await toggleMounted(this.options.document)
+  }
+
+  /**
+   * Withdraw from melee, offering each opponent a free attack
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @returns {Promise<void>}
+   */
+  static async #withdraw (event) {
+    event.preventDefault()
+    await withdraw(this.options.document)
+  }
+
+  /**
+   * Roll damage from a fall
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @returns {Promise<void>}
+   */
+  static async #rollFall (event) {
+    event.preventDefault()
+    await rollFall(this.options.document)
+  }
+
+  /**
+   * Set the actor on fire or put it out
+   * @this {DCCActorSheet}
+   * @param {PointerEvent} event   The originating click event
+   * @returns {Promise<void>}
+   */
+  static async #toggleBurning (event) {
+    event.preventDefault()
+    await toggleBurning(this.options.document)
   }
 
   /**

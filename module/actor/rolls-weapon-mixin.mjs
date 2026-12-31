@@ -125,6 +125,8 @@ export const RollsWeaponMixin = (Base) => class extends Base {
    * Roll a weapon's attack, damage, and handle any crits
    * @param {string} weaponId    The weapon name or slot id (e.g. "m1", "r1")
    * @param {Object} options     Options which configure how attacks are rolled E.g. Backstab
+   * @param {Token} [options.target]       attack this token instead of the user's targets
+   * @param {Object} [options.freeAttack]  a free attack on a withdrawing creature (`module/withdrawal.mjs`)
    */
   async rollWeaponAttack (weaponId, options = {}) {
     return withRollErrorBoundary('rollWeaponAttack', game.i18n.localize('DCC.Attack'), () => {
@@ -169,7 +171,10 @@ export const RollsWeaponMixin = (Base) => class extends Base {
 
     // Mounted combat (#973): the card note, then the doubled damage of a
     // mounted charge, as a temporary clone like the thrown weapon above
-    const mountedCardNote = mountedNote(this, weapon, !!game.user.targets?.size)
+    // `options.target` attacks that token instead of the user's targets, e.g.
+    // a free attack on a withdrawing creature (#973)
+    const targets = options.target ? new Set([options.target]) : game.user.targets
+    const mountedCardNote = mountedNote(this, weapon, !!targets?.size)
     weapon = mountedChargeWeapon(this, weapon)
 
     // Accumulate all rolls for sending to the chat message
@@ -192,7 +197,8 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     delete options._actionDieFormula
     delete options._actionDicePresets
     const twoWeaponPenalty = parseInt(weapon.system?.twoWeaponDicePenalty) || 0
-    let actionDicePlan = planActionDie(this, 'attack', { twoWeaponRole: twoWeaponRoleForWeapon(weapon) })
+    // A free attack spends no action die.
+    let actionDicePlan = options.freeAttack ? null : planActionDie(this, 'attack', { twoWeaponRole: twoWeaponRoleForWeapon(weapon) })
     if (actionDicePlan?.choice && actionDicePlan.choice.index > 0) {
       let formula = slotRollFormula(actionDicePlan.choice.slot)
       if (twoWeaponPenalty !== 0) {
@@ -216,7 +222,7 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     if (noEligibleWarning) ui.notifications.warn(noEligibleWarning)
 
     // Attack roll
-    options.targets = game.user.targets // Add targets set to options
+    options.targets = targets // Add targets set to options
     const attackRollResult = await this.rollToHit(weapon, options)
     if (!attackRollResult) return // <-- if the attack roll is cancelled, return
 
@@ -420,6 +426,11 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     const chargeCardNote = chargeNote(this, chargeSpeed(this))
     if (chargeCardNote) flags['dcc.chargeNote'] = chargeCardNote
     if (mountedCardNote) flags['dcc.mountedNote'] = mountedCardNote
+    if (options.freeAttack) {
+      const { messageId, opponent, name } = options.freeAttack
+      flags['dcc.freeAttack'] = { messageId, opponent }
+      flags['dcc.withdrawalNote'] = game.i18n.format('DCC.WithdrawAttackNote', { name })
+    }
     // Hit/miss vs the selected target, computed here while the targets are in
     // hand (they're stripped from system data before create). Read back by the
     // enhanced attack card's hit/miss banner.
@@ -500,7 +511,7 @@ export const RollsWeaponMixin = (Base) => class extends Base {
         originalFumbleTableName,
         isNPCFumble,
         hitsAc: attackRollResult.hitsAc,
-        targets: game.user.targets,
+        targets,
         weaponId,
         weaponName: weapon.name,
         twoWeaponNote,
