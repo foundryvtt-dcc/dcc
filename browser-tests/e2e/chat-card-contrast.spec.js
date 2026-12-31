@@ -100,7 +100,13 @@ async function postGallery (page) {
       ['roll-request-multi', buildRollRequestContent([
         { actor, source: '[[/check agl]]' },
         { actor: { name: 'Second Probe' }, source: '[[/save ref]]' }
-      ])]
+      ])],
+      // The totals and outcome `renderOpposedCheck` adds (#1170)
+      ['roll-request-opposed', buildRollRequestContent([
+        { actor, source: '[[/check str]]' },
+        { actor: { name: 'Second Probe' }, source: '[[/check str]]' }
+      ]).replaceAll('</li>', '<span class="dcc-opposed-total">14</span></li>')
+        .replace('</ul>', '</ul><p class="dcc-opposed-outcome">Tie</p>')]
     ]
     const posted = []
     for (const [name, content] of cards) {

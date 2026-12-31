@@ -26,6 +26,33 @@ From a macro or a region script, pass `secretDc: true` to `game.dcc.postRollRequ
 
 The DC is kept off the players' screens, not out of the data their browsers receive. A player who goes looking with the browser's developer tools can find it, and it appears in an exported chat log.
 
+## Opposed checks
+
+Tick **Opposed check** when two sides roll against each other, such as an arm-wrestling match or a thief sneaking past a guard. The dialog then asks for two sides instead of a list of characters and a DC.
+
+1. Pick the **First side** and the **Second side**. Each list offers the player characters, the tokens on the scene you are viewing, and every other actor in the world, so a side can be a monster. The tokens you have selected and targeted are filled in for you.
+2. Pick a **Check** for each side. They can differ, for example Sneak Silently against an Intelligence check.
+3. Click **Request Roll**.
+
+The card lists both sides with a roll link each. Players can click the link for their own character, and you can click either, which is how a monster rolls. Each roll posts its usual result card, and its total appears on the request card. Once both are in, the card says who **rolled higher**, or that it is a **tie**. It applies nothing: what a win means, and who takes a tie, is up to you.
+
+* **Rolling again** replaces that side's total. The latest roll counts.
+* **Luck burned** on a result card afterwards is added to its side's total.
+* **Deleting** a result card removes its total.
+* **Rolling privately**: if you roll your side blind or to the Judge only, players see a crossed-out eye instead of the total, and no outcome. You see both, marked with the same eye. Revealing the roll to everyone reveals the outcome too.
+* A Luck check in an opposed check always rolls high, because the totals are compared.
+
+From a macro or a region script:
+
+```js
+await game.dcc.postOpposedRequest({
+  sides: [
+    { actor: thief, checkValue: 'skill:sneakSilently' },
+    { actor: guard, checkValue: 'check:int' }
+  ]
+})
+```
+
 ## Requesting rolls from a Scene Region (traps, hazards, thresholds)
 
 A Region with an **Execute Script** behavior can ask for a roll the moment a token walks into it. Add the behavior to your Region, tick the **Token Moves In** event, and paste one of the recipes below.

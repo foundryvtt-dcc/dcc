@@ -8,6 +8,7 @@ import { actorToCharacter } from '../adapter/character-accessors.mjs'
 import { renderSkillCheck, actionDiceLineHtml } from '../adapter/chat-renderer.mjs'
 import { dialogDiceLines, dialogModifierLines, foundryDiceRoller, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
 import { buildLuckBurnTerm } from '../luck-burn.mjs'
+import { applyOpposedCheckFlag } from '../opposed-check.mjs'
 import { parseSkillValue, skillValueFormula } from '../skill-value.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
 import { logDispatch, withRollErrorBoundary } from '../adapter/debug.mjs'
@@ -565,6 +566,10 @@ export const RollsSkillMixin = (Base) => class extends Base {
       // Lay on Hands with one token targeted: record the subject so the card
       // can offer to heal it (#966). Null leaves the card note-only.
       const layOnHands = skillId === 'layOnHands' ? buildLayOnHandsHealFlag(this, tableResult) : null
+      // Dotted keys: addChatMessage's flags are dotted, and a nested `dcc`
+      // object would replace them when the message is created.
+      const cardFlags = layOnHands ? { 'dcc.layOnHands': layOnHands } : {}
+      applyOpposedCheckFlag(cardFlags, options)
       await game.dcc.SpellResult.addChatMessage(roll, skillTable, tableResult, {
         crit,
         fumble,
@@ -572,9 +577,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
         item: skillItem,
         manifestation: skillManifestation,
         actionDiceChatLine,
-        // Dotted key: addChatMessage's flags are dotted, and a nested `dcc`
-        // object would replace them when the message is created.
-        messageData: layOnHands ? { flags: { 'dcc.layOnHands': layOnHands } } : {},
+        messageData: Object.keys(cardFlags).length ? { flags: cardFlags } : {},
         messageOptions: messageMode ? { messageMode } : {}
       })
     } else {
@@ -604,6 +607,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
         'dcc.SkillId': skillId,
         'dcc.spellResult': spellResultHtml
       }
+      applyOpposedCheckFlag(flags, options)
       if (game.dcc?.FleetingLuck?.updateFlags) {
         game.dcc.FleetingLuck.updateFlags(flags, roll)
       }

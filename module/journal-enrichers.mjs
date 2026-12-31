@@ -1,5 +1,7 @@
 /* global game, canvas, ui, CONFIG, ChatMessage, document, fromUuid, fromUuidSync */
 
+import { opposedCheckRef } from './opposed-check.mjs'
+
 /**
  * Clickable roll links in journals, item descriptions, and chat (issue #794).
  *
@@ -356,6 +358,9 @@ export async function handleEnricherRollClick (anchor) {
     if (secretDc === 'true') options.secretDc = true
     else options.showDc = true
   }
+  // One side of an opposed request (#1170): tag the result so the card finds it
+  const opposedCheck = opposedCheckRef(anchor)
+  if (opposedCheck) options.opposedCheck = opposedCheck
   for (const actor of actors) {
     if (rollType === 'check') {
       await actor.rollAbilityCheck(key, { ...options, rollUnder: rollUnder === 'true' })

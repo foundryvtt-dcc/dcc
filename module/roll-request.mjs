@@ -30,6 +30,10 @@
  * a player owning several requested PCs gets a link for each. GMs own
  * every actor, so their copy of the card stays fully clickable.
  *
+ * An opposed check (#1170) posts the same kind of card for exactly two
+ * sides, each with its own check and no DC. `module/opposed-check.mjs`
+ * compares the two totals on the card once both are in.
+ *
  * The actor/check/source helpers are pure(ish) and exported for the unit
  * tests; the dialog itself is covered by the Playwright spec
  * `browser-tests/e2e/roll-request.spec.js`.
@@ -68,6 +72,60 @@ export function getDefaultRequestActors () {
     if (token.actor?.type === 'Player') actors.add(token.actor)
   }
   return [...actors]
+}
+
+/**
+ * The uuid a request link targets. An unlinked token's actor is reached
+ * through its token, so three goblins on a scene stay three targets.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+function requestUuid (actor) {
+  return (actor.isToken && actor.token?.uuid) || actor.uuid
+}
+
+/**
+ * Everyone who can be a side of an opposed check, grouped for the dialog's
+ * selects. Unlike a plain request this includes monsters and NPCs, which the
+ * Judge rolls for: the player characters, then the tokens on the viewed
+ * scene, then every other actor in the world. Nobody is listed twice.
+ * @returns {Array<{label: string, actors: Array<{uuid: string, name: string, actor: Actor}>}>}
+ */
+export function getOpposedCandidates () {
+  const seen = new Set()
+  const collect = (label, candidates) => {
+    const actors = []
+    for (const { actor, name } of candidates) {
+      if (!['Player', 'NPC'].includes(actor?.type)) continue
+      const uuid = requestUuid(actor)
+      if (seen.has(uuid)) continue
+      seen.add(uuid)
+      actors.push({ uuid, name, actor })
+    }
+    return { label, actors: actors.sort((a, b) => a.name.localeCompare(b.name)) }
+  }
+  const named = actor => ({ actor, name: actor.name })
+  return [
+    collect('DCC.RequestRollCharacters', getRequestableActors().map(named)),
+    collect('DCC.RequestRollTokens', [...(canvas?.scene?.tokens ?? [])]
+      .map(token => ({ actor: token.actor, name: token.name || token.actor?.name }))),
+    collect('DCC.RequestRollOtherActors', [...(game.actors ?? [])].map(named))
+  ].filter(group => group.actors.length)
+}
+
+/**
+ * The two sides the dialog preselects for an opposed check: the controlled
+ * tokens, then the targeted ones, so selecting a thief and targeting a guard
+ * fills in both.
+ * @returns {string[]} two uuids, '' for a side nothing suggests
+ */
+export function getDefaultOpposedSides () {
+  const tokens = [...(canvas?.tokens?.controlled ?? []), ...(game.user?.targets ?? [])]
+  const uuids = new Set(tokens
+    .filter(token => ['Player', 'NPC'].includes(token.actor?.type))
+    .map(token => requestUuid(token.actor)))
+  const [a = '', b = ''] = uuids
+  return [a, b]
 }
 
 /**
@@ -139,6 +197,19 @@ export function buildCheckOptions (actors) {
 }
 
 /**
+ * The check options as labelled groups for a select, empty groups left out.
+ * @param {Object} checks  Result of {@link buildCheckOptions}
+ * @returns {Array<{label: string, options: Array<Object>}>}
+ */
+function checkGroups ({ abilities, saves, skills }) {
+  return [
+    { label: 'DCC.Abilities', options: abilities },
+    { label: 'DCC.Saves', options: saves },
+    { label: 'DCC.Skills', options: skills }
+  ].filter(group => group.options.length)
+}
+
+/**
  * Display label for a built-in skill slot: its localized `label` i18n
  * key, falling back to a prettified id when the key has no translation.
  * @param {string} id     The skill slot id (e.g. 'sneakSilently')
@@ -194,9 +265,11 @@ export function buildRollRequestSource ({ type, key, dc = null, actorUuid = '', 
  * @param {string} key     Ability key, skill slot id, or skill item name
  * @param {number|null} dc The requested DC (may be dropped for this actor)
  * @param {boolean} secretDc  Keep the DC off the link and the result card
+ * @param {boolean} [opposed] One side of an opposed check, which needs a
+ *   total to compare
  * @returns {string}
  */
-function buildActorRequestSource (actor, type, key, dc, secretDc) {
+function buildActorRequestSource (actor, type, key, dc, secretDc, opposed = false) {
   let dcValue = dc
 
   // Table-backed skills (Divine Aid, Turn Unholy, Lay on Hands, and
@@ -209,8 +282,9 @@ function buildActorRequestSource (actor, type, key, dc, secretDc) {
   }
 
   // A DC turns a Luck check into a roll-high check — roll-under has no
-  // DC to beat, so the roll-under default would ignore it.
-  const rollUnder = (type === 'check' && key === 'lck' && dcValue !== null) ? false : null
+  // DC to beat, so the roll-under default would ignore it. The same goes
+  // for an opposed check: the higher total wins.
+  const rollUnder = (type === 'check' && key === 'lck' && (dcValue !== null || opposed)) ? false : null
 
   // Built-in skill ids and item names have no actor-independent label
   // the enricher could resolve, so pass the label we showed the GM.
@@ -226,7 +300,7 @@ function buildActorRequestSource (actor, type, key, dc, secretDc) {
       : baseLabel
   }
 
-  return buildRollRequestSource({ type, key, dc: dcValue, actorUuid: actor.uuid, rollUnder, label, secretDc })
+  return buildRollRequestSource({ type, key, dc: dcValue, actorUuid: opposed ? requestUuid(actor) : actor.uuid, rollUnder, label, secretDc })
 }
 
 /**
@@ -244,15 +318,42 @@ export function buildRollRequestContent (entries) {
       `<p class="dcc-roll-request-link">${escapeHtml(source)}</p>` +
       '</div>'
   }
-  const rows = entries.map(({ actor, source }) =>
+  return buildRequestListContent('DCC.RequestRollTextMultiple',
+    entries.map(({ actor, source }) => ({ name: actor.name, source })))
+}
+
+/**
+ * A request card listing one name and link per row.
+ * @param {string} introKey  i18n key of the line above the list
+ * @param {Array<{name: string, source: string}>} entries
+ * @returns {string} HTML
+ */
+function buildRequestListContent (introKey, entries) {
+  const rows = entries.map(({ name, source }) =>
     '<li class="dcc-roll-request-row">' +
-    `<span class="dcc-roll-request-name">${escapeHtml(actor.name)}</span>` +
+    `<span class="dcc-roll-request-name">${escapeHtml(name)}</span>` +
     `<span class="dcc-roll-request-link">${escapeHtml(source)}</span>` +
     '</li>').join('')
   return '<div class="dcc-roll-request">' +
-    `<p>${escapeHtml(game.i18n.localize('DCC.RequestRollTextMultiple'))}</p>` +
+    `<p>${escapeHtml(game.i18n.localize(introKey))}</p>` +
     `<ul class="dcc-roll-request-list">${rows}</ul>` +
     '</div>'
+}
+
+/**
+ * Split a namespaced check value into its type and key.
+ * @param {string} checkValue  'check:agl' / 'save:ref' / 'skill:...'
+ * @param {string} caller      Function name for the error message
+ * @returns {{type: string, key: string}}
+ */
+function parseCheckValue (checkValue, caller) {
+  const separator = String(checkValue).indexOf(':')
+  const type = String(checkValue).slice(0, separator)
+  const key = String(checkValue).slice(separator + 1)
+  if (separator < 1 || !key || !['check', 'save', 'skill'].includes(type)) {
+    throw new Error(`DCC | ${caller}: invalid checkValue "${checkValue}"`)
+  }
+  return { type, key }
 }
 
 /**
@@ -275,12 +376,7 @@ export function buildRollRequestContent (entries) {
  * @returns {Promise<ChatMessage|null>} null when no actor could be asked
  */
 export async function postRollRequest ({ actor = null, actors = null, checkValue, dc = null, secretDc = false }) {
-  const separator = String(checkValue).indexOf(':')
-  const type = String(checkValue).slice(0, separator)
-  const key = String(checkValue).slice(separator + 1)
-  if (separator < 1 || !key || !['check', 'save', 'skill'].includes(type)) {
-    throw new Error(`DCC | postRollRequest: invalid checkValue "${checkValue}"`)
-  }
+  const { type, key } = parseCheckValue(checkValue, 'postRollRequest')
   const targets = (actors ?? (actor ? [actor] : [])).filter(target => target)
   // The enricher config only accepts digits, so a negative DC would be
   // dropped from the link while still showing up in the label — promising
@@ -307,6 +403,52 @@ export async function postRollRequest ({ actor = null, actors = null, checkValue
     content: buildRollRequestContent(entries),
     speaker: { alias: game.user.name },
     flags: { dcc: { rollRequest: true } }
+  })
+}
+
+/**
+ * Post an opposed check (#1170): one card with a roll link for each of two
+ * sides. Once both have rolled the card says who rolled higher. A side's
+ * latest roll counts, so clicking a link again replaces its total.
+ *
+ * @param {Object} params
+ * @param {Array<{actor: Actor, checkValue: string, name?: string}>} params.sides
+ *   Exactly two different actors, each with its own namespaced check
+ *   ('check:str' / 'save:ref' / 'skill:sneakSilently'). `name` is what the
+ *   card calls that side; it defaults to the token's or actor's name.
+ * @returns {Promise<ChatMessage|null>} null when a side lacks its skill
+ */
+export async function postOpposedRequest ({ sides }) {
+  if (sides?.length !== 2 || !sides.every(({ actor }) => actor) ||
+    requestUuid(sides[0].actor) === requestUuid(sides[1].actor)) {
+    throw new Error('DCC | postOpposedRequest: needs two different actors')
+  }
+  const entries = sides.map(({ actor, checkValue, name }) => {
+    const { type, key } = parseCheckValue(checkValue, 'postOpposedRequest')
+    return {
+      name: name || (actor.isToken && actor.token?.name) || actor.name,
+      actorUuid: requestUuid(actor),
+      missing: type === 'skill' && !actorHasSkill(actor, key),
+      source: buildActorRequestSource(actor, type, key, null, false, true)
+    }
+  })
+  const missing = entries.filter(entry => entry.missing)
+  if (missing.length) {
+    ui.notifications.warn(game.i18n.format('DCC.RequestRollSkillMissingWarning', {
+      actors: missing.map(({ name }) => name).join(', ')
+    }))
+    return null
+  }
+
+  return ChatMessage.create({
+    content: buildRequestListContent('DCC.RequestRollOpposedText', entries),
+    speaker: { alias: game.user.name },
+    flags: {
+      dcc: {
+        rollRequest: true,
+        opposed: { sides: entries.map(({ name, actorUuid }) => ({ name, actorUuid })) }
+      }
+    }
   })
 }
 
@@ -355,6 +497,12 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
   /** "Keep the DC secret" tick, persisted across selection-change re-renders. */
   #secretDc = false
 
+  /** "Opposed check" tick: ask two sides instead of a list of characters. */
+  #opposed = false
+
+  /** The two opposed sides, or null until the defaults are resolved. */
+  #sides = null
+
   /** The skill option values the last render offered, to detect changes. */
   #skillSignature = ''
 
@@ -394,15 +542,56 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
       stillOffered ||= option.selected
     }
     if (!stillOffered) this.#check = ''
+    context.checkGroups = checkGroups(context.checks)
+    context.opposed = this.#opposed
+    if (this.#opposed) this.#prepareSides(context)
     context.dc = this.#dc
     context.secretDc = this.#secretDc
     this.#skillSignature = context.checks.skills.map(option => option.value).join('|')
     return context
   }
 
+  /**
+   * Fill in the opposed-check half of the render context.
+   * @param {Object} context
+   */
+  #prepareSides (context) {
+    const groups = getOpposedCandidates()
+    const candidates = new Map(groups.flatMap(group => group.actors).map(entry => [entry.uuid, entry]))
+    this.#sides ??= getDefaultOpposedSides().map(actorUuid => ({ actorUuid, check: '' }))
+    context.sides = this.#sides.map((side, index) => {
+      // The actor or token may have been deleted while the dialog was open
+      if (!candidates.has(side.actorUuid)) side.actorUuid = ''
+      const actor = candidates.get(side.actorUuid)?.actor ?? null
+      const checks = buildCheckOptions(actor)
+      // A description-only skill posts text rather than a total to compare
+      checks.skills = checks.skills.filter(({ value }) =>
+        actor?._resolveSkill?.(value.slice('skill:'.length)).hasDie !== false)
+      for (const option of Object.values(checks).flat()) option.selected = option.value === side.check
+      return {
+        index,
+        label: index === 0 ? 'DCC.RequestRollOpposedSideA' : 'DCC.RequestRollOpposedSideB',
+        groups: groups.map(group => ({
+          label: group.label,
+          actors: group.actors.map(({ uuid, name }) => ({ uuid, name, selected: uuid === side.actorUuid }))
+        })),
+        checkGroups: checkGroups(checks)
+      }
+    })
+    const [a, b] = this.#sides.map(side => side.actorUuid)
+    context.canSubmit = !!a && !!b && a !== b
+  }
+
   /** @inheritDoc */
   _onRender (context, options) {
     super._onRender(context, options)
+    // Who is asked and which skills they have both hang on these, so re-render
+    for (const field of this.element.querySelectorAll('input[name="opposed"], select.roll-request-side')) {
+      field.addEventListener('change', () => {
+        this.#stashFields()
+        this.render().catch(err => console.error('DCC | Roll request re-render failed', err))
+      })
+    }
     const allToggle = this.element.querySelector('input[name="allActors"]')
     const boxes = [...this.element.querySelectorAll('input[name="actorIds"]')]
 
@@ -438,8 +627,18 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
     this.render().catch(err => console.error('DCC | Roll request re-render failed', err))
   }
 
-  /** Preserve the check, DC and secret-DC fields across a re-render. */
+  /** Preserve the fields on screen across a re-render. */
   #stashFields () {
+    // `#opposed` still says which fields the last render showed
+    const wasOpposed = this.#opposed
+    this.#opposed = !!this.element.querySelector('input[name="opposed"]')?.checked
+    if (wasOpposed) {
+      this.#sides = [0, 1].map(index => ({
+        actorUuid: this.element.querySelector(`select[name="sideActor${index}"]`)?.value ?? '',
+        check: this.element.querySelector(`select[name="sideCheck${index}"]`)?.value ?? ''
+      }))
+      return
+    }
     this.#check = this.element.querySelector('select[name="check"]')?.value ?? ''
     this.#dc = this.element.querySelector('input[name="dc"]')?.value ?? ''
     this.#secretDc = !!this.element.querySelector('input[name="secretDc"]')?.checked
@@ -453,7 +652,8 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
    * @param {FormDataExtended} formData
    */
   static async #onSubmit (event, form, formData) {
-    const { check, dc, secretDc } = formData.object
+    const { check, dc, secretDc, opposed } = formData.object
+    if (opposed) return RollRequestDialog.#submitOpposed(formData.object)
     // Read the ticked boxes straight off the form: FormDataExtended
     // collapses repeated checkbox names to a single value.
     const actorIds = [...form.querySelectorAll('input[name="actorIds"]:checked')].map(input => input.value)
@@ -466,6 +666,23 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
       return ui.notifications.warn(game.i18n.localize('DCC.EnricherActorMissingWarning'))
     }
     await postRollRequest({ actors, checkValue: check, dc, secretDc: !!secretDc })
+  }
+
+  /**
+   * Post the opposed-check card for the two chosen sides.
+   * @param {Object} fields  The submitted form fields
+   */
+  static async #submitOpposed (fields) {
+    const candidates = getOpposedCandidates().flatMap(group => group.actors)
+    const sides = [0, 1].map(index => {
+      const candidate = candidates.find(({ uuid }) => uuid === fields[`sideActor${index}`])
+      return { actor: candidate?.actor, name: candidate?.name, checkValue: fields[`sideCheck${index}`] }
+    })
+    if (!sides.every(({ actor }) => actor)) {
+      // Deleted while the dialog was open
+      return ui.notifications.warn(game.i18n.localize('DCC.EnricherActorMissingWarning'))
+    }
+    await postOpposedRequest({ sides })
   }
 
   /** Open the dialog (sidebar tool entry point). */

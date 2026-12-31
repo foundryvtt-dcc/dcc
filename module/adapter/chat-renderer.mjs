@@ -18,6 +18,7 @@
  */
 
 import { formatMercurialDescriptionHTML } from '../utilities.js'
+import { applyOpposedCheckFlag } from '../opposed-check.mjs'
 import { buildSpellFumbleFlag } from '../spell-fumble.mjs'
 
 /**
@@ -342,6 +343,7 @@ export async function renderAbilityCheck ({
   }
 
   applySecretDcFlag(flags, options)
+  applyOpposedCheckFlag(flags, options)
   applyFleetingLuck(flags, foundryRoll)
 
   const toMessageData = {
@@ -504,6 +506,7 @@ export async function renderSavingThrow ({
   }
 
   applySecretDcFlag(flags, options)
+  applyOpposedCheckFlag(flags, options)
   applyFleetingLuck(flags, foundryRoll)
 
   const toMessageData = {
@@ -659,6 +662,7 @@ export async function renderSkillCheck ({
   }
 
   applySecretDcFlag(flags, options)
+  applyOpposedCheckFlag(flags, options)
   applyFleetingLuck(flags, foundryRoll)
 
   const systemData = { skillId }

@@ -107,6 +107,22 @@ p.dcc-secret-dc-note {
     font-weight: bold;
   }
 
+  /* Opposed checks (#1170): each side's total, then who rolled higher */
+  .dcc-opposed-total {
+    font-weight: bold;
+    margin-left: auto;
+  }
+
+  p.dcc-opposed-outcome {
+    font-weight: bold;
+    margin: 0.3em 0 0 0;
+    text-align: center;
+
+    > i {
+      margin-right: 5px;
+    }
+  }
+
   /*
    * The viewer's own characters — the rows they can actually roll (#914).
    * Only in a list: a single-character card has nothing to pick out of.
