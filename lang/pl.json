@@ -1494,5 +1494,19 @@
   "DCC.SpellFumbleNoPatronTaintTable": "Nie znaleziono tabeli skażenia patrona dla {patron}. Zobacz opis patrona.",
   "DCC.SpellFumbleTableMissing": "Nie znaleziono tabeli \"{table}\".",
   "DCC.SpellFumbleRollFailed": "Rzut się nie powiódł. Sprawdź pole Zepsucie i konsolę (F12).",
-  "DCC.SkillTrainedHint": "Odznacz, gdy postać nie jest wyszkolona w tej umiejętności: test rzuca 1k10 zamiast kości umiejętności lub kości akcji."
+  "DCC.SkillTrainedHint": "Odznacz, gdy postać nie jest wyszkolona w tej umiejętności: test rzuca 1k10 zamiast kości umiejętności lub kości akcji.",
+  "DCC.TurnUnholyTurnTarget": "Odwróć: {target} ({hd} KW): {formula}",
+  "DCC.TurnUnholyKillTarget": "Zabij: {target} ({hd} KW): {formula}",
+  "DCC.TurnUnholyTurnColumn": "Odwróć {hd} KW: {formula}",
+  "DCC.TurnUnholyKillColumn": "Zabij {hd} KW: {formula}",
+  "DCC.TurnUnholyNoEffect": "{target} ({hd} KW): brak efektu",
+  "DCC.TurnUnholyTurned": "Odwrócone istoty ({hd} KW): {count}",
+  "DCC.TurnUnholyKilled": "Zabite istoty ({hd} KW): {count}",
+  "DCC.TurnUnholyDamage": "Każda otrzymuje {damage} obrażeń w pierwszej rundzie.",
+  "DCC.TurnUnholySave": "Każda może się oprzeć: {save}",
+  "DCC.TurnUnholyNoSave": "Bez rzutu obronnego.",
+  "DCC.TurnUnholyFlee": "Odwrócona istota ucieka przez {duration} minut.",
+  "DCC.TurnUnholyOverflow": "Jeśli istot o tych Kościach Wytrzymałości jest mniej, pozostałe wybiera się spośród istot o mniejszej liczbie Kości Wytrzymałości.",
+  "DCC.SettingTurnUnholyRolls": "Odwracanie Nieczystych: proponuj rzut na liczbę istot",
+  "DCC.SettingTurnUnholyRollsHint": "Karta wyniku Odwracania Nieczystych oferuje przyciski, które rzucają na liczbę odwróconych istot, ewentualne obrażenia i podają rzut obronny na Wolę. Gdy celem jest jeden token, MG widzi jego Kości Wytrzymałości jako pierwsze. Nic nie jest stosowane do tokenów. Wyłączone: karta pokazuje tylko wynik z tabeli."
 }

@@ -1569,6 +1569,7 @@ global.gameSettingsGetMock = vi.fn((module, key) => {
       case 'movementRuler':
         return true
       case 'layOnHandsHealButton':
+      case 'turnUnholyRolls':
       case 'trackSubdualDamage':
         return true
       default:

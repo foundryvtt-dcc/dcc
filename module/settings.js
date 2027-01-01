@@ -32,7 +32,7 @@ export const pubConstants = {
  * - `movementRuler` only sits here to list beside `ownedTokenVision`.
  * - The chat-card settings (`emoteRolls`, the enhanced attack card group,
  *   `automateDamageFumblesCrits`, `layOnHandsHealButton`,
- *   `spellFumbleRolls`) decide how a `renderChatMessageHTML` handler draws a
+ *   `turnUnholyRolls`, `spellFumbleRolls`) decide how a `renderChatMessageHTML` handler draws a
  *   card. The chat log starts rendering existing messages during
  *   `Game#initializeUI`, so cards drawn before `ready` ignored them.
  *
@@ -263,6 +263,20 @@ export const registerEarlySystemSettings = function () {
   game.settings.register('dcc', 'layOnHandsHealButton', {
     name: 'DCC.SettingLayOnHandsHealButton',
     hint: 'DCC.SettingLayOnHandsHealButtonHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: true
+  })
+
+  /**
+   * Offer to roll how many creatures a Turn Unholy result affects (#973).
+   * Offer tier: nothing rolls until someone clicks. Off: the card shows the
+   * table result only.
+   */
+  game.settings.register('dcc', 'turnUnholyRolls', {
+    name: 'DCC.SettingTurnUnholyRolls',
+    hint: 'DCC.SettingTurnUnholyRollsHint',
     scope: 'world',
     type: Boolean,
     default: true,

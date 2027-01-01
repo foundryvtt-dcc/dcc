@@ -216,7 +216,7 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
    * Core's light chip/button values need card tokens for enhanced-card and
    * death-clock actions only; leave unrelated chat controls' paint unchanged.
    */
-  .message-content :is(.dcc-enhanced-card .enhanced-card-button, .dcc-death-clock-actions button, .dcc-morale-actions button, .dcc-lay-on-hands-heal button, .dcc-spell-fumble button) {
+  .message-content :is(.dcc-enhanced-card .enhanced-card-button, .dcc-death-clock-actions button, .dcc-morale-actions button, .dcc-lay-on-hands-heal button, .dcc-turn-unholy button, .dcc-spell-fumble button) {
     --button-background-color: rgb(0 0 0 / 10%);
     --button-border-color: var(--chat-border-muted-color);
     --button-text-color: var(--chat-primary-color);
@@ -770,8 +770,11 @@ body.chat-cards-use-ui-theme #interface.theme-dark .chat-message {
  * Lay on Hands heal offer (issue #966, module/lay-on-hands-heal.mjs): the
  * inferred alignment column as a full-width button, the other columns as
  * smaller buttons for when the judge rules the relationship differently.
+ * Turn Unholy rolls (issue #973, module/turn-unholy.mjs) do the same with the
+ * targeted creature's Hit Dice.
  */
-.dcc-lay-on-hands-heal {
+.dcc-lay-on-hands-heal,
+.dcc-turn-unholy {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;

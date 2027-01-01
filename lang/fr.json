@@ -1494,5 +1494,19 @@
   "DCC.SpellFumbleNoPatronTaintTable": "Aucune table de corruption du patron trouvée pour {patron}. Voir la description du patron.",
   "DCC.SpellFumbleTableMissing": "La table « {table} » est introuvable.",
   "DCC.SpellFumbleRollFailed": "Le jet a échoué. Vérifiez le champ Corruption et la console (F12).",
-  "DCC.SkillTrainedHint": "Décochez si le personnage n'est pas formé à cette compétence : le test lance 1d10 à la place du dé de la compétence ou du dé d'action."
+  "DCC.SkillTrainedHint": "Décochez si le personnage n'est pas formé à cette compétence : le test lance 1d10 à la place du dé de la compétence ou du dé d'action.",
+  "DCC.TurnUnholyTurnTarget": "Repousser {target} ({hd} DV) : {formula}",
+  "DCC.TurnUnholyKillTarget": "Tuer {target} ({hd} DV) : {formula}",
+  "DCC.TurnUnholyTurnColumn": "Repousser {hd} DV : {formula}",
+  "DCC.TurnUnholyKillColumn": "Tuer {hd} DV : {formula}",
+  "DCC.TurnUnholyNoEffect": "{target} ({hd} DV) : aucun effet",
+  "DCC.TurnUnholyTurned": "Créatures repoussées ({hd} DV) : {count}",
+  "DCC.TurnUnholyKilled": "Créatures tuées ({hd} DV) : {count}",
+  "DCC.TurnUnholyDamage": "Chacune subit {damage} dégâts au premier round.",
+  "DCC.TurnUnholySave": "Chacune peut résister : {save}",
+  "DCC.TurnUnholyNoSave": "Pas de jet de sauvegarde.",
+  "DCC.TurnUnholyFlee": "Une créature repoussée fuit pendant {duration} minutes.",
+  "DCC.TurnUnholyOverflow": "S'il y a moins de créatures ayant ces Dés de Vie, le reste est pris parmi les créatures ayant moins de Dés de Vie.",
+  "DCC.SettingTurnUnholyRolls": "Repousser les impies : proposer le jet de créatures repoussées",
+  "DCC.SettingTurnUnholyRollsHint": "La carte de résultat de Repousser les impies propose des boutons qui lancent le nombre de créatures repoussées, avec les éventuels dégâts et le jet de Volonté. Avec un seul token ciblé, le MJ voit ses Dés de Vie en premier. Rien n'est appliqué aux tokens. Désactivé : la carte n'affiche que le résultat de la table."
 }

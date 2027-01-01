@@ -58,6 +58,7 @@ import { onRenderChatMessageHTMLForDeathClock, onRenderCombatTrackerForDeathCloc
 import { shouldRenderEnhancedAttackCard, renderEnhancedAttackCard } from './chat/enhanced-attack-card.mjs'
 import { attachManualDamageAutoApply } from './auto-apply-damage.mjs'
 import { onRenderChatMessageHTMLForLayOnHands } from './lay-on-hands-heal.mjs'
+import { onRenderChatMessageHTMLForTurnUnholy, refreshTurnUnholyCard } from './turn-unholy.mjs'
 import { affectsOpposedCheck, refreshOpposedCheck, renderOpposedCheck } from './opposed-check.mjs'
 import { onRenderChatMessageHTMLForSpellFumble } from './spell-fumble.mjs'
 import { onPreCreateChatMessageForRollNotes, renderRollNotes } from './effect-roll-notes.mjs'
@@ -203,10 +204,12 @@ export async function onRenderChatMessageHTML (message, html, data) {
 /**
  * `createChatMessage` — a Luck burn card refreshes the Judge-only verdict on
  * the secret-DC card it was burned on (#1169), and a roll or burn that counts
- * toward an opposed check refreshes its request card (#1170).
+ * toward an opposed check refreshes its request card (#1170), and a Turn
+ * Unholy count turns off its card's buttons (#973).
  */
 export function onCreateChatMessage (message) {
   chat.refreshSecretDcVerdict(message)
+  refreshTurnUnholyCard(message)
   return refreshOpposedCheck(message)
 }
 
@@ -220,9 +223,10 @@ export function onUpdateChatMessage (message, changes) {
 
 /**
  * `deleteChatMessage` — a deleted result no longer counts toward its opposed
- * check (#1170).
+ * check (#1170), and a deleted Turn Unholy count can be rolled again (#973).
  */
 export function onDeleteChatMessage (message) {
+  refreshTurnUnholyCard(message)
   return refreshOpposedCheck(message)
 }
 
@@ -442,7 +446,8 @@ export function onRenderCombatTrackerComposed (app, html) {
  * `renderChatMessageHTML` runs the roll-card pipeline (which bails early on
  * non-roll messages) and the button wiring on plain announcement cards: the
  * death-clock Roll the Body buttons, the half-HP Roll morale button, the
- * stay-mounted check, the Lay on Hands heal offer, and the natural-1 spell fumble rolls. Conditional
+ * stay-mounted check, the Lay on Hands heal offer, the Turn Unholy rolls, and
+ * the natural-1 spell fumble rolls. Conditional
  * Active Effect notes, and the withdrawal, falling and burning buttons (#973),
  * go last, under whatever content the card ended up with. The totals on an
  * opposed roll request (#1170) go on a card that is not a roll itself.
@@ -452,6 +457,7 @@ export async function onRenderChatMessageHTMLComposed (message, html, data) {
   onRenderChatMessageHTMLForMorale(message, html)
   onRenderChatMessageHTMLForMount(message, html)
   onRenderChatMessageHTMLForLayOnHands(message, html)
+  onRenderChatMessageHTMLForTurnUnholy(message, html)
   onRenderChatMessageHTMLForSpellFumble(message, html)
   await onRenderChatMessageHTML(message, html, data)
   renderRollNotes(message, html)

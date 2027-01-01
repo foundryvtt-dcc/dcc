@@ -1494,5 +1494,19 @@
   "DCC.SpellFumbleNoPatronTaintTable": "未找到 {patron} 的宗主腐蚀表。请参阅宗主的描述。",
   "DCC.SpellFumbleTableMissing": "未找到表格“{table}”。",
   "DCC.SpellFumbleRollFailed": "掷骰失败。请检查腐化栏和控制台（F12）。",
-  "DCC.SkillTrainedHint": "角色未受过该技能训练时取消勾选：检定改掷 1d10，取代技能骰或行动骰。"
+  "DCC.SkillTrainedHint": "角色未受过该技能训练时取消勾选：检定改掷 1d10，取代技能骰或行动骰。",
+  "DCC.TurnUnholyTurnTarget": "驱散{target}（{hd} HD）：{formula}",
+  "DCC.TurnUnholyKillTarget": "消灭{target}（{hd} HD）：{formula}",
+  "DCC.TurnUnholyTurnColumn": "驱散 {hd} HD：{formula}",
+  "DCC.TurnUnholyKillColumn": "消灭 {hd} HD：{formula}",
+  "DCC.TurnUnholyNoEffect": "{target}（{hd} HD）：无效果",
+  "DCC.TurnUnholyTurned": "被驱散的生物（{hd} HD）：{count}",
+  "DCC.TurnUnholyKilled": "被消灭的生物（{hd} HD）：{count}",
+  "DCC.TurnUnholyDamage": "每个生物在第一轮受到{damage}点伤害。",
+  "DCC.TurnUnholySave": "每个生物可以抵抗：{save}",
+  "DCC.TurnUnholyNoSave": "不允许豁免。",
+  "DCC.TurnUnholyFlee": "被驱散的生物逃跑{duration}分钟。",
+  "DCC.TurnUnholyOverflow": "如果该生命骰的生物数量不足，其余名额由生命骰更低的生物补足。",
+  "DCC.SettingTurnUnholyRolls": "驱散亵渎：提供被驱散生物数量的掷骰",
+  "DCC.SettingTurnUnholyRollsHint": "驱散亵渎的结果卡片提供按钮，掷出被驱散生物的数量以及可能的伤害，并给出意志豁免。选定一个标记为目标时，GM会看到其生命骰排在最前。不会对标记应用任何效果。关闭时：卡片只显示表格结果。"
 }

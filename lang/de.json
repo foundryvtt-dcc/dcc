@@ -1494,5 +1494,19 @@
   "DCC.SpellFumbleNoPatronTaintTable": "Keine Tabelle für Patronverunreinigung für {patron} gefunden. Siehe die Beschreibung des Patrons.",
   "DCC.SpellFumbleTableMissing": "Tabelle \"{table}\" wurde nicht gefunden.",
   "DCC.SpellFumbleRollFailed": "Der Wurf ist fehlgeschlagen. Prüfe das Feld Verderbnis und die Konsole (F12).",
-  "DCC.SkillTrainedHint": "Deaktivieren, wenn der Charakter in dieser Fertigkeit ungeübt ist: Die Probe wird mit 1W10 statt mit dem Würfel der Fertigkeit oder dem Aktionswürfel gewürfelt."
+  "DCC.SkillTrainedHint": "Deaktivieren, wenn der Charakter in dieser Fertigkeit ungeübt ist: Die Probe wird mit 1W10 statt mit dem Würfel der Fertigkeit oder dem Aktionswürfel gewürfelt.",
+  "DCC.TurnUnholyTurnTarget": "{target} vertreiben ({hd} TW): {formula}",
+  "DCC.TurnUnholyKillTarget": "{target} vernichten ({hd} TW): {formula}",
+  "DCC.TurnUnholyTurnColumn": "{hd} TW vertreiben: {formula}",
+  "DCC.TurnUnholyKillColumn": "{hd} TW vernichten: {formula}",
+  "DCC.TurnUnholyNoEffect": "{target} ({hd} TW): keine Wirkung",
+  "DCC.TurnUnholyTurned": "Vertriebene Kreaturen ({hd} TW): {count}",
+  "DCC.TurnUnholyKilled": "Getötete Kreaturen ({hd} TW): {count}",
+  "DCC.TurnUnholyDamage": "Jede erleidet in der ersten Runde {damage} Schaden.",
+  "DCC.TurnUnholySave": "Jede kann widerstehen: {save}",
+  "DCC.TurnUnholyNoSave": "Kein Rettungswurf.",
+  "DCC.TurnUnholyFlee": "Eine vertriebene Kreatur flieht {duration} Minuten lang.",
+  "DCC.TurnUnholyOverflow": "Gibt es weniger Kreaturen mit diesen Trefferwürfeln, kommen die übrigen aus Kreaturen mit weniger Trefferwürfeln.",
+  "DCC.SettingTurnUnholyRolls": "Unheiliges vertreiben: Wurf für vertriebene Kreaturen anbieten",
+  "DCC.SettingTurnUnholyRollsHint": "Die Ergebniskarte beim Vertreiben des Unheiligen bietet Schaltflächen an, die die Anzahl der vertriebenen Kreaturen sowie etwaigen Schaden würfeln und den Willenswurf nennen. Ist genau ein Token anvisiert, sieht die Spielleitung dessen Trefferwürfel an erster Stelle. Auf Token wird nichts angewendet. Aus: Die Karte zeigt nur das Tabellenergebnis."
 }

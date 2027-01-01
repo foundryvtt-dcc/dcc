@@ -224,15 +224,18 @@ test.describe('Auto-apply damage', () => {
    * and the click heals it once through the GM. Dice are pinned (every die
    * rolls half its faces): d20 10 + level 5 + Per 18 (+3) = 18, the "3 dice"
    * same-alignment row, capped at the subject's 2 HD → 2d8 = 8.
+   *
+   * The same cleric then turns the 2 HD subject (#973). The same 18 lands on
+   * the row that turns one 2 HD creature, with a Will save against the check.
    */
-  test('Lay on Hands heals the targeted token from the result card, once (#966)', async ({ page }) => {
+  test('Lay on Hands heals the targeted token from the result card, once (#966); Turn Unholy rolls its creatures, once (#973)', async ({ page }) => {
     const out = await page.evaluate(async () => {
       if (!game.canvas?.ready || !game.canvas?.scene) {
         const scene = await Scene.create({ name: 'DCC AutoDmg Probe', width: 4000, height: 3000, grid: { type: 1, size: 100, distance: 5, units: 'ft' } })
         await scene.view()
       }
       const scene = game.canvas.scene
-      const keys = ['layOnHandsHealButton', 'automateClericDisapproval', 'showRollModifierByDefault', 'multipleActionDice']
+      const keys = ['layOnHandsHealButton', 'turnUnholyRolls', 'automateClericDisapproval', 'showRollModifierByDefault', 'multipleActionDice']
       const prev = Object.fromEntries(keys.map(k => [k, game.settings.get('dcc', k)]))
       const origRandomUniform = CONFIG.Dice.randomUniform
       const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -241,6 +244,7 @@ test.describe('Auto-apply damage', () => {
       let tokenDoc = null
       try {
         await game.settings.set('dcc', 'layOnHandsHealButton', true)
+        await game.settings.set('dcc', 'turnUnholyRolls', true)
         await game.settings.set('dcc', 'automateClericDisapproval', false)
         await game.settings.set('dcc', 'showRollModifierByDefault', false)
         await game.settings.set('dcc', 'multipleActionDice', false)
@@ -294,7 +298,34 @@ test.describe('Auto-apply damage', () => {
         findButton()?.click()
         await wait(1000)
 
+        const waitFor = async find => {
+          const deadline = Date.now() + 4000
+          let found = find()
+          while (!found && Date.now() < deadline) {
+            await wait(50)
+            found = find()
+          }
+          return found
+        }
+        await cleric.rollSkillCheck('turnUnholy')
+        const turnCard = await waitFor(() => game.messages.contents.find(m => !before.has(m.id) && m.getFlag('dcc', 'turnUnholy')))
+        const turnButton = enabled => document.querySelector(`#chat .message[data-message-id="${turnCard?.id}"] button[data-action="turnUnholyRoll"].primary${enabled ? ':enabled' : ':disabled'}`)
+        const turnText = (await waitFor(() => turnButton(true)))?.textContent ?? null
+        turnButton(true)?.click()
+        const findCount = () => game.messages.contents.find(m => m.getFlag('dcc', 'turnUnholyCard') === turnCard?.id)
+        const count = await waitFor(findCount)
+        const turn = {
+          text: turnText,
+          dc: turnCard?.getFlag('dcc', 'turnUnholy')?.dc,
+          count: count?.rolls[0]?.total,
+          content: count?.content ?? '',
+          disabled: !!(await waitFor(() => turnButton(false)))
+        }
+        await count?.delete()
+        turn.enabledAfterDelete = !!(await waitFor(() => turnButton(true)))
+
         return {
+          turn,
           record: card?.getFlag('dcc', 'layOnHands') ?? null,
           // The heal record sits beside the spell-check flags, not in place of them.
           spellCheck: card?.getFlag('dcc', 'SpellCheck') ?? null,
@@ -325,5 +356,9 @@ test.describe('Auto-apply damage', () => {
     expect(out.record.healed).toMatchObject({ relation: 'same', hp: 8, formula: '2d8' })
     expect(out.hpAfterSecond).toBe(13)
     expect(out.buttonLeft).toBe(false)
+
+    expect(out.turn).toMatchObject({ dc: 18, count: 1, disabled: true, enabledAfterDelete: true })
+    expect(out.turn.text).toContain('Bob')
+    expect(out.turn.content).toContain('[[/save wil 18]]')
   })
 })

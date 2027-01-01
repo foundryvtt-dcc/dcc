@@ -18,6 +18,7 @@ import { planActionDie, spendPlannedActionDie, formatActionDiceChatLine, reconci
 import { rollOrNullOnCancel } from '../roll-cancellation.mjs'
 import { getClassTrait } from '../extension-api.mjs'
 import { buildLayOnHandsHealFlag } from '../lay-on-hands-heal.mjs'
+import { buildTurnUnholyFlag } from '../turn-unholy.mjs'
 
 /**
  * Skill-check dispatch mixin for {@link DCCActor}.
@@ -548,6 +549,10 @@ export const RollsSkillMixin = (Base) => class extends Base {
       // Dotted keys: addChatMessage's flags are dotted, and a nested `dcc`
       // object would replace them when the message is created.
       const cardFlags = layOnHands ? { 'dcc.layOnHands': layOnHands } : {}
+      // Turn Unholy: record the effects by Hit Dice, so the card can offer to
+      // roll how many creatures are turned (#973).
+      const turnUnholy = skillId === 'turnUnholy' ? buildTurnUnholyFlag(this, roll, tableResult) : null
+      if (turnUnholy) cardFlags['dcc.turnUnholy'] = turnUnholy
       applyOpposedCheckFlag(cardFlags, options)
       await game.dcc.SpellResult.addChatMessage(roll, skillTable, tableResult, {
         crit,
