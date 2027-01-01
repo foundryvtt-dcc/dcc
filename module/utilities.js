@@ -619,7 +619,7 @@ export async function getFumbleTableResult (roll, localTableName = PC_FUMBLE_TAB
   if (localTableName && localTableName !== PC_FUMBLE_TABLE_NAME) {
     const overrideTable = await findRollTableByName(localTableName)
     if (overrideTable) {
-      const fumbleResult = overrideTable.getResultsForRoll(roll.total)
+      const fumbleResult = getTableRowsForTotal(overrideTable, roll.total)
       return fumbleResult[0] || 'Unable to find fumble result'
     }
     console.warn(`DCC | Fumble table "${localTableName}" not found, using ${PC_FUMBLE_TABLE_NAME}`)
@@ -629,7 +629,7 @@ export async function getFumbleTableResult (roll, localTableName = PC_FUMBLE_TAB
   // First check for a local world table
   const worldFumbleTable = game.tables.find((entity) => docNameMatches(entity, localTableName))
   if (worldFumbleTable) {
-    const fumbleResult = worldFumbleTable.getResultsForRoll(roll.total)
+    const fumbleResult = getTableRowsForTotal(worldFumbleTable, roll.total)
     return fumbleResult[0] || 'Unable to find fumble result'
   }
 
@@ -646,7 +646,7 @@ export async function getFumbleTableResult (roll, localTableName = PC_FUMBLE_TAB
       const entry = findPackEntryByName(pack, fumbleTablePath[2])
       if (entry) {
         const table = await pack.getDocument(entry._id)
-        const fumbleResult = table.getResultsForRoll(roll.total)
+        const fumbleResult = getTableRowsForTotal(table, roll.total)
         return fumbleResult[0] || 'Unable to find fumble result'
       }
     }
@@ -688,7 +688,7 @@ export async function getNPCFumbleTableResult (roll, fumbleTableName) {
       const entry = findPackEntryByName(pack, fumbleTableName, { prefix: true })
       if (entry) {
         const table = await pack.getDocument(entry._id)
-        const fumbleResult = table.getResultsForRoll(roll.total)
+        const fumbleResult = getTableRowsForTotal(table, roll.total)
         return fumbleResult[0] || 'Unable to find fumble result'
       }
     }
@@ -696,7 +696,7 @@ export async function getNPCFumbleTableResult (roll, fumbleTableName) {
     // Fall back to searching world tables by name
     const worldTable = game.tables.find((entity) => docNameMatches(entity, fumbleTableName, { prefix: true }))
     if (worldTable) {
-      const fumbleResult = worldTable.getResultsForRoll(roll.total)
+      const fumbleResult = getTableRowsForTotal(worldTable, roll.total)
       return fumbleResult[0] || 'Unable to find fumble result'
     }
   }

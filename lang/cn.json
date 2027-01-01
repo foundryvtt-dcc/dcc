@@ -425,6 +425,7 @@
   "DCC.FallNoDamage": "{name} 坠落 {distance} 尺,没有受到伤害。",
   "DCC.FallTitle": "坠落:{name}",
   "DCC.HazardTakeDamage": "承受 {damage} 点伤害",
+  "DCC.TargetLuck": "目标的运气",
   "DCC.Withdraw": "撤退",
   "DCC.WithdrawAttackNote": "免费攻击:{name} 正在撤出近战。",
   "DCC.WithdrawAttackTaken": "{name} 已经进行过这次免费攻击。",

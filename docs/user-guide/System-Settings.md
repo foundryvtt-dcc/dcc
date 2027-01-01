@@ -38,7 +38,7 @@ The remaining settings add automated combat rules to the system. Each can be tur
 
 **Automate friendly fire** — when a missile attack into melee misses, there is a 50% chance the stray shot is directed at a random ally engaged with the target, who is then attacked normally (DCC core rulebook, p. 96).
 
-**Player Luck vs monster crits** (on by default in new worlds) applies a targeted player character's Luck modifier to a monster's critical hit against them, per DCC rules: a positive Luck modifier reduces the monster's crit roll, a negative one increases it. (When several PCs are targeted, the highest Luck applies.)
+**Player Luck vs monster crits** (on by default in new worlds) applies a targeted player character's Luck modifier to a monster's critical hit against them, per DCC rules: a positive Luck modifier reduces the monster's crit roll, a negative one increases it. (When several PCs are targeted, the highest Luck applies.) This also covers clicking **Crit Die** on the monster's sheet with a PC targeted.
 
 **Monster fumbles (Yearbook #8)** is the optional rule from DCC Yearbook #8: when a monster fumbles against player characters, its fumble die is stepped along the dice chain by the highest targeted PC's Luck modifier (base 1d10 → e.g. 1d14 for a +2-Luck target, 1d6 for a −3-Luck target). With this off, monster fumbles use the standard flat 1d10.
 
