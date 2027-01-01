@@ -256,6 +256,26 @@ describe('processSpellCheck — rollTable branch', () => {
     expect(opts.fumble).toBe(false)
   })
 
+  test.each([
+    { total: -1, row: 'lowest' },
+    { total: 45, row: 'highest' }
+  ])('a total of $total, off the end of the table, reads the $row row (#980)', async ({ total, row }) => {
+    const stubs = installFoundryStubs()
+    const rows = [
+      { text: 'lowest', range: [1, 11] },
+      { text: 'highest', range: [12, 32] }
+    ]
+    const rollTable = {
+      results: new Map(rows.map(r => [r.text, r])),
+      getResultsForRoll: n => rows.filter(r => n >= r.range[0] && n <= r.range[1])
+    }
+    const actor = { type: 'Player', system: { class: {}, details: { level: { value: 1 } } } }
+
+    await processSpellCheck(actor, { roll: makeRoll({ natural: 2, total }), rollTable })
+
+    expect(stubs.addChatMessage.mock.calls[0][2].map(r => r.text)).toEqual([row])
+  })
+
   test('natural 1 with rollTable forces lookup of row 1', async () => {
     installFoundryStubs()
     const roll = makeRoll({ natural: 1, total: 4 })
@@ -469,7 +489,7 @@ describe('processSpellCheck — casting-mode side effects', () => {
     await processSpellCheck(actor, { roll, item })
 
     // 7 < 12 = failure → loseSpell fires.
-    expect(loseSpell).toHaveBeenCalledWith(item)
+    expect(loseSpell).toHaveBeenCalledWith(item, {})
   })
 
   test('wizard automation ON loses the spell on a natural 1 even when the total clears the threshold (#979)', async () => {
@@ -491,7 +511,7 @@ describe('processSpellCheck — casting-mode side effects', () => {
 
     await processSpellCheck(actor, { roll, item })
 
-    expect(loseSpell).toHaveBeenCalledWith(item)
+    expect(loseSpell).toHaveBeenCalledWith(item, {})
   })
 
   test('cleric automation ON with naturalRoll inside disapproval range triggers rollDisapproval + applyDisapproval', async () => {
