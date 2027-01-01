@@ -378,6 +378,99 @@ test.describe('Roll requests', () => {
     }
   })
 
+  test('an opposed check compares both sides on the request card (#1170)', async ({ page }) => {
+    const setup = await setupActors(page)
+    let ogre = null
+    try {
+      // The other side is a monster: an unlinked token, reached by token uuid
+      ogre = await page.evaluate(async ({ sceneId }) => {
+        const scene = game.scenes.get(sceneId)
+        const actor = await Actor.create({ name: 'DCC Request Ogre', type: 'NPC' })
+        const [token] = await scene.createEmbeddedDocuments('Token', [
+          { name: 'Big Ogre', actorId: actor.id, actorLink: false, x: 1100, y: 700, width: 1, height: 1 }
+        ])
+        return { actorId: actor.id, tokenId: token.id, uuid: token.uuid }
+      }, setup)
+
+      await openDialog(page, [setup.targetTokenId])
+      await clickInPage(page.locator('#dcc-roll-request-opposed'))
+      // The controlled token fills the first side; a second one is needed
+      const submit = page.locator('#dcc-roll-request-dialog button[type="submit"]')
+      await expect(page.locator('#dcc-roll-request-side-0')).toHaveValue(`Actor.${setup.actorId}`)
+      await expect(submit).toBeDisabled()
+      await page.selectOption('#dcc-roll-request-side-1', ogre.uuid)
+      await expect(submit).toBeEnabled()
+      await page.selectOption('#dcc-roll-request-side-check-0', 'skill:Nature Lore')
+      await page.selectOption('#dcc-roll-request-side-check-1', 'save:wil')
+      await clickInPage(submit)
+
+      await pollForMessage(page, 'rollRequest', true)
+      const requestId = await page.evaluate(() =>
+        game.messages.contents.findLast(m => m.getFlag('dcc', 'opposed')).id)
+      const card = page.locator(`#chat [data-message-id="${requestId}"]`)
+      const totals = card.locator('.dcc-opposed-total')
+      const outcome = card.locator('.dcc-opposed-outcome')
+      const resultFor = side => page.evaluate(({ requestId, side }) => {
+        const message = game.messages.contents.findLast(m => {
+          const ref = m.getFlag('dcc', 'opposedCheck')
+          return ref?.request === requestId && ref.side === side
+        })
+        return message ? { id: message.id, total: message.rolls[0].total } : null
+      }, { requestId, side })
+
+      await clickRequestCardLink(page, `[data-actor-uuid="Actor.${setup.actorId}"]`)
+      await expect(totals).toHaveCount(1)
+      await expect(outcome).toHaveCount(0)
+      await expect(card.locator('[data-action="dccRequest"]')).toHaveCount(0)
+      await clickRequestCardLink(page, `[data-actor-uuid="${ogre.uuid}"]`)
+      await expect(totals).toHaveCount(2)
+
+      const [target, monster] = [await resultFor(0), await resultFor(1)]
+      await expect(totals).toHaveText([String(target.total), String(monster.total)])
+      await expect(outcome).toHaveCount(1)
+
+      // A viewer who can't read the monster's roll gets an eye and no outcome
+      const hiddenView = await page.evaluate(async ({ requestId, monsterId }) => {
+        const message = game.messages.get(monsterId)
+        Object.defineProperty(message, 'isContentVisible', { get: () => false, configurable: true })
+        try {
+          const html = await game.messages.get(requestId).renderHTML()
+          const cells = [...html.querySelectorAll('.dcc-opposed-total')]
+          return {
+            texts: cells.map(cell => cell.textContent),
+            eye: !!cells[1]?.querySelector('.fa-eye-slash'),
+            outcome: !!html.querySelector('.dcc-opposed-outcome')
+          }
+        } finally {
+          delete message.isContentVisible
+        }
+      }, { requestId, monsterId: monster.id })
+      expect(hiddenView).toEqual({ texts: [String(target.total), ''], eye: true, outcome: false })
+
+      // Luck burned on a result counts, whatever the dice showed
+      await page.evaluate(({ id }) => ChatMessage.create({
+        content: 'burn',
+        flags: { dcc: { RollType: 'LuckBurn', luckBurnFor: id, luckBurnBonus: 100 } }
+      }).then(() => null), target)
+      await expect(outcome).toHaveText('DCC Request Target rolled higher')
+
+      // A deleted result stops counting
+      await page.evaluate(({ id }) => game.messages.get(id).delete().then(() => null), monster)
+      await expect(totals).toHaveCount(1)
+      await expect(outcome).toHaveCount(0)
+    } finally {
+      if (ogre) {
+        await page.evaluate(async ({ actorId, tokenId, sceneId }) => {
+          await game.scenes.get(sceneId)?.deleteEmbeddedDocuments('Token', [tokenId])
+          await game.actors.get(actorId)?.delete()
+          const saves = game.messages.contents.filter(m => m.getFlag('dcc', 'opposedCheck'))
+          for (const message of saves) await message.delete()
+        }, { ...ogre, sceneId: setup.sceneId })
+      }
+      await cleanup(page, setup)
+    }
+  })
+
   test('the All Players toggle ticks every character and requests a roll from each (#914)', async ({ page }) => {
     const setup = await setupActors(page)
     try {

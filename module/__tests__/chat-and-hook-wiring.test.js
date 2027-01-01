@@ -801,7 +801,7 @@ describe('CHAT_AND_HOOK_WIRING_HOOKS dispatch table', () => {
     expect(CHAT_AND_HOOK_WIRING_HOOKS.getProseMirrorMenuDropDowns.handler).toBe(onGetProseMirrorMenuDropDowns)
   })
 
-  test('covers exactly the twenty-seven documented hook names', () => {
+  test('covers exactly the twenty-nine documented hook names', () => {
     expect(Object.keys(CHAT_AND_HOOK_WIRING_HOOKS).sort()).toEqual([
       'applyActiveEffect',
       'combatRound',
@@ -809,6 +809,7 @@ describe('CHAT_AND_HOOK_WIRING_HOOKS dispatch table', () => {
       'createChatMessage',
       'createCombatant',
       'dcc.modifyAttackRollTerms',
+      'deleteChatMessage',
       'deleteCombat',
       'deleteCombatant',
       'getChatMessageContextOptions',
@@ -828,6 +829,7 @@ describe('CHAT_AND_HOOK_WIRING_HOOKS dispatch table', () => {
       'renderChatMessageHTML',
       'renderCombatTracker',
       'updateActor',
+      'updateChatMessage',
       'updateCombat',
       'updateCombatant'
     ])
@@ -886,13 +888,13 @@ describe('registerChatAndHookWiring', () => {
     expect(globalThis.Hooks.once).toHaveBeenCalledWith('item-piles-ready', onItemPilesReady)
   })
 
-  test('registers exactly twenty-eight Hooks.on listeners and one Hooks.once listener', () => {
+  test('registers exactly thirty Hooks.on listeners and one Hooks.once listener', () => {
     registerChatAndHookWiring()
 
     // Twenty-six dispatch-table listeners (incl. the seven action-dice combat
     // hooks and the two morale context menus) + the two extra preUpdateActor
     // listeners (ability-score-log fallback logger, morale pre-update HP)
-    expect(globalThis.Hooks.on).toHaveBeenCalledTimes(28)
+    expect(globalThis.Hooks.on).toHaveBeenCalledTimes(30)
     expect(globalThis.Hooks.once).toHaveBeenCalledTimes(1)
   })
 })

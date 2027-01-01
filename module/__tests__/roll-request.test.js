@@ -16,8 +16,11 @@ import {
   actorHasSkill,
   buildCheckOptions,
   buildRollRequestSource,
+  getDefaultOpposedSides,
   getDefaultRequestActors,
+  getOpposedCandidates,
   getRequestableActors,
+  postOpposedRequest,
   postRollRequest
 } from '../roll-request.mjs'
 
@@ -430,5 +433,59 @@ describe('postRollRequest', () => {
     await expect(postRollRequest({ actor: mockActor(), checkValue: 'garbage' })).rejects.toThrow(/invalid checkValue/)
     await expect(postRollRequest({ actor: mockActor(), checkValue: 'attack:melee' })).rejects.toThrow(/invalid checkValue/)
     expect(globalThis.ChatMessage.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('opposed checks (#1170)', () => {
+  const ogre = mockActor({
+    id: 'ogre', uuid: 'Scene.s.Token.t.Actor.ogre', name: 'Ogre', type: 'NPC', isToken: true, token: { uuid: 'Scene.s.Token.t', name: 'Big Ogre' }
+  })
+
+  test('candidates are characters, then scene tokens, then the rest, each once', () => {
+    const pc = mockActor()
+    const worldOgre = mockActor({ id: 'ogre', uuid: 'Actor.ogre', name: 'Ogre', type: 'NPC' })
+    const party = mockActor({ id: 'p', uuid: 'Actor.p', type: 'Party' })
+    globalThis.game.actors = [worldOgre, pc, party]
+    globalThis.canvas.scene = { tokens: [{ name: 'T', actor: pc }, { name: 'Big Ogre', actor: ogre }] }
+    expect(getOpposedCandidates().map(group => group.actors.map(({ uuid, name }) => [uuid, name]))).toEqual([
+      [['Actor.actor1', 'Torvald']],
+      [['Scene.s.Token.t', 'Big Ogre']],
+      [['Actor.ogre', 'Ogre']]
+    ])
+  })
+
+  test('the controlled token and the targeted one are preselected', () => {
+    globalThis.canvas.tokens.controlled = [{ actor: mockActor() }]
+    expect(getDefaultOpposedSides()).toEqual(['Actor.actor1', ''])
+    globalThis.game.user.targets = new Set([{ actor: ogre }])
+    expect(getDefaultOpposedSides()).toEqual(['Actor.actor1', 'Scene.s.Token.t'])
+  })
+
+  test('posts one card with a link per side, and Luck rolls high', async () => {
+    await postOpposedRequest({ sides: [{ actor: mockActor(), checkValue: 'check:lck' }, { actor: ogre, checkValue: 'save:wil' }] })
+    const { content, flags } = globalThis.ChatMessage.create.mock.calls[0][0]
+    expect(content).toContain('[[/check lck rollUnder=false actor=Actor.actor1]]')
+    expect(content).toContain('[[/save wil actor=Scene.s.Token.t]]')
+    expect(content).toContain('>Big Ogre<')
+    expect(flags.dcc).toEqual({
+      rollRequest: true,
+      opposed: { sides: [{ name: 'Torvald', actorUuid: 'Actor.actor1' }, { name: 'Big Ogre', actorUuid: 'Scene.s.Token.t' }] }
+    })
+  })
+
+  test('a side without its skill is reported and nothing is posted', async () => {
+    const sides = [{ actor: mockActor(), checkValue: 'skill:sneakSilently' }, { actor: ogre, checkValue: 'check:int' }]
+    expect(await postOpposedRequest({ sides })).toBeNull()
+    expect(globalThis.ui.notifications.warn).toHaveBeenCalledWith(expect.stringContaining('Torvald'))
+    // On the sheet, but it only posts a description
+    sides[0].actor = mockActor({ itemTypes: { skill: [{ name: 'sneakSilently' }] }, _resolveSkill: () => ({ hasDie: false }) })
+    expect(await postOpposedRequest({ sides })).toBeNull()
+    expect(globalThis.ChatMessage.create).not.toHaveBeenCalled()
+  })
+
+  test('two different actors are required', async () => {
+    const side = { actor: mockActor(), checkValue: 'check:str' }
+    await expect(postOpposedRequest({ sides: [side, side] })).rejects.toThrow(/two different actors/)
+    await expect(postOpposedRequest({ sides: [side] })).rejects.toThrow(/two different actors/)
   })
 })

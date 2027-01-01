@@ -58,6 +58,7 @@ import { onRenderChatMessageHTMLForDeathClock, onRenderCombatTrackerForDeathCloc
 import { shouldRenderEnhancedAttackCard, renderEnhancedAttackCard } from './chat/enhanced-attack-card.mjs'
 import { attachManualDamageAutoApply } from './auto-apply-damage.mjs'
 import { onRenderChatMessageHTMLForLayOnHands } from './lay-on-hands-heal.mjs'
+import { affectsOpposedCheck, refreshOpposedCheck, renderOpposedCheck } from './opposed-check.mjs'
 import { onRenderChatMessageHTMLForSpellFumble } from './spell-fumble.mjs'
 import { onPreCreateChatMessageForRollNotes, renderRollNotes } from './effect-roll-notes.mjs'
 import { onRenderActiveEffectConfig } from './active-effect-key-autocomplete.mjs'
@@ -201,10 +202,28 @@ export async function onRenderChatMessageHTML (message, html, data) {
 
 /**
  * `createChatMessage` — a Luck burn card refreshes the Judge-only verdict on
- * the secret-DC card it was burned on (#1169).
+ * the secret-DC card it was burned on (#1169), and a roll or burn that counts
+ * toward an opposed check refreshes its request card (#1170).
  */
 export function onCreateChatMessage (message) {
-  return chat.refreshSecretDcVerdict(message)
+  chat.refreshSecretDcVerdict(message)
+  return refreshOpposedCheck(message)
+}
+
+/**
+ * `updateChatMessage` — a result that was revealed, hidden or changed updates
+ * the opposed check it counts toward (#1170).
+ */
+export function onUpdateChatMessage (message, changes) {
+  if (affectsOpposedCheck(changes)) return refreshOpposedCheck(message)
+}
+
+/**
+ * `deleteChatMessage` — a deleted result no longer counts toward its opposed
+ * check (#1170).
+ */
+export function onDeleteChatMessage (message) {
+  return refreshOpposedCheck(message)
 }
 
 /**
@@ -425,7 +444,8 @@ export function onRenderCombatTrackerComposed (app, html) {
  * death-clock Roll the Body buttons, the half-HP Roll morale button, the
  * stay-mounted check, the Lay on Hands heal offer, and the natural-1 spell fumble rolls. Conditional
  * Active Effect notes, and the withdrawal, falling and burning buttons (#973),
- * go last, under whatever content the card ended up with.
+ * go last, under whatever content the card ended up with. The totals on an
+ * opposed roll request (#1170) go on a card that is not a roll itself.
  */
 export async function onRenderChatMessageHTMLComposed (message, html, data) {
   onRenderChatMessageHTMLForDeathClock(message, html)
@@ -438,6 +458,7 @@ export async function onRenderChatMessageHTMLComposed (message, html, data) {
   renderManeuverNotes(message, html)
   onRenderChatMessageHTMLForWithdrawal(message, html)
   onRenderChatMessageHTMLForHazards(message, html)
+  renderOpposedCheck(message, html)
 }
 
 export async function onUpdateCombat (combat, changed, options, userId) {
@@ -566,6 +587,8 @@ export const CHAT_AND_HOOK_WIRING_HOOKS = Object.freeze({
   renderChatMessageHTML: { handler: onRenderChatMessageHTMLComposed, once: false },
   preCreateChatMessage: { handler: onPreCreateChatMessageForRollNotes, once: false },
   createChatMessage: { handler: onCreateChatMessage, once: false },
+  updateChatMessage: { handler: onUpdateChatMessage, once: false },
+  deleteChatMessage: { handler: onDeleteChatMessage, once: false },
   getChatMessageContextOptions: { handler: onGetChatMessageContextOptions, once: false },
   getCompendiumContextOptions: { handler: onGetCompendiumContextOptions, once: false },
   getUserContextOptions: { handler: onGetUserContextOptions, once: false },

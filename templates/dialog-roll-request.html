@@ -1,4 +1,35 @@
 <section class="roll-request-form grid-container grid-row-gap-8 grid-col-gap-8 grid-align-center p-8">
+  <label class="grid-col-span-12 roll-request-opposed" for="dcc-roll-request-opposed"
+         data-tooltip="{{localize 'DCC.RequestRollOpposedHint'}}">
+    <input type="checkbox" name="opposed" id="dcc-roll-request-opposed" {{#if opposed}}checked{{/if}}>
+    {{localize "DCC.RequestRollOpposed"}}
+  </label>
+
+  {{#if opposed}}
+  {{#each sides}}
+  <label class="grid-col-span-4" for="dcc-roll-request-side-{{this.index}}">{{localize this.label}}</label>
+  <select class="grid-col-span-8 roll-request-side" name="sideActor{{this.index}}" id="dcc-roll-request-side-{{this.index}}">
+    <option value="">{{localize "DCC.RequestRollOpposedChoose"}}</option>
+    {{#each this.groups}}
+      <optgroup label="{{localize this.label}}">
+        {{#each this.actors}}
+          <option value="{{this.uuid}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+        {{/each}}
+      </optgroup>
+    {{/each}}
+  </select>
+  <label class="grid-col-span-4" for="dcc-roll-request-side-check-{{this.index}}">{{localize "DCC.RequestRollCheck"}}</label>
+  <select class="grid-col-span-8" name="sideCheck{{this.index}}" id="dcc-roll-request-side-check-{{this.index}}">
+    {{#each this.checkGroups}}
+      <optgroup label="{{localize this.label}}">
+        {{#each this.options}}
+          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+        {{/each}}
+      </optgroup>
+    {{/each}}
+  </select>
+  {{/each}}
+  {{else}}
   <span class="grid-col-span-4 roll-request-characters-label"
         id="dcc-roll-request-characters-label">{{localize "DCC.RequestRollCharacters"}}</span>
   <div class="grid-col-span-8 roll-request-actors" role="group" aria-labelledby="dcc-roll-request-characters-label">
@@ -22,25 +53,13 @@
 
   <label class="grid-col-span-4" for="dcc-roll-request-check">{{localize "DCC.RequestRollCheck"}}</label>
   <select class="grid-col-span-8" name="check" id="dcc-roll-request-check">
-    <optgroup label="{{localize 'DCC.Abilities'}}">
-      {{#each checks.abilities}}
-        <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
-      {{/each}}
-    </optgroup>
-    {{#if checks.saves.length}}
-      <optgroup label="{{localize 'DCC.Saves'}}">
-        {{#each checks.saves}}
+    {{#each checkGroups}}
+      <optgroup label="{{localize this.label}}">
+        {{#each this.options}}
           <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
         {{/each}}
       </optgroup>
-    {{/if}}
-    {{#if checks.skills.length}}
-      <optgroup label="{{localize 'DCC.Skills'}}">
-        {{#each checks.skills}}
-          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
-        {{/each}}
-      </optgroup>
-    {{/if}}
+    {{/each}}
   </select>
 
   <label class="grid-col-span-4" for="dcc-roll-request-dc">{{localize "DCC.RequestRollDC"}}</label>
@@ -52,6 +71,7 @@
     <input type="checkbox" name="secretDc" id="dcc-roll-request-secret-dc" {{#if secretDc}}checked{{/if}}>
     {{localize "DCC.RequestRollSecretDC"}}
   </label>
+  {{/if}}
 
   <button class="grid-col-span-12" type="submit" {{#unless canSubmit}}disabled{{/unless}}>
     <i class="fas fa-dice-d20" inert></i> {{localize "DCC.RequestRoll"}}
