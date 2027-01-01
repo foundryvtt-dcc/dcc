@@ -39,6 +39,23 @@ Cleric spells are on the Spells tab.
 
 ![Cleric Spells Tab](images/cleric_spells_tab.png)
 
+## Turning Unholy Creatures
+
+Roll Turn Unholy. The result card offers a button for each Hit Dice the result affects, for example **Turn 1 HD: 1d4+3**, where the dice are the number of creatures. Whoever made the roll, or the GM, can click the one that fits.
+
+If the player targets one token before rolling, the GM also sees which button fits it, for example **Turn Skeleton (1 HD): 1d4+3**, or that the result has no effect on it. Players don't see this, because it gives away the creature's Hit Dice.
+
+Clicking a button rolls once and posts:
+
+- how many creatures of that many Hit Dice are turned, or killed
+- the damage each takes, when the result has any
+- a link to roll their Will save against the turn check, unless the result allows none
+- how long a turned creature flees
+
+Nothing is applied to any token. The judge decides which creatures are unholy and in range. Any creatures left over come from those with fewer Hit Dice. To roll again, delete the message the button posted. If you move the result up or down the table, the buttons follow it, but the Will save still uses the original check total.
+
+The effects are read from the active Turn Unholy table. A custom table works if each result is an HTML table with one row per Hit Dice (such as **3-4 HD**) and an effect written like the core book's (such as **T1d4+CL**, or **NE** for no effect). If any Hit Dice row can't be read, the card shows no buttons. Turn the buttons off with the **Turn Unholy: Offer to Roll Creatures Turned** setting.
+
 ## Creating World-Local Disapproval Tables
 
 You can create custom disapproval tables specific to your world or deity. The system will automatically find and add world tables to the dropdown if their name contains "Disapproval" (or the localized equivalent in your language).

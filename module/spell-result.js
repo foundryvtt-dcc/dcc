@@ -1,6 +1,7 @@
 /* global ChatMessage, CONFIG, game, foundry */
 
 import { adjustedLayOnHandsDice } from './lay-on-hands-heal.mjs'
+import { adjustedTurnUnholyColumns } from './turn-unholy.mjs'
 
 const { TextEditor } = foundry.applications.ux
 
@@ -203,6 +204,9 @@ class SpellResult {
       const update = { content: newContent }
       const layOnHandsDice = adjustedLayOnHandsDice(this, newResult)
       if (layOnHandsDice) update['flags.dcc.layOnHands.dice'] = layOnHandsDice
+      // and so do a Turn Unholy card's roll buttons (#973)
+      const turnUnholyColumns = adjustedTurnUnholyColumns(this, newResult)
+      if (turnUnholyColumns) update['flags.dcc.turnUnholy.columns'] = turnUnholyColumns
       this.update(update)
 
       // Update the spell item's lastResult if this message is for a specific spell

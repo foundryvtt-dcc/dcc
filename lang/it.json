@@ -1494,5 +1494,19 @@
   "DCC.SpellFumbleNoPatronTaintTable": "Nessuna tabella della corruzione del patrono trovata per {patron}. Vedi la descrizione del patrono.",
   "DCC.SpellFumbleTableMissing": "Tabella \"{table}\" non trovata.",
   "DCC.SpellFumbleRollFailed": "Il tiro non è riuscito. Controlla il campo Corruzione e la console (F12).",
-  "DCC.SkillTrainedHint": "Deseleziona se il personaggio non è addestrato in questa abilità: la prova tira 1d10 al posto del dado dell'abilità o del dado azione."
+  "DCC.SkillTrainedHint": "Deseleziona se il personaggio non è addestrato in questa abilità: la prova tira 1d10 al posto del dado dell'abilità o del dado azione.",
+  "DCC.TurnUnholyTurnTarget": "Scaccia {target} ({hd} DV): {formula}",
+  "DCC.TurnUnholyKillTarget": "Uccidi {target} ({hd} DV): {formula}",
+  "DCC.TurnUnholyTurnColumn": "Scaccia {hd} DV: {formula}",
+  "DCC.TurnUnholyKillColumn": "Uccidi {hd} DV: {formula}",
+  "DCC.TurnUnholyNoEffect": "{target} ({hd} DV): nessun effetto",
+  "DCC.TurnUnholyTurned": "Creature scacciate ({hd} DV): {count}",
+  "DCC.TurnUnholyKilled": "Creature uccise ({hd} DV): {count}",
+  "DCC.TurnUnholyDamage": "Ognuna subisce {damage} danni nel primo round.",
+  "DCC.TurnUnholySave": "Ognuna può resistere: {save}",
+  "DCC.TurnUnholyNoSave": "Nessun tiro salvezza.",
+  "DCC.TurnUnholyFlee": "Una creatura scacciata fugge per {duration} minuti.",
+  "DCC.TurnUnholyOverflow": "Se ci sono meno creature con questi Dadi Vita, le restanti sono scelte tra quelle con meno Dadi Vita.",
+  "DCC.SettingTurnUnholyRolls": "Scacciare l'empio: offri il tiro delle creature scacciate",
+  "DCC.SettingTurnUnholyRollsHint": "La scheda del risultato di Scacciare l'empio offre pulsanti che tirano quante creature vengono scacciate, con gli eventuali danni e il tiro salvezza su Volontà. Con un solo token bersaglio, il GM vede per primi i suoi Dadi Vita. Nulla viene applicato ai token. Disattivato: la scheda mostra solo il risultato della tabella."
 }

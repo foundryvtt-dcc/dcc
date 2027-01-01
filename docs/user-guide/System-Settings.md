@@ -112,6 +112,8 @@ Click the **Multiple Action Dice** button to configure the experimental multiple
 
 **Lay on Hands: Offer to Heal the Target** (on by default) adds a heal button to a Lay on Hands result card when one token is targeted. See [Cleric](Cleric.md#healing-with-lay-on-hands).
 
+**Turn Unholy: Offer to Roll Creatures Turned** (on by default) adds buttons to a Turn Unholy result card that roll how many creatures are turned. See [Cleric](Cleric.md#turning-unholy-creatures).
+
 **Track Subdual Damage** (on by default) keeps subdual damage as its own total instead of taking it off hit points. See [Applying Damage](Applying-Damage.md#subdual-damage).
 
 **Show the Modify Roll dialog by default** will show the Modify Roll dialog when you roll from the character sheet. If this is unchecked, you will need to cmd/ctrl click to show the Modify Roll dialog.

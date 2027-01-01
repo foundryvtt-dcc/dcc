@@ -1494,5 +1494,19 @@
   "DCC.SpellFumbleNoPatronTaintTable": "No patron taint table found for {patron}. See the patron's description.",
   "DCC.SpellFumbleTableMissing": "Table \"{table}\" was not found.",
   "DCC.SpellFumbleRollFailed": "The roll failed. Check the Corruption field and the console (F12).",
-  "DCC.SkillTrainedHint": "Untick when the character is untrained in this skill: the check rolls 1d10 in place of the skill's die or the action die."
+  "DCC.SkillTrainedHint": "Untick when the character is untrained in this skill: the check rolls 1d10 in place of the skill's die or the action die.",
+  "DCC.TurnUnholyTurnTarget": "Turn {target} ({hd} HD): {formula}",
+  "DCC.TurnUnholyKillTarget": "Kill {target} ({hd} HD): {formula}",
+  "DCC.TurnUnholyTurnColumn": "Turn {hd} HD: {formula}",
+  "DCC.TurnUnholyKillColumn": "Kill {hd} HD: {formula}",
+  "DCC.TurnUnholyNoEffect": "{target} ({hd} HD): no effect",
+  "DCC.TurnUnholyTurned": "Creatures turned ({hd} HD): {count}",
+  "DCC.TurnUnholyKilled": "Creatures killed ({hd} HD): {count}",
+  "DCC.TurnUnholyDamage": "Each takes {damage} damage in the first round.",
+  "DCC.TurnUnholySave": "Each can resist: {save}",
+  "DCC.TurnUnholyNoSave": "No saving throw.",
+  "DCC.TurnUnholyFlee": "A turned creature flees for {duration} minutes.",
+  "DCC.TurnUnholyOverflow": "If there are fewer creatures of these Hit Dice, the rest come from creatures with fewer Hit Dice.",
+  "DCC.SettingTurnUnholyRolls": "Turn Unholy: Offer to Roll Creatures Turned",
+  "DCC.SettingTurnUnholyRollsHint": "A Turn Unholy result card offers buttons that roll how many creatures are turned, with any damage and the Will save. With one token targeted, the GM sees its Hit Dice first. Nothing is applied to tokens. Off: the card shows the table result only."
 }

@@ -1494,5 +1494,19 @@
   "DCC.SpellFumbleNoPatronTaintTable": "No se encontró una tabla de corrupción de patrón para {patron}. Consulta la descripción del patrón.",
   "DCC.SpellFumbleTableMissing": "No se encontró la tabla \"{table}\".",
   "DCC.SpellFumbleRollFailed": "La tirada ha fallado. Revisa el campo Corrupción y la consola (F12).",
-  "DCC.SkillTrainedHint": "Desmarca si el personaje no está entrenado en esta habilidad: la prueba tira 1d10 en lugar del dado de la habilidad o del dado de acción."
+  "DCC.SkillTrainedHint": "Desmarca si el personaje no está entrenado en esta habilidad: la prueba tira 1d10 en lugar del dado de la habilidad o del dado de acción.",
+  "DCC.TurnUnholyTurnTarget": "Ahuyentar a {target} ({hd} DG): {formula}",
+  "DCC.TurnUnholyKillTarget": "Matar a {target} ({hd} DG): {formula}",
+  "DCC.TurnUnholyTurnColumn": "Ahuyentar {hd} DG: {formula}",
+  "DCC.TurnUnholyKillColumn": "Matar {hd} DG: {formula}",
+  "DCC.TurnUnholyNoEffect": "{target} ({hd} DG): sin efecto",
+  "DCC.TurnUnholyTurned": "Criaturas ahuyentadas ({hd} DG): {count}",
+  "DCC.TurnUnholyKilled": "Criaturas muertas ({hd} DG): {count}",
+  "DCC.TurnUnholyDamage": "Cada una sufre {damage} de daño en el primer asalto.",
+  "DCC.TurnUnholySave": "Cada una puede resistirse: {save}",
+  "DCC.TurnUnholyNoSave": "Sin tirada de salvación.",
+  "DCC.TurnUnholyFlee": "Una criatura ahuyentada huye durante {duration} minutos.",
+  "DCC.TurnUnholyOverflow": "Si hay menos criaturas con estos Dados de Golpe, el resto sale de las criaturas con menos Dados de Golpe.",
+  "DCC.SettingTurnUnholyRolls": "Ahuyentar a lo impío: ofrecer la tirada de criaturas ahuyentadas",
+  "DCC.SettingTurnUnholyRollsHint": "La tarjeta de resultado de ahuyentar a lo impío ofrece botones que tiran cuántas criaturas son ahuyentadas, con el daño si lo hay y la salvación de Voluntad. Con un solo token como objetivo, el director de juego ve primero sus Dados de Golpe. No se aplica nada a los tokens. Desactivado: la tarjeta solo muestra el resultado de la tabla."
 }
