@@ -28,46 +28,60 @@ import { resolveHDExpression } from './vendor/dcc-core-lib/index.js'
 /** Cards being rolled right now (double-click guard). */
 const cardsRolling = new Set()
 
+/** The `max` of an open-ended column ("12+ HD"); flags can't hold Infinity. */
+const NO_MAX = 999
+
+/** A whole cell: the count, then optional damage, then an optional "(no save)". */
+const EFFECT = /^([TK])\s*((?:\d*d)?\d+(?:\s*\+\s*(?:CL|\d+))*)(?:\s*,\s*D\s*(\d*d\d+(?:\s*\+\s*\d+)?))?\s*(\(no save\))?$/i
+
 /**
  * Read one cell of the table: "T1", "T1d3+CL", "T1d8+CL, D1d4 (no save)",
  * "K2d6+CL (no save)". T turns, K kills, D is damage on top of turning.
  * @param {string} text - the cell's text, without markup
  * @returns {{kills: boolean, count: string, damage: string, save: boolean}|null}
- *   null for no effect ("NE") or an unreadable cell
+ *   null when any part of the cell can't be read
  */
 function parseEffect (text) {
-  const effect = text.match(/^\s*([TK])\s*(\d*d\d+|\d+)\s*(\+\s*CL)?/i)
+  const effect = text.match(EFFECT)
   if (!effect) return null
   const kills = effect[1].toUpperCase() === 'K'
   return {
     kills,
-    count: `${effect[2].toLowerCase()}${effect[3] ? '+CL' : ''}`,
-    damage: text.match(/\bD\s*(\d*d\d+)/)?.[1] ?? '',
-    // The table's only parenthesis is "(no save)"; creatures killed never save.
-    save: !kills && !text.includes('(')
+    count: effect[2].replace(/\s/g, '').toLowerCase().replaceAll('cl', 'CL'),
+    damage: (effect[3] ?? '').replace(/\s/g, '').toLowerCase(),
+    save: !kills && !effect[4]
   }
 }
 
 /**
  * Read the Hit Dice columns with an effect from a Turn Unholy table result:
- * an HTML table with a row per column, its Hit Dice ("1 HD", "3-4 HD") and
- * then its effect. Rows that don't start with a number (Turn Range, Holy
- * Smite) are skipped.
+ * an HTML table with a row per column, its Hit Dice ("1 HD", "3-4 HD",
+ * "12+ HD") and then its effect, or "NE" for none. Rows that don't start with
+ * a number (Turn Range, Holy Smite) are skipped.
  * @param {TableResult[]|TableResult|null} tableResult
- * @returns {Array<{min: number, max: number, kills: boolean, count: string, damage: string, save: boolean}>}
+ * @returns {Array<{min: number, max: number, kills: boolean, count: string, damage: string, save: boolean}>|null}
+ *   empty when no column has an effect; null when there are no Hit Dice rows,
+ *   or one can't be read, so that a table in another format is never misread
  */
 export function parseTurnUnholyColumns (tableResult) {
   const result = Array.isArray(tableResult) ? tableResult[0] : tableResult
   const html = String(result?.description ?? result?.text ?? '')
   const columns = []
+  let found = false
   for (const [, row] of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
-    const [label, cell] = [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, text]) =>
-      text.replace(/\[\[\/r(?:oll)?\s+([^\]]*)\]\]/gi, '$1').replace(/<[^>]*>/g, ' ').trim())
-    const hitDice = label?.match(/^(\d+)(?:\s*[-–]\s*(\d+))?/)
-    const effect = hitDice && parseEffect(cell ?? '')
-    if (effect) columns.push({ min: Number(hitDice[1]), max: Number(hitDice[2] ?? hitDice[1]), ...effect })
+    const [label = '', cell = ''] = [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, text]) =>
+      text.replace(/\[\[\/r(?:oll)?\s+([^\]]*)\]\]/gi, '$1').replace(/<[^>]*>|&nbsp;/g, ' ').trim())
+    if (!/^\d/.test(label)) continue
+    const hitDice = label.match(/^(\d+)(?:\s*[-–]\s*(\d+)|\s*(\+))?(?:\s*HD)?$/i)
+    if (!hitDice) return null
+    found = true
+    if (/^(NE|[-–—])?$/i.test(cell)) continue
+    const effect = parseEffect(cell)
+    if (!effect) return null
+    const min = Number(hitDice[1])
+    columns.push({ min, max: hitDice[3] ? NO_MAX : Number(hitDice[2] ?? min), ...effect })
   }
-  return columns
+  return found ? columns : null
 }
 
 /** Whether the roll buttons are on in this world. */
@@ -87,7 +101,8 @@ function rollsEnabled () {
 export function buildTurnUnholyFlag (cleric, roll, tableResult, targets = game.user?.targets) {
   if (!rollsEnabled()) return null
   const columns = parseTurnUnholyColumns(tableResult)
-  if (!columns.length) return null
+  // A failure keeps an empty record, so moving the result up adds the buttons.
+  if (!columns) return null
   const tokens = [...(targets ?? [])]
   const hitDice = tokens.length === 1 ? subjectHitDice(tokens[0].actor)?.hitDice : null
   return {
@@ -106,7 +121,7 @@ export function buildTurnUnholyFlag (cleric, roll, tableResult, targets = game.u
  * @returns {Object[]|null}
  */
 export function adjustedTurnUnholyColumns (message, newResult) {
-  return message?.getFlag?.('dcc', 'turnUnholy') ? parseTurnUnholyColumns(newResult) : null
+  return message?.getFlag?.('dcc', 'turnUnholy') ? (parseTurnUnholyColumns(newResult) ?? []) : null
 }
 
 /**
@@ -124,13 +139,16 @@ function readRecord (message) {
     dc: int(record.dc),
     target: record.target ? { name: String(record.target.name ?? ''), hitDice: int(record.target.hitDice) } : null,
     columns: record.columns
-      .filter(c => /^(\d{0,2}d\d{1,3}|\d{1,3})(\+CL)?$/.test(c?.count) && /^(\d{0,2}d\d{1,3})?$/.test(c.damage))
+      .filter(c => /^(\d{0,2}d)?\d{1,3}(\+(CL|\d{1,3}))*$/.test(c?.count) && /^(\d{0,2}d\d{1,3}(\+\d{1,3})?)?$/.test(c.damage))
       .map(c => ({ min: int(c.min), max: int(c.max), kills: !!c.kills, count: c.count, damage: c.damage, save: !!c.save }))
   }
 }
 
-/** "1" or "3-4", for the {hd} in the strings. */
-const hitDiceLabel = ({ min, max }) => min === max ? `${min}` : `${min}-${max}`
+/** "1", "3-4" or "12+", for the {hd} in the strings. */
+function hitDiceLabel ({ min, max }) {
+  if (max === NO_MAX) return `${min}+`
+  return min === max ? `${min}` : `${min}-${max}`
+}
 
 /** Whether this card's creatures were already rolled. */
 function alreadyRolled (message) {
@@ -169,13 +187,18 @@ export async function rollTurnUnholy (message, index) {
       lines.push(game.i18n.format('DCC.TurnUnholyFlee', { duration: '[[/r 3d10]]' }))
     }
     lines.push(game.i18n.localize('DCC.TurnUnholyOverflow'))
+    // The card's author can read a private card that isn't blind even when not
+    // on its whisper list, so put them on the follow-up's: the GM may post it.
+    const whisper = [...(message.whisper ?? [])]
+    const author = message.author?.id
+    if (whisper.length && !message.blind && author && !whisper.includes(author)) whisper.push(author)
     const rendered = await Promise.all(rolls.map(roll => roll.render()))
     return await ChatMessage.create({
       speaker: message.speaker,
       flavor: game.i18n.localize('DCC.TurnUnholy'),
       content: lines.map(line => `<p>${line}</p>`).join('') + rendered.join(''),
       rolls,
-      whisper: message.whisper,
+      whisper,
       blind: message.blind,
       flags: { dcc: { RollType: 'TurnUnholyCount', turnUnholyCard: message.id } }
     })

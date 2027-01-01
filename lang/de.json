@@ -1501,7 +1501,7 @@
   "DCC.TurnUnholyKillColumn": "{hd} TW vernichten: {formula}",
   "DCC.TurnUnholyNoEffect": "{target} ({hd} TW): keine Wirkung",
   "DCC.TurnUnholyTurned": "Vertriebene Kreaturen ({hd} TW): {count}",
-  "DCC.TurnUnholyKilled": "Getötete Kreaturen ({hd} TW): {count}",
+  "DCC.TurnUnholyKilled": "Vernichtete Kreaturen ({hd} TW): {count}",
   "DCC.TurnUnholyDamage": "Jede erleidet in der ersten Runde {damage} Schaden.",
   "DCC.TurnUnholySave": "Jede kann widerstehen: {save}",
   "DCC.TurnUnholyNoSave": "Kein Rettungswurf.",

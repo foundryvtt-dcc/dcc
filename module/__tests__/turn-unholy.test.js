@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 const {
+  adjustedTurnUnholyColumns,
   parseTurnUnholyColumns,
   buildTurnUnholyFlag,
   onRenderChatMessageHTMLForTurnUnholy,
@@ -46,6 +47,7 @@ const chatMessage = (id, flags) => ({
   speaker: { alias: 'Cleric' },
   whisper: ['gm'],
   blind: true,
+  author: { id: 'player' },
   getFlag: (_scope, key) => flags[key]
 })
 
@@ -80,8 +82,24 @@ afterEach(() => {
 describe('reading the table', () => {
   test('columns come from the Hit Dice rows; no-effect rows are left out', () => {
     expect(parseTurnUnholyColumns(RESULT)).toEqual(COLUMNS)
-    expect(parseTurnUnholyColumns([{ description: '<p>The judge decides.</p>' }])).toEqual([])
-    expect(parseTurnUnholyColumns(null)).toEqual([])
+    expect(parseTurnUnholyColumns([{ description: '<p>The judge decides.</p>' }])).toBeNull()
+    expect(parseTurnUnholyColumns(null)).toBeNull()
+  })
+
+  test('a custom cell is read whole or not at all', () => {
+    expect(parseTurnUnholyColumns(result([['12+ HD', 'T1d4+CL+2, D1d4+1']])))
+      .toEqual([{ min: 12, max: 999, kills: false, count: '1d4+CL+2', damage: '1d4+1', save: true }])
+    for (const cell of ['T1d4 (range 30)', 'T1d4*2', 'Flees']) {
+      expect(parseTurnUnholyColumns(result([['1 HD', 'T1'], ['2 HD', cell]])), cell).toBeNull()
+    }
+  })
+
+  test('a failure moved up the table gains its columns', () => {
+    const failure = result([['1 HD', 'NE'], ['2 HD', 'NE']])
+    const turnUnholy = buildTurnUnholyFlag({ system: {} }, { total: 11 }, failure, [])
+    expect(turnUnholy.columns).toEqual([])
+    expect(adjustedTurnUnholyColumns(chatMessage('card', { turnUnholy }), RESULT[0])).toEqual(COLUMNS)
+    expect(adjustedTurnUnholyColumns(chatMessage('card', {}), RESULT[0])).toBeNull()
   })
 
   test('the record holds the level, the save DC and a single target', () => {
@@ -110,6 +128,11 @@ describe('rolling a column', () => {
     messages.length = 0
     await rollTurnUnholy(card(), 2)
     expect(ChatMessage.create.mock.calls[1][0].content).toContain('[[/save wil 19]]')
+  })
+
+  test("the GM's roll on a player's private card stays readable by that player", async () => {
+    await rollTurnUnholy({ ...card(), blind: false, author: { id: 'player' } }, 1)
+    expect(ChatMessage.create.mock.calls[0][0].whisper).toEqual(['gm', 'player'])
   })
 
   test('killed creatures get no save and do not flee', async () => {
