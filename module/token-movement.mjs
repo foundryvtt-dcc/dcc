@@ -2,7 +2,7 @@
 
 /**
  * Movement speeds on tokens (issue #1056): which movement actions a token
- * offers, and how far the drag ruler says it can go this round.
+ * offers, and how far the drag ruler says it can go this turn.
  *
  * Tier (docs/dev/RULES_AUTOMATION.md): Note. The ruler only colors the path
  * and never stops a move. It stays uncolored whenever the speed is unknown:
@@ -35,7 +35,7 @@ function actionCount (actor) {
 }
 
 /**
- * The part of a round's normal movement used up to this waypoint: 1 is a full
+ * The part of a turn's normal movement used up to this waypoint: 1 is a full
  * move, 2 a move and an action. Each leg counts against the speed of its own
  * movement mode.
  * @param {object} speed - `system.attributes.speed`
@@ -75,6 +75,11 @@ export function movementColor (token, waypoint) {
   return within(1 + actionCount(actor)) ? MOVEMENT_COLORS.actions : MOVEMENT_COLORS.tooFar
 }
 
+/** The speeds a token moves by, a rider's being the mount's, or undefined. */
+function tokenSpeed (token) {
+  return token.actor ? mover(token.actor)?.system?.attributes?.speed : undefined
+}
+
 /** Offer flying and burrowing only to creatures with that speed. */
 function limitMovementActions () {
   for (const action of SPEED_ONLY_ACTIONS) {
@@ -82,16 +87,31 @@ function limitMovementActions () {
     if (!config) continue
     const original = config.canSelect ?? true
     config.canSelect = token => {
-      const speed = token.actor?.system?.attributes?.speed
+      const speed = tokenSpeed(token)
       if (speed && !hasSpeed(speed[action])) return false
       return typeof original === 'function' ? original(token) : original
     }
   }
 }
 
+/**
+ * Core charges double for climbing. A climb speed already is the distance
+ * climbed in a move, so a creature that has one pays the plain distance.
+ */
+function setClimbCost () {
+  const config = CONFIG.Token.movement?.actions?.climb
+  if (!config) return
+  const { getCostFunction, costMultiplier = 1 } = config
+  config.getCostFunction = (token, options) => {
+    if (hasSpeed(tokenSpeed(token)?.climb)) return cost => cost
+    return getCostFunction?.(token, options) ?? (cost => cost * costMultiplier)
+  }
+}
+
 /** Runs at `init` (module/init-hook.mjs), before core normalizes the actions. */
 export function registerTokenMovement () {
   limitMovementActions()
+  setClimbCost()
 
   CONFIG.Token.documentClass = class DCCTokenDocument extends CONFIG.Token.documentClass {
     /** A creature that can't walk moves by its first other mode. @override */

@@ -204,11 +204,6 @@
     }
   }
 
-  .combat-basics .movement-note {
-    grid-column: span 3;
-    text-align: left;
-  }
-
   .combat-basics {
     align-items: center;
     /*
@@ -939,4 +934,16 @@
   top: 4px;
   white-space: nowrap;
   z-index: 10;
+}
+
+/* The movement note gets its own row on the PC and NPC sheets, whatever number of speeds comes before it */
+.dcc .combat-basics {
+  label[for='system.attributes.speed.special'] {
+    grid-column: 1;
+  }
+
+  .movement-note {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
 }

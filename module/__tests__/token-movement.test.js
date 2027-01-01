@@ -66,16 +66,26 @@ test('registerTokenMovement limits flying and infers the mode of a creature that
   class CoreTokenDocument {
     _inferMovementAction () { return 'walk' }
   }
-  CONFIG.Token = { documentClass: CoreTokenDocument, movement: { actions: { fly: { canSelect: token => token.coreAllows }, burrow: {} } } }
+  CONFIG.Token = { documentClass: CoreTokenDocument, movement: { actions: { fly: { canSelect: token => token.coreAllows }, burrow: {}, climb: { costMultiplier: 2 } } } }
   foundry.canvas = { placeables: { tokens: { TokenRuler: class {} } } }
   registerTokenMovement()
 
-  const { fly, burrow } = CONFIG.Token.movement.actions
+  const { fly, burrow, climb } = CONFIG.Token.movement.actions
   const flyer = makeActor({ value: "0'", fly: "30'" })
   expect(fly.canSelect({ actor: makeActor(), coreAllows: true })).toBe(false)
   expect(fly.canSelect({ actor: flyer, coreAllows: true })).toBe(true)
   expect(fly.canSelect({ actor: flyer, coreAllows: false })).toBe(false)
   expect(burrow.canSelect({ actor: null })).toBe(true)
+
+  // A rider can fly when the mount can
+  const rider = makeActor()
+  rider.effects = [{ statuses: new Set(['mounted']), flags: { dcc: { mount: { uuid: 'Actor.griffon' } } } }]
+  foundry.utils.fromUuidSync = vi.fn(() => flyer)
+  expect(fly.canSelect({ actor: rider, coreAllows: true })).toBe(true)
+
+  // Core doubles climbing; a climb speed is already the distance climbed
+  expect(climb.getCostFunction({ actor: makeActor() })(10)).toBe(20)
+  expect(climb.getCostFunction({ actor: makeActor({ climb: "10'" }) })(10)).toBe(10)
 
   const { documentClass: DCCTokenDocument } = CONFIG.Token
   const infer = actor => Object.assign(new DCCTokenDocument(), { actor })._inferMovementAction()

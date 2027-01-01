@@ -10,18 +10,19 @@ A creature that only flies, such as `fly 30'`, gets a walking speed of 0'. Text 
 
 ## Movement on the map
 
-- The token's movement menu offers **Fly** and **Burrow** only to creatures with that speed. To let a character under a flying spell use it, give them a fly speed.
+- The token's movement menu offers **Fly** and **Burrow** only to creatures with that speed, or riders whose mount has it. To let a character under a flying spell use it, give them a fly speed.
+- Foundry counts climbing as double distance. A creature with a climb speed pays the plain distance instead.
 - A creature that can't walk starts with its other movement mode.
 
 ## Ruler colors
 
-In a started combat, dragging a token in the encounter colors the ruler by how far it can go that round:
+In a started combat, dragging a token in the encounter colors the ruler by how far it can go that turn:
 
 - **Green**: within its normal speed.
 - **Yellow**: needs actions. Each action die can be traded for another move, so a character with two action dice can go up to three times their speed.
 - **Red**: farther than that.
 
-Movement already made in the round counts. A path that mixes walking and flying counts each part against its own speed. A mounted rider uses the mount's speed.
+Movement already made this turn counts. A path that mixes walking and flying counts each part against its own speed. A mounted rider uses the mount's speed.
 
 The colors never stop a move. The ruler keeps Foundry's normal color when the system can't tell: on scenes not measured in feet, for movement without a speed (such as climbing without a climb speed), and for players looking at a creature whose sheet they can't view.
 
