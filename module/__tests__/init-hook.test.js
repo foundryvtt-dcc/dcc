@@ -69,6 +69,7 @@ vi.mock('../death-clock-tracker.mjs', () => ({
   DeathClockTracker: { name: 'DeathClockTracker' },
   registerDeathClockTracker: vi.fn()
 }))
+vi.mock('../token-movement.mjs', () => ({ registerTokenMovement: vi.fn() }))
 vi.mock('../token-vision.mjs', () => ({ registerTokenVision: vi.fn() }))
 vi.mock('../macros.mjs', () => ({ getMacroActor: vi.fn(), getMacroOptions: vi.fn(), rollDCCWeaponMacro: vi.fn() }))
 vi.mock('../spell-check-processor.mjs', () => ({ processSpellCheck: vi.fn() }))

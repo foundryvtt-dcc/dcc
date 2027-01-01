@@ -206,13 +206,21 @@ export function mountedNote (actor, weapon, hasTarget) {
 }
 
 /**
- * The speed a charge is measured by: a rider moves at the mount's speed.
+ * The actor whose speed counts: a rider moves at the mount's speed.
+ * @param {Actor} actor
+ * @returns {Actor|null} null when mounted on an unknown mount
+ */
+export function mover (actor) {
+  return hasStatus(actor, MOUNTED_STATUS) ? mountActor(actor) : actor
+}
+
+/**
+ * The speed a charge is measured by.
  * @param {Actor} actor
  * @returns {string|number|undefined} undefined when mounted on an unknown mount
  */
 export function chargeSpeed (actor) {
-  const mover = hasStatus(actor, MOUNTED_STATUS) ? mountActor(actor) : actor
-  return mover?.system.attributes.speed?.value
+  return mover(actor)?.system.attributes.speed?.value
 }
 
 /**

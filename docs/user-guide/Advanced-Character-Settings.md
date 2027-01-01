@@ -20,7 +20,7 @@ The Deed Die itself is set via the **Attack Bonus** field on the Character tab o
 
 **Compute Speed** will auto-calculate the character's speed from a base speed and their equipped armor. The Speed field on the sheet will be greyed out and show the calculated value when this option is enabled. Hovering over it will show the calculations.
 
-**Show Swim/Fly Speeds** will add separate swim and fly speed fields to the character sheet. These are independent of the main speed calculation and allow you to track different movement speeds for characters with special abilities like swimming or flying.
+**Show All Movement Speeds** adds the fly, swim, climb and burrow speeds and a movement note to the sheet even when they are empty. Without it, the sheet shows only the ones that are filled in. They are not part of the Compute Speed calculation. See [Movement Speeds](Movement-Speeds.md).
 
 **Compute Check Penalty** will auto-calculate the character's armor check penalty from their armor. When it is off, the value entered in the Check Penalty field is used instead. Either way, the check penalty is applied to any spells cast that are marked as Wizard spells (it does not apply to Cleric spells) and to thief skills.
 

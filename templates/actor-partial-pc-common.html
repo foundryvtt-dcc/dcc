@@ -208,24 +208,16 @@
         {{/if}}
       >
 
-      {{!-- Swim and Fly Speeds --}}
-      {{#if system.config.showSwimFlySpeed}}
-      {{!-- Swim Speed --}}
-        <label for="system.attributes.speed.swim">{{localize "DCC.SwimSpeed"}}</label>
-        <input id="system.attributes.speed.swim" name="system.attributes.speed.swim"
-               value="{{distanceFormat system.attributes.speed.swim}}"
-               size="3"
-               data-dtype="String"
-        >
-
-        {{!-- Fly Speed --}}
-        <label for="system.attributes.speed.fly">{{localize "DCC.FlySpeed"}}</label>
-        <input id="system.attributes.speed.fly" name="system.attributes.speed.fly"
-               value="{{distanceFormat system.attributes.speed.fly}}"
-               size="3"
-               data-dtype="String"
-        >
-      {{/if}}
+      {{!-- Other movement speeds: the ones the creature has, or all of them when the Config menu says so --}}
+      {{#each movementFields}}
+      <label for="system.attributes.speed.{{this.key}}">{{localize this.label}}</label>
+      <input id="system.attributes.speed.{{this.key}}" name="system.attributes.speed.{{this.key}}"
+             value="{{this.value}}"
+             size="3"
+             data-dtype="String"
+             {{#if this.isNote}}class="movement-note"{{/if}}
+      >
+      {{/each}}
     </div>
 
     {{!-- Ability Scores --}}

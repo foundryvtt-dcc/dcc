@@ -137,6 +137,17 @@
           {{/if}}
         >
 
+        {{!-- Other movement speeds: the ones the creature has, or all of them when the Config menu says so --}}
+        {{#each movementFields}}
+        <label for="system.attributes.speed.{{this.key}}">{{localize this.label}}</label>
+        <input id="system.attributes.speed.{{this.key}}" name="system.attributes.speed.{{this.key}}"
+               value="{{this.value}}"
+               size="3"
+               data-dtype="String"
+               {{#if this.isNote}}class="movement-note"{{/if}}
+        >
+        {{/each}}
+
         {{!-- Morale --}}
         <label for="morale-modifier" class="rollable morale-check" title="{{localize 'DCC.MoraleCheckHint'}}" data-action="rollMoraleCheck">{{localize "DCC.Morale"}}</label>
         {{!-- Read-only: the morale modifier is the Will save. No name, so the form never submits it --}}

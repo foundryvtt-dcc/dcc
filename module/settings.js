@@ -29,6 +29,7 @@ export const pubConstants = {
  *   first canvas draw, which `Game#setupGame` kicks off *before* firing
  *   `ready` — a `ready`-registered setting could still be unregistered
  *   when the initial vision sources are computed.
+ * - `movementRuler` only sits here to list beside `ownedTokenVision`.
  * - The chat-card settings (`emoteRolls`, the enhanced attack card group,
  *   `automateDamageFumblesCrits`, `layOnHandsHealButton`,
  *   `spellFumbleRolls`) decide how a `renderChatMessageHTML` handler draws a
@@ -159,6 +160,19 @@ export const registerEarlySystemSettings = function () {
     onChange: () => {
       if (canvas?.ready) canvas.perception.update({ initializeVision: true })
     }
+  })
+
+  /**
+   * Color the drag ruler by how far the token can move this round (#1056).
+   * Read by `DCCTokenRuler` (module/token-movement.mjs) each time it draws.
+   */
+  game.settings.register('dcc', 'movementRuler', {
+    name: 'DCC.SettingMovementRuler',
+    hint: 'DCC.SettingMovementRulerHint',
+    scope: 'world',
+    type: Boolean,
+    default: true,
+    config: true
   })
 
   // Chat-card settings: the chat log can render existing messages before

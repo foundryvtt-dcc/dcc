@@ -24,11 +24,13 @@ These are the paths most commonly requested by modules:
 
 | Value | Path | Notes |
 |-------|------|-------|
-| Current Speed | `system.attributes.speed.value` | Computed from base + armor penalties (if auto-compute is on) |
+| Current Speed | `system.attributes.speed.value` | Walking speed. Computed from base + armor penalties (if auto-compute is on) |
 | Base Speed | `system.attributes.speed.base` | Before armor penalties |
-| Swim Speed | `system.attributes.speed.swim` | Empty if not set; enable "Show Swim/Fly Speed" in Advanced Settings |
-| Fly Speed | `system.attributes.speed.fly` | Empty if not set; enable "Show Swim/Fly Speed" in Advanced Settings |
-| Special Movement | `system.attributes.speed.special` | Free-text for notes like "Infravision 60'" |
+| Swim Speed | `system.attributes.speed.swim` | Empty if not set |
+| Fly Speed | `system.attributes.speed.fly` | Empty if not set |
+| Climb Speed | `system.attributes.speed.climb` | Empty if not set |
+| Burrow Speed | `system.attributes.speed.burrow` | Empty if not set |
+| Special Movement | `system.attributes.speed.special` | Free-text movement note, such as "fly: can hover" |
 
 **For Aeris Tokens and similar modules:** Use `system.attributes.speed.value` for all actor types (Player, NPC, and Party).
 
