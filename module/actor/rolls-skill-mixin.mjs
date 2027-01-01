@@ -1,9 +1,9 @@
-/* global game, CONFIG, Roll, ChatMessage, ui, foundry */
+/* global game, CONFIG, Roll, ChatMessage, ui */
 
 import { ensurePlus, UNTRAINED_SKILL_DIE } from '../utilities.js'
-import { rollCheck as libRollCheck, rollTriggersDisapproval } from '../vendor/dcc-core-lib/index.js'
+import { rollCheck as libRollCheck } from '../vendor/dcc-core-lib/index.js'
 import { spellCheckSucceeded } from '../spell-check-success.mjs'
-import { disapprovalIncreasesOnFailure } from '../adapter/disapproval-traits.mjs'
+import { applySpellCheckConsequences, classifySpellCheck, drawSpellResult, spellVerdictHtml } from '../spell-outcome.mjs'
 import { actorToCharacter } from '../adapter/character-accessors.mjs'
 import { renderSkillCheck, actionDiceLineHtml } from '../adapter/chat-renderer.mjs'
 import { dialogDiceLines, dialogModifierLines, foundryDiceRoller, promptRollModifierDialog } from '../adapter/roll-dialog.mjs'
@@ -12,7 +12,7 @@ import { applyOpposedCheckFlag } from '../opposed-check.mjs'
 import { parseSkillValue, skillValueFormula } from '../skill-value.mjs'
 import { normalizeLibDie } from '../adapter/attack-input.mjs'
 import { logDispatch, withRollErrorBoundary } from '../adapter/debug.mjs'
-import { applyForceCritToFoundryRoll } from './force-crit.mjs'
+import { applyForceCritToFoundryRoll, rolledDiceCount } from './force-crit.mjs'
 import { emitAfterSpellCheckResult } from './spell-result-hook.mjs'
 import { planActionDie, spendPlannedActionDie, formatActionDiceChatLine, reconcilePlannedActionDie, actionDicePresetsFromPlan, slotRollFormula } from '../action-dice-tracker.mjs'
 import { rollOrNullOnCancel } from '../roll-cancellation.mjs'
@@ -504,17 +504,11 @@ export const RollsSkillMixin = (Base) => class extends Base {
       options
     )
 
-    const fumble = naturalRoll === 1
-    // Faces-aware crit: a later action-die slot can hand this branch a
-    // smaller die (#873), on which a natural 20 is unrollable — mirror the
-    // faces-aware detection in processSpellCheck / the lib's castSpell.
     const dieFaces = roll.dice[0]?.faces || 20
     // The untrained d10 (#969) does not crit on its top face. A different
     // die picked in the dialog, or a GM force-crit, still does.
     const untrainedDieRolled = resolved.untrained && !options.forceCrit &&
       dieFaces === parseInt(UNTRAINED_SKILL_DIE.split('d')[1])
-    let crit = naturalRoll === dieFaces && this.type === 'Player' && !untrainedDieRolled
-    const actorLevel = parseInt(this.system.details?.level?.value || 0, 10) || 0
 
     // Casting mode + disapproval auto-failure, resolved BEFORE the table
     // lookup so the card agrees with the mechanics. Spell-like skills carry
@@ -526,15 +520,14 @@ export const RollsSkillMixin = (Base) => class extends Base {
       castingMode = 'cleric'
     }
 
-    // DCC RAW: any natural roll within a cleric's disapproval range
-    // automatically fails, even when the total would succeed (#874). These
-    // skill-table checks ARE spell checks per RAW, so the same rule applies:
-    // failure row, banner, no crit. Natural 1 stays a fumble.
-    const disapprovalRange = parseInt(this.system.class?.disapproval, 10) || 1
-    const disapprovalFailure = castingMode === 'cleric' && !fumble && rollTriggersDisapproval(naturalRoll, disapprovalRange)
-    if (disapprovalFailure) {
-      crit = false
-    }
+    const { crit, fumble, disapprovalFailure } = classifySpellCheck({
+      actor: this,
+      naturalRoll,
+      dieFaces,
+      diceCount: rolledDiceCount(roll.dice[0]),
+      castingMode,
+      canCrit: !untrainedDieRolled
+    })
 
     const flavor = `${game.i18n.localize(skill.label)}${abilityLabel}`
 
@@ -543,18 +536,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
     let tableResult = null
 
     if (skillTable) {
-      if (fumble || disapprovalFailure) {
-        tableResult = skillTable.getResultsForRoll(1)
-      } else if (crit) {
-        const critRoll = roll.total + actorLevel
-        tableResult = skillTable.getResultsForRoll(critRoll)
-        roll.terms.push(new foundry.dice.terms.OperatorTerm({ operator: '+' }))
-        roll.terms.push(new foundry.dice.terms.NumericTerm({ number: actorLevel }))
-        roll._formula += ` + ${actorLevel}`
-        roll._total += actorLevel
-      } else {
-        tableResult = skillTable.getResultsForRoll(roll.total)
-      }
+      tableResult = drawSpellResult({ actor: this, roll, rollTable: skillTable, crit, fumble, disapprovalFailure })
 
       // Built-in cleric Lay on Hands carries an optional Spell
       // Manifestation on the actor skill (no spell item) — surface it in
@@ -583,18 +565,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
       // processSpellCheck branch. `level` for the threshold defaults
       // to 1 (skill items typically don't carry a spell level).
       const noTableSuccess = spellCheckSucceeded({ total: roll.total, level: skillItem?.system?.level })
-      let spellResultHtml
-      if (fumble) {
-        spellResultHtml = `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckFumbleNoTable')}</p>`
-      } else if (disapprovalFailure) {
-        spellResultHtml = `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckDisapprovalFailure')}</p>`
-      } else if (crit) {
-        spellResultHtml = `<p class="emote-alert critical">${game.i18n.localize('DCC.SpellCheckCritNoTable')}</p>`
-      } else if (noTableSuccess) {
-        spellResultHtml = `<p class="emote-alert critical">${game.i18n.localize('DCC.SpellCheckSuccessNoTable')}</p>`
-      } else {
-        spellResultHtml = `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckFailureNoTable')}</p>`
-      }
+      const spellResultHtml = spellVerdictHtml({ crit, fumble, disapprovalFailure, success: noTableSuccess })
 
       const flags = {
         'dcc.RollType': 'SpellCheck',
@@ -637,25 +608,9 @@ export const RollsSkillMixin = (Base) => class extends Base {
     // casting-mode branches because the `dcc.afterSpellCheckResult` payload
     // below reports `success` for every skill-table check, not just
     // spell-like ones.
-    let success = spellCheckSucceeded({ total: roll.total, level: skillItem?.system?.level, fumble, disapprovalFailure })
+    const success = spellCheckSucceeded({ total: roll.total, level: skillItem?.system?.level, fumble, disapprovalFailure })
 
-    if (castingMode === 'wizard') {
-      if (game.settings.get('dcc', 'automateWizardSpellLoss') && !success) {
-        await this.loseSpell(skillItem, followUp)
-      }
-    } else if (castingMode === 'cleric') {
-      if (game.settings.get('dcc', 'automateClericDisapproval')) {
-        // A natural roll inside the disapproval range triggers disapproval
-        // (nat 1 fumbles land here too — 1 is always inside the range)
-        if (rollTriggersDisapproval(naturalRoll, disapprovalRange)) {
-          await this.rollDisapproval(naturalRoll, { disapprovalRange, ...followUp })
-          success = false
-        }
-        if (!success && disapprovalIncreasesOnFailure(this)) {
-          await this.applyDisapproval(1, followUp)
-        }
-      }
-    }
+    await applySpellCheckConsequences({ actor: this, item: skillItem, castingMode, naturalRoll, fumble, success, messageMode })
 
     // Post-result extension point, fired for every skill-table / disapproval-
     // range check. Legacy routed these through `processSpellCheck`, which

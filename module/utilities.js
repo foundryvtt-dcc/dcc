@@ -294,6 +294,24 @@ export function addDamageFlavorToRolls (text) {
 }
 
 /**
+ * The rows of a RollTable matching a total. A total off either end of the
+ * table reads the end row, where Foundry's own lookup finds nothing.
+ * @param {RollTable} table
+ * @param {number} total
+ * @returns {TableResult[]}
+ */
+export function getTableRowsForTotal (table, total) {
+  const rows = table.getResultsForRoll(total)
+  if (rows.length) return rows
+  const ranges = Array.from(table.results?.values?.() ?? [], r => r.range).filter(Array.isArray)
+  if (!ranges.length) return rows
+  const low = Math.min(...ranges.map(r => r[0]))
+  const high = Math.max(...ranges.map(r => r[1]))
+  const nearest = Math.min(high, Math.max(low, total))
+  return nearest === total ? rows : table.getResultsForRoll(nearest)
+}
+
+/**
  * Draw a result from the crit table
  * @param roll - roll instance to use
  * @param critTableName - name of the crit table - like 'Crit Table III' -- might be localized, e.g. "Table d'critique III"
@@ -339,13 +357,9 @@ export async function getCritTableResult (roll, critTableName) {
   }
 
   if (critTable) {
-    let critResult = critTable.getResultsForRoll(roll.total)
-    // A total below the table's lowest row reads that row (Crit Table I starts
-    // at 0, so a 0-level or wizard crit with a Luck penalty can roll under it)
-    if (!critResult.length && critTable.results?.size) {
-      const lowest = Math.min(...Array.from(critTable.results.values(), r => r.range[0]))
-      if (roll.total < lowest) critResult = critTable.getResultsForRoll(lowest)
-    }
+    // A Luck penalty can take a 0-level or wizard crit under Crit Table I's
+    // first row (0), which then reads that row
+    const critResult = getTableRowsForTotal(critTable, roll.total)
     return critResult[0] || 'Unable to find crit result'
   }
 }

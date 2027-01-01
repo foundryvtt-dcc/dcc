@@ -1,4 +1,4 @@
-/* global ChatMessage, foundry, game, Hooks, Roll */
+/* global ChatMessage, game, Hooks, Roll */
 
 /**
  * `processSpellCheck` extracted from `module/dcc.js`.
@@ -9,12 +9,10 @@
  *
  * #923 took the core spell-check path off it: `DCCItem.rollSpellCheck` is now a
  * forwarder onto `DCCActor.rollSpellCheck`, whose adapter terminals render the
- * results table themselves. Nothing in this system calls it any more — the
- * skill-table spell-check branch in `actor/rolls-skill-mixin.mjs` goes through
- * `_skillTableViaAdapter` and only mirrors the rules below in comments. It stays
+ * results table themselves. Nothing in this system calls it any more. It stays
  * for the sibling content modules that still call it directly (XCC's class
- * sheets, `xcc-actor-sheet.js`), so treat every rule here as live behavior for
- * them even though core no longer exercises it.
+ * sheets, `xcc-actor-sheet.js`). The verdict, table row and failure automation
+ * come from `spell-outcome.mjs`, which the core paths use too (#980).
  *
  * Originally a pure (byte-identical) extraction of the inline definition;
  * since extended with the explicit `castingMode` override (issue #375).
@@ -22,19 +20,16 @@
  * `game.dcc.FleetingLuck` rather than importing those modules directly,
  * mirroring how `module/actor.js`'s spell-check paths already invoke
  * them; keeps the init-time `game.dcc` registration order unchanged.
- * (`actionDiceLineHtml` and the lib's `rollTriggersDisapproval` are the
- * direct imports — pure functions with no init-time side effects, so they
- * carry no ordering risk.)
  */
 
 import { actionDiceLineHtml } from './adapter/chat-renderer.mjs'
 import { isPatronSpellItem, loadPatronTaintTable } from './adapter/spell-input.mjs'
-import { applyPatronTaintAcquisition, isSpellCheckCritical, isSpellCheckFumble, rollPatronTaintChanceCheck, rollTriggersDisapproval } from './vendor/dcc-core-lib/index.js'
+import { applyPatronTaintAcquisition, rollPatronTaintChanceCheck } from './vendor/dcc-core-lib/index.js'
 import { spellCheckSucceeded } from './spell-check-success.mjs'
 import { applyForceCritToFoundryRoll, rolledDiceCount } from './actor/force-crit.mjs'
 import { buildSpellFumbleFlag } from './spell-fumble.mjs'
 import { getClassTrait } from './extension-api.mjs'
-import { disapprovalIncreasesOnFailure } from './adapter/disapproval-traits.mjs'
+import { applySpellCheckConsequences, classifySpellCheck, drawSpellResult, spellVerdictHtml } from './spell-outcome.mjs'
 
 /**
  * Roll a patron-based cast's patron taint check and persist the new chance
@@ -130,8 +125,6 @@ export async function processSpellCheck (actor, spellData) {
   // API — render byte-identically to before.
   const actionDiceChatLine = spellData.actionDiceChatLine || ''
 
-  let crit = false
-  let fumble = false
   let result = null
 
   // Make sure we evaluate the roll
@@ -174,59 +167,17 @@ export async function processSpellCheck (actor, spellData) {
   }
 
   try {
-    // Detect fumbles and crits before applying to table.
-    //
-    // The crit threshold follows the die actually rolled rather than a
-    // hardcoded 20. The multiple-action-dice override can hand this path a
-    // smaller action die (a wizard's spells-only d14), and a custom action die
-    // can be any size — on either, a natural 20 is unrollable, so a hardcoded
-    // 20 made a crit impossible while the natural-1 fumble got *more* likely.
-    // This matches the lib's own spell-check rule
-    // (`isSpellCheckCritical` in vendor/dcc-core-lib/spells/cast.js),
-    // which the adapter-routed actor path already uses, and the crit/fumble
-    // realignment docs/dev/MULTIPLE_ACTION_DICE_DESIGN.md requires of an
-    // override die. Unchanged for every d20 caller.
-    if (roll.dice.length > 0) {
-      const dieFaces = roll.dice[0].faces || 20
-      if (isSpellCheckFumble(naturalRoll, diceCount)) {
-        fumble = true
-      } else if (isSpellCheckCritical(naturalRoll, dieFaces, diceCount)) {
-        if (actor.type === 'Player') {
-          crit = true
-        }
-      }
-    }
-
-    // DCC RAW (core rulebook p. 30, cleric magic): "any natural roll within
-    // that range automatically fails ... even though a roll of 13 would
-    // normally mean success". So a cleric whose natural roll lands inside the
-    // disapproval range fails outright — the card must show the failure row,
-    // not the success row the total would otherwise buy (#874). The chat
-    // highlight already paints the total red for these rolls (the die's
-    // `lowerThreshold` is the disapproval range); this makes the card body
-    // agree with it. Natural 1 stays a fumble; a would-be crit inside the
-    // range is still an automatic failure.
-    const disapprovalRange = parseInt(actor.system.class?.disapproval, 10) || 1
-    const disapprovalFailure = castingMode === 'cleric' && !fumble && rollTriggersDisapproval(naturalRoll, disapprovalRange)
-    if (disapprovalFailure) {
-      crit = false
-    }
+    const { crit, fumble, disapprovalFailure } = classifySpellCheck({
+      actor,
+      naturalRoll,
+      dieFaces: roll.dice[0].faces || 20,
+      diceCount,
+      castingMode
+    })
 
     // Apply the roll to the table if present
     if (rollTable) {
-      result = rollTable.getResultsForRoll(roll.total)
-
-      if (fumble || disapprovalFailure) {
-        result = rollTable.getResultsForRoll(1)
-      } else if (crit) {
-        const levelValue = parseInt(actor.system.details.level.value)
-        const critRoll = roll.total + levelValue
-        result = rollTable.getResultsForRoll(critRoll)
-        roll.terms.push(new foundry.dice.terms.OperatorTerm({ operator: '+' }))
-        roll.terms.push(new foundry.dice.terms.NumericTerm({ number: levelValue }))
-        roll._formula += ` + ${levelValue}`
-        roll._total += levelValue
-      }
+      result = drawSpellResult({ actor, roll, rollTable, crit, fumble, disapprovalFailure })
 
       const spellResultOptions = { crit, fumble, disapprovalFailure, item, patronTaint, actionDiceChatLine }
       const messageData = {}
@@ -253,21 +204,10 @@ export async function processSpellCheck (actor, spellData) {
       }
 
       // Build the spell result indicator for pass/fail display
-      // The fumble / disapproval branches below take precedence, so only the
+      // A fumble or disapproval failure takes precedence, so only the
       // threshold matters here.
       const noTableSuccess = spellCheckSucceeded({ total: roll.total, level: item?.system?.level })
-      let spellResultHtml = ''
-      if (fumble) {
-        spellResultHtml = `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckFumbleNoTable')}</p>`
-      } else if (disapprovalFailure) {
-        spellResultHtml = `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckDisapprovalFailure')}</p>`
-      } else if (crit) {
-        spellResultHtml = `<p class="emote-alert critical">${game.i18n.localize('DCC.SpellCheckCritNoTable')}</p>`
-      } else if (noTableSuccess) {
-        spellResultHtml = `<p class="emote-alert critical">${game.i18n.localize('DCC.SpellCheckSuccessNoTable')}</p>`
-      } else {
-        spellResultHtml = `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckFailureNoTable')}</p>`
-      }
+      const spellResultHtml = spellVerdictHtml({ crit, fumble, disapprovalFailure, success: noTableSuccess })
 
       // Generate flags for the roll
       const flags = {
@@ -297,39 +237,9 @@ export async function processSpellCheck (actor, spellData) {
 
     // Threshold 10 + spell level × 2; a fumble or a natural inside the
     // disapproval range fails regardless of the total (see `spellCheckSucceeded`).
-    let success = spellCheckSucceeded({ total: roll.total, level: item?.system?.level, fumble, disapprovalFailure })
+    const success = spellCheckSucceeded({ total: roll.total, level: item?.system?.level, fumble, disapprovalFailure })
 
-    // Handle spell failure based on casting mode
-    if (castingMode === 'wizard') {
-      // Check if automation is enabled for Wizard spells
-      const automate = game.settings.get('dcc', 'automateWizardSpellLoss')
-
-      // Check for failed casting
-      if (automate && !success) {
-        // Lose the spell
-        await actor.loseSpell(item)
-      }
-    } else if (castingMode === 'cleric') {
-      // Check if automation is enabled for Cleric spells
-      const automate = game.settings.get('dcc', 'automateClericDisapproval')
-
-      // Check if our natural roll was inside the disapproval range
-      // A fumble on several dice totals more than 1 but counts as a natural 1
-      const disapprovalRoll = fumble ? 1 : naturalRoll
-      if (automate && rollTriggersDisapproval(disapprovalRoll, disapprovalRange)) {
-        // Trigger disapproval
-        await actor.rollDisapproval(disapprovalRoll, { disapprovalRange })
-
-        // This is an automatic failure!
-        success = false
-      }
-
-      // Check for a failure to cast
-      if (automate && !success && disapprovalIncreasesOnFailure(actor)) {
-        // Add a point of disapproval
-        await actor.applyDisapproval()
-      }
-    }
+    await applySpellCheckConsequences({ actor, item, castingMode, naturalRoll, fumble, success })
 
     // Store the roll result in the item for display on the spells tab.
     // Spell-like skill items update their own lastResult in the skill-roll

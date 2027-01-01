@@ -32,7 +32,7 @@
 
 import { loadPatronTaintTable } from './adapter/spell-input.mjs'
 import { applyPatronTaintAcquisition } from './vendor/dcc-core-lib/index.js'
-import { findPackEntryByName, findRollTableByName, getNameCandidates } from './utilities.js'
+import { findPackEntryByName, findRollTableByName, getNameCandidates, getTableRowsForTotal } from './utilities.js'
 
 const DEFAULT_SIDE_EFFECTS_PACK = 'dcc-core-book.dcc-core-spell-side-effect-tables'
 
@@ -351,13 +351,10 @@ function followUpChatData (source, actor) {
  * @returns {Promise<{roll: Roll, result: TableResult|null}>}
  */
 async function rollOnTable (table, formula) {
-  const ranges = [...(table.results ?? [])].map(r => r.range).filter(Array.isArray)
-  const low = Math.min(...ranges.map(r => r[0]))
-  const high = Math.max(...ranges.map(r => r[1]))
+  const high = Math.max(...[...(table.results ?? [])].map(r => r.range?.[1] ?? -Infinity))
   const roll = new Roll(formula || table.formula || `1d${Number.isFinite(high) ? high : 6}`)
   await roll.evaluate()
-  const lookup = ranges.length ? Math.min(high, Math.max(low, roll.total)) : roll.total
-  return { roll, result: table.getResultsForRoll(lookup)?.[0] ?? null }
+  return { roll, result: getTableRowsForTotal(table, roll.total)[0] ?? null }
 }
 
 /**

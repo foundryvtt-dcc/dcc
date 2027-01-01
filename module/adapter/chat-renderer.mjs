@@ -1,4 +1,4 @@
-/* global ChatMessage, Roll, foundry, game */
+/* global ChatMessage, Roll, game */
 
 /**
  * Renders dcc-core-lib result objects into Foundry ChatMessages.
@@ -20,6 +20,7 @@
 import { formatMercurialDescriptionHTML } from '../utilities.js'
 import { applyOpposedCheckFlag } from '../opposed-check.mjs'
 import { buildSpellFumbleFlag } from '../spell-fumble.mjs'
+import { drawSpellResult, spellVerdictHtml } from '../spell-outcome.mjs'
 
 /**
  * Build the shared `dcc.libResult` flag payload from a lib result.
@@ -825,14 +826,8 @@ export async function renderSpellCheck ({
 }
 
 /**
- * Render a spell check that has a results table, mirroring the row-lookup
- * rules `processSpellCheck` applies (`module/spell-check-processor.mjs`):
- *
- *   - a fumble, or a cleric natural inside the disapproval range (#874),
- *     draws row 1 regardless of the rolled total;
- *   - a critical looks the row up at total + caster level, and the bump is
- *     pushed onto the roll so the card shows the arithmetic it used;
- *   - everything else draws on the rolled total.
+ * Render a spell check that has a results table. `drawSpellResult` picks the
+ * row, by the rules every spell-check path shares.
  *
  * The crit/fumble/auto-fail flags come off the lib result rather than being
  * re-derived here, so the row and the lib's own classification agree.
@@ -847,19 +842,7 @@ async function renderSpellResultTable ({ actor, spellItem, flavor, result, found
   const fumble = !!result.fumble
   const disapprovalFailure = !!result.disapprovalAutoFail
 
-  let drawn
-  if (fumble || disapprovalFailure) {
-    drawn = rollTable.getResultsForRoll(1)
-  } else if (crit) {
-    const level = parseInt(actor?.system?.details?.level?.value) || 0
-    drawn = rollTable.getResultsForRoll(foundryRoll.total + level)
-    foundryRoll.terms.push(new foundry.dice.terms.OperatorTerm({ operator: '+' }))
-    foundryRoll.terms.push(new foundry.dice.terms.NumericTerm({ number: level }))
-    foundryRoll._formula += ` + ${level}`
-    foundryRoll._total += level
-  } else {
-    drawn = rollTable.getResultsForRoll(foundryRoll.total)
-  }
+  const drawn = drawSpellResult({ actor, roll: foundryRoll, rollTable, crit, fumble, disapprovalFailure })
 
   // Wizard / elf natural 1: offer the misfire, corruption and patron taint
   // rolls the drawn row can call for (#965).
@@ -885,35 +868,20 @@ async function renderSpellResultTable ({ actor, spellItem, flavor, result, found
 }
 
 /**
- * Build the inline pass/fail/crit/fumble HTML for naked spell checks.
- * Mirrors the four `DCC.SpellCheck*NoTable` strings the legacy
- * `processSpellCheck` emits for item-less casts. The lib's tier
- * classification drives the verdict (tier from the default ladder
- * inside `determineSpellResult`); crit/fumble override the tier-based
- * pick.
+ * Build the inline pass/fail/crit/fumble HTML for a spell check with no
+ * results table, from the lib's verdict. Any tier above 'failure' / 'lost' is
+ * a success: the lib's default tier ladder fails any total under the
+ * spell-level threshold (`getSpellCheckThreshold`, 10 + 2 × level), the same
+ * boundary as `spellCheckSucceeded` (#979).
  */
 function buildNakedSpellResultHtml (result) {
-  if (result.fumble) {
-    return `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckFumbleNoTable')}</p>`
-  }
-  // Natural roll inside the cleric's disapproval range — an automatic
-  // failure per RAW even when the total would succeed (#874). The lib
-  // already forced the tier to the failure row; say why.
-  if (result.disapprovalAutoFail) {
-    return `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckDisapprovalFailure')}</p>`
-  }
-  if (result.critical) {
-    return `<p class="emote-alert critical">${game.i18n.localize('DCC.SpellCheckCritNoTable')}</p>`
-  }
-  // Any tier above 'failure' / 'lost' is treated as success. The lib's
-  // default tier ladder fails any total under the spell-level threshold
-  // (`getSpellCheckThreshold`, 10 + 2 × level), so this is the same
-  // boundary as `processSpellCheck` for every spell level (#979).
   const successTiers = ['success', 'success-minor', 'success-major', 'success-critical']
-  if (result.tier && successTiers.includes(result.tier)) {
-    return `<p class="emote-alert critical">${game.i18n.localize('DCC.SpellCheckSuccessNoTable')}</p>`
-  }
-  return `<p class="emote-alert fumble">${game.i18n.localize('DCC.SpellCheckFailureNoTable')}</p>`
+  return spellVerdictHtml({
+    crit: !!result.critical,
+    fumble: !!result.fumble,
+    disapprovalFailure: !!result.disapprovalAutoFail,
+    success: successTiers.includes(result.tier)
+  })
 }
 
 /**

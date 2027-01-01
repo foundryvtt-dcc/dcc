@@ -187,3 +187,20 @@ describe('processChatMessage navigation wiring', () => {
     expect(down.addEventListener).toHaveBeenCalledWith('click', expect.any(Function))
   })
 })
+
+test('shifting past the first row leaves the card alone (#980)', async () => {
+  globalThis.game.tables = {
+    get: () => ({
+      results: { get: () => ({ range: [1, 11] }) },
+      getResultsForRoll: () => []
+    })
+  }
+  const attributes = { 'data-table-id': 't1', 'data-result-id': 'r1' }
+  const node = { getAttribute: name => attributes[name] ?? null }
+  node.parentElement = node
+  const message = { content: '', update: vi.fn(), getFlag: () => null }
+
+  await SpellResult._adjustResult.call(message, { target: node }, -1)
+
+  expect(message.update).not.toHaveBeenCalled()
+})

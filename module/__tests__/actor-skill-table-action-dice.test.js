@@ -335,3 +335,25 @@ test('an untrained spell-like skill does not crit on a natural 10 (#969)', async
   game.dcc.getSkillTable.mockResolvedValue(null)
   global.itemTypesMock.mockReset()
 })
+
+test('a 12 on 2d12 is not a crit (#980)', async () => {
+  game.dcc.getSkillTable.mockResolvedValue({ getResultsForRoll: () => [{ text: 'row' }] })
+  const spellResult = installSpellResultMock()
+  dccRollCreateRollMock.mockImplementationOnce(() => ({
+    _evaluated: true,
+    total: 12,
+    dice: [{ total: 12, faces: 12, options: {}, results: [{ result: 5, active: true }, { result: 7, active: true }] }],
+    terms: [],
+    evaluate: vi.fn()
+  }))
+
+  const actor = makeClericActor({ overrideDie: '2d12' })
+  actor.type = 'Player'
+  actor.system.details.xp = { value: 0 }
+  await actor.rollSkillCheck('layOnHands')
+
+  expect(spellResult.addChatMessage.mock.calls[0][3].crit).toBe(false)
+
+  spellResult.restore()
+  game.dcc.getSkillTable.mockResolvedValue(null)
+})

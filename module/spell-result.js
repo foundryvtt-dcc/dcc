@@ -181,6 +181,8 @@ class SpellResult {
       const entry = rollTable.results.get(resultId)
       const newResultRoll = (direction > 0) ? (entry.range[1]) + 1 : (entry.range[0] - 1)
       const newResult = rollTable.getResultsForRoll(newResultRoll)[0]
+      // Already on the table's first or last row
+      if (!newResult) return
       // Carry the "Action N of M" line through the re-render — it lives in
       // the card HTML, not the flags, so recover it from the current content.
       const actionDiceChatLine = (this.content || '').match(/<div class="dcc-action-dice-line">([^<]*)<\/div>/)?.[1] ?? ''
@@ -205,7 +207,7 @@ class SpellResult {
 
       // Update the spell item's lastResult if this message is for a specific spell
       const spellId = this.getFlag('dcc', 'ItemId')
-      if (spellId && newResult) {
+      if (spellId) {
         // Get the actor from the message speaker
         const actorId = this.speaker?.actor
         if (actorId) {

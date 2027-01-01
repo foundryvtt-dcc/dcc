@@ -10,6 +10,7 @@ import {
   rollTriggersDisapproval
 } from '../vendor/dcc-core-lib/index.js'
 import { spellCheckSucceeded } from '../spell-check-success.mjs'
+import { applySpellCheckConsequences } from '../spell-outcome.mjs'
 import { applySpellburn, scoresFromBurnAmounts, spellburnCommitmentFor, spellburnDescriptor } from '../spellburn.mjs'
 import { renderSpellCheck, renderMercurialEffect } from '../adapter/chat-renderer.mjs'
 import { buildSpellCastInput, buildSpellCheckArgs, loadDisapprovalTable, loadMercurialMagicTable, loadPatronTaintTable, loadSpellResultsTable, spellActionDice } from '../adapter/spell-input.mjs'
@@ -779,22 +780,10 @@ export const RollsSpellMixin = (Base) => class extends Base {
       actionDiceChatLine
     })
 
-    // Cleric disapproval: legacy parity. When natural is in the
-    // disapproval range and automation is enabled, draw the
-    // disapproval table + emit chat. Failed casts increment the
-    // disapproval range via `applyDisapproval`.
     const success = this._spellCheckSucceeded(null, foundryRoll, result)
-    if (isIdolMagic && game.settings.get('dcc', 'automateClericDisapproval')) {
-      const disapprovalRange = parseInt(this.system.class?.disapproval || 1, 10) || 1
-      // A fumble on several dice totals more than 1 but counts as a natural 1
-      const disapprovalRoll = result.fumble ? 1 : natural
-      const inRange = rollTriggersDisapproval(disapprovalRoll, disapprovalRange)
-      if (inRange) {
-        await this.rollDisapproval(disapprovalRoll, { disapprovalRange })
-      }
-      if (!success && disapprovalIncreasesOnFailure(this)) {
-        await this.applyDisapproval()
-      }
+    // A naked wizard check has no spell to lose
+    if (isIdolMagic) {
+      await applySpellCheckConsequences({ actor: this, castingMode: 'cleric', naturalRoll: natural, fumble: !!result.fumble, success })
     }
 
     // Post-result seam parity with the legacy `processSpellCheck` path
