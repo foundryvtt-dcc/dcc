@@ -1030,6 +1030,13 @@ describe('Utilities', () => {
       expect(result).toEqual({ text: 'Fumble result' })
     })
 
+    it('reads the lowest row when good Luck takes the total below the table (#985)', async () => {
+      mockRoll.total = -1
+      mockTable.results = new Map([['a', { range: [0, 0] }], ['b', { range: [1, 1] }]])
+      mockTable.getResultsForRoll = vi.fn((total) => total === 0 ? [{ text: 'Lowest row' }] : [])
+      expect(await getFumbleTableResult(mockRoll)).toEqual({ text: 'Lowest row' })
+    })
+
     it('draws from a weapon fumble table override in the world or a compendium, else the PC table (#1110)', async () => {
       const worldOverride = { name: 'Firearm Fumbles', getResultsForRoll: vi.fn().mockReturnValue([{ text: 'Jam' }]) }
       global.game.tables.find.mockImplementation((fn) => [worldOverride].find(fn) ?? null)

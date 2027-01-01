@@ -1,6 +1,6 @@
 /* global CONFIG, game, Hooks, Roll, ChatMessage, ui, foundry */
 
-import { ensurePlus, getCritTableResult, getCritTableLink, getFumbleTableResult, getNPCFumbleTableResult, getFumbleTableNameFromCritTableName, findRollTableByName, addDamageFlavorToRolls, substituteDeedDieResult } from '../utilities.js'
+import { ensurePlus, getCritTableResult, getCritTableLink, getFumbleTableResult, getNPCFumbleTableResult, getFumbleTableNameFromCritTableName, findRollTableByName, getTableRowsForTotal, addDamageFlavorToRolls, substituteDeedDieResult } from '../utilities.js'
 import {
   makeAttackRoll as libMakeAttackRoll,
   rollDamage as libRollDamage,
@@ -323,12 +323,7 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     let critTableLookupHint = '' // Set when no crit table is available (look-it-up prompt)
     let critRollTotal = null
     const luckMod = ensurePlus(this.system.abilities.lck.mod)
-    // Monster crit vs a PC: a defending PC's Luck always alters the monster's
-    // crit (RAW). Only when this actor is an NPC, the rule's automation is on,
-    // and dcc-qol isn't driving combat. 0 (no PC target) is a no-op.
-    const defenderLuckMod = (this.isNPC && !qolHandlingCombat() && game.settings.get('dcc', 'playerLuckVsMonsterCrits'))
-      ? (highestPcTargetLuckMod(options.targets) ?? 0)
-      : 0
+    const defenderLuckMod = this._defenderLuckMod(options.targets)
     if (attackRollResult.crit) {
       const critDispatch = await this._rollCritical(weapon, {
         automate: automateDamageFumblesCrits,
@@ -1399,14 +1394,15 @@ export const RollsWeaponMixin = (Base) => class extends Base {
     })
     const libResult = libRollFumble(fumbleInput, () => naturalFumble)
 
-    warnIfDivergent('rollFumble', fumbleRoll.total, libResult.total, { weapon: weapon?.name })
+    // The lib floors a fumble at 0; the table lookup reads the lowest row.
+    warnIfDivergent('rollFumble', Math.max(0, fumbleRoll.total), libResult.total, { weapon: weapon?.name })
 
     let isNPCFumble = false
     let fumbleResultObj
     if (overrideTable) {
-      // A custom table may not cover every total (Luck, adjustments, the NPC
-      // die): keep the table's name on the card and say there's no result.
-      fumbleResultObj = overrideTable.getResultsForRoll(fumbleRoll.total)[0] ||
+      // A total past either end of a custom table reads its end row. One in a
+      // gap has no result: keep the table's name on the card and say so.
+      fumbleResultObj = getTableRowsForTotal(overrideTable, fumbleRoll.total)[0] ||
         { parent: overrideTable, description: game.i18n.format('DCC.FumbleNoResult', { total: fumbleRoll.total }) }
     } else if (this.isPC || !useNPCFumbles) {
       fumbleResultObj = await getFumbleTableResult(fumbleRoll)
@@ -1443,6 +1439,20 @@ export const RollsWeaponMixin = (Base) => class extends Base {
   }
 
   /**
+   * The defending PC's Luck modifier against this monster's critical hit, which
+   * always alters the crit (RAW). Only when this actor is an NPC, the rule's
+   * automation is on, and dcc-qol isn't driving combat.
+   *
+   * @param {Iterable<{actor?: object}>} targets - the targeted tokens
+   * @returns {number} the highest targeted PC's Luck modifier, or 0
+   * @private
+   */
+  _defenderLuckMod (targets) {
+    if (!this.isNPC || qolHandlingCombat() || !game.settings.get('dcc', 'playerLuckVsMonsterCrits')) return 0
+    return highestPcTargetLuckMod(targets) ?? 0
+  }
+
+  /**
    * Roll a Critical Hit
    * Called from sheet and macros
    * @param {Object} options     Options which configure how attacks are rolled E.g. Backstab
@@ -1460,6 +1470,16 @@ export const RollsWeaponMixin = (Base) => class extends Base {
         formula: ensurePlus(this.system.abilities.lck.mod)
       }
     ]
+    const defenderLuckMod = this._defenderLuckMod(game.user.targets)
+    if (defenderLuckMod) {
+      const defenderLuckLabel = game.i18n.localize('DCC.TargetLuck')
+      terms.push({
+        type: 'Modifier',
+        label: defenderLuckLabel,
+        formula: ensurePlus((-defenderLuckMod).toString()),
+        flavor: defenderLuckLabel
+      })
+    }
     // Extra crit adjustment from Active Effects (#1079, e.g. Warrior's Arm)
     const critAdjustment = parseInt(this.system.attributes.critical?.otherMod) || 0
     if (critAdjustment) {

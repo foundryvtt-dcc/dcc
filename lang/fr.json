@@ -386,6 +386,7 @@
   "DCC.FallNoDamage": "{name} tombe de {distance}' et ne subit aucun dégât.",
   "DCC.FallTitle": "Chute : {name}",
   "DCC.HazardTakeDamage": "Subir {damage} points de dégâts",
+  "DCC.TargetLuck": "Chance de la cible",
   "DCC.Withdraw": "Se retirer",
   "DCC.WithdrawAttackNote": "Attaque gratuite : {name} se retire de la mêlée.",
   "DCC.WithdrawAttackTaken": "{name} a déjà effectué cette attaque gratuite.",

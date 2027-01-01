@@ -425,6 +425,7 @@
   "DCC.FallNoDamage": "{name} cade per {distance}' e non subisce danni.",
   "DCC.FallTitle": "Caduta: {name}",
   "DCC.HazardTakeDamage": "Subisci {damage} danni",
+  "DCC.TargetLuck": "Fortuna del bersaglio",
   "DCC.Withdraw": "Ritirata",
   "DCC.WithdrawAttackNote": "Attacco gratuito: {name} si ritira dalla mischia.",
   "DCC.WithdrawAttackTaken": "{name} ha già effettuato questo attacco gratuito.",

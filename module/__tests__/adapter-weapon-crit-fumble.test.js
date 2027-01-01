@@ -38,6 +38,7 @@ import { getCritTableResult, findRollTableByName, getNPCFumbleTableResult } from
 import { logDispatch } from '../adapter/debug.mjs'
 
 vi.mock('../actor-level-change.js')
+vi.mock('../integrations.mjs', () => ({ qolHandlingCombat: vi.fn(() => false) }))
 
 vi.mock('../adapter/debug.mjs', () => ({
   logDispatch: vi.fn(),
@@ -486,4 +487,29 @@ test('fumble adjustment lowers a PC fumble, but NPC fumble tables ignore it and 
   expect(pcResult.libFumbleResult.total).toBe(2) // natural 6 - luck 2 - adjustment 2
   expect(npcResult.fumbleRollFormula).toBe('1d10')
   expect(npcResult.libFumbleResult.total).toBe(6) // flat NPC table die: no Luck, no adjustment
+})
+
+test('the sheet crit die subtracts a targeted PC\'s Luck from a monster\'s crit (#985)', async () => {
+  const settings = gameSettingsGetMock.getMockImplementation()
+  gameSettingsGetMock.mockImplementation((module, key) => key === 'playerLuckVsMonsterCrits' ? true : settings?.(module, key))
+  const termsRolled = []
+  const restoreRoll = withSyncCreateRoll((terms) => {
+    termsRolled.push(terms)
+    return makeStubRoll()
+  })
+  const targets = game.user.targets
+  game.user.targets = new Set([{ actor: { type: 'Player', system: { abilities: { lck: { mod: '+2' } } } } }])
+  try {
+    const actor = new DCCActor()
+    for (const isNPC of [true, false]) {
+      actor.isNPC = isNPC
+      await actor.rollCritical()
+    }
+  } finally {
+    game.user.targets = targets
+    restoreRoll()
+    gameSettingsGetMock.mockImplementation(settings)
+  }
+  const targetLuck = termsRolled.map(terms => terms.find(t => t.label === game.i18n.localize('DCC.TargetLuck'))?.formula)
+  expect(targetLuck).toEqual(['-2', undefined])
 })

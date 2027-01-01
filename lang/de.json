@@ -425,6 +425,7 @@
   "DCC.FallNoDamage": "{name} stürzt {distance}' tief und erleidet keinen Schaden.",
   "DCC.FallTitle": "Sturz: {name}",
   "DCC.HazardTakeDamage": "{damage} Schaden erleiden",
+  "DCC.TargetLuck": "Glück des Ziels",
   "DCC.Withdraw": "Rückzug",
   "DCC.WithdrawAttackNote": "Freier Angriff: {name} zieht sich aus dem Nahkampf zurück.",
   "DCC.WithdrawAttackTaken": "{name} hat diesen freien Angriff bereits ausgeführt.",

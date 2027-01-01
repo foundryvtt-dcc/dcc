@@ -425,6 +425,7 @@
   "DCC.FallNoDamage": "{name} spada z {distance}' i nie otrzymuje obrażeń.",
   "DCC.FallTitle": "Upadek: {name}",
   "DCC.HazardTakeDamage": "Otrzymaj {damage} obrażeń",
+  "DCC.TargetLuck": "Szczęście celu",
   "DCC.Withdraw": "Wycofanie",
   "DCC.WithdrawAttackNote": "Darmowy atak: {name} wycofuje się ze zwarcia.",
   "DCC.WithdrawAttackTaken": "Ten darmowy atak został już wykonany: {name}.",

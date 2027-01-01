@@ -401,6 +401,7 @@
   "DCC.FallNoDamage": "{name} falls {distance}' and takes no damage.",
   "DCC.FallTitle": "Fall: {name}",
   "DCC.HazardTakeDamage": "Take {damage} damage",
+  "DCC.TargetLuck": "Target's Luck",
   "DCC.Withdraw": "Withdraw",
   "DCC.WithdrawAttackNote": "Free attack: {name} is withdrawing from melee.",
   "DCC.WithdrawAttackTaken": "{name} has already made this free attack.",
