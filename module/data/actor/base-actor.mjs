@@ -4,6 +4,7 @@
  * Contains the common template fields shared by all actor types
  */
 import { AbilityField, CurrencyField, DiceField, SaveField, isValidDiceNotation, migrateFieldsToInteger } from '../fields/_module.mjs'
+import { EXTRA_MOVEMENT_MODES, migrateSpeed } from '../../movement-speeds.mjs'
 
 const { SchemaField, StringField, NumberField, ArrayField, HTMLField } = foundry.data.fields
 
@@ -62,11 +63,12 @@ export class BaseActorData extends foundry.abstract.TypeDataModel {
 
     // Convert numeric speed values to strings if needed (speed can include units like "30'")
     if (source.attributes?.speed) {
-      for (const key of ['value', 'base', 'swim', 'fly']) {
+      for (const key of ['value', 'base', ...EXTRA_MOVEMENT_MODES]) {
         if (source.attributes.speed[key] !== undefined && typeof source.attributes.speed[key] === 'number') {
           source.attributes.speed[key] = String(source.attributes.speed[key])
         }
       }
+      migrateSpeed(source.attributes.speed)
     }
 
     // Convert string level value to number if needed
@@ -214,12 +216,14 @@ export class BaseActorData extends foundry.abstract.TypeDataModel {
           })
         }),
         speed: new SchemaField({
-          value: new StringField({ initial: '30' }), // Can include units like "30'" or "25/50/100"
+          value: new StringField({ initial: '30' }), // Walking speed. Can include units like "30'" or "25/50/100"
           base: new StringField({ initial: '30' }), // Can include units
           otherMod: new NumberField({ initial: 0, integer: true }), // Manual flat modifier (e.g. lucky roll, class feature)
           special: new StringField({ initial: '' }),
           swim: new StringField({ initial: '' }), // Can include units
-          fly: new StringField({ initial: '' }) // Can include units
+          fly: new StringField({ initial: '' }), // Can include units
+          climb: new StringField({ initial: '' }), // Can include units
+          burrow: new StringField({ initial: '' }) // Can include units
         }),
         special: new SchemaField({
           value: new StringField({ initial: '' })

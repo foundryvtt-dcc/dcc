@@ -2,6 +2,7 @@
 
 import EntityImages from './entity-images.js'
 import DCC from './config.js'
+import { splitSpeedText } from './movement-speeds.mjs'
 import { getSingleActionDie } from './utilities.js'
 
 /**
@@ -141,13 +142,8 @@ async function parseNPC (npcString) {
   }
 
   /* Speed */
-  if (npc['attributes.speed.value'].includes('or')) {
-    // Parse all movement modes separated by 'or'
-    const movementModes = npc['attributes.speed.value'].split(/\s+or\s+/)
-    if (movementModes.length > 1) {
-      npc['attributes.speed.value'] = movementModes[0].trim()
-      npc['attributes.speed.other'] = movementModes.slice(1).join(' or ').trim()
-    }
+  for (const [key, text] of Object.entries(splitSpeedText(npc['attributes.speed.value']) ?? {})) {
+    npc[`attributes.speed.${key}`] = text
   }
 
   npc.attacks = _firstMatch(/.*Atk ?(.+?)[;.].*/, npcString) || ''

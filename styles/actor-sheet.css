@@ -204,6 +204,11 @@
     }
   }
 
+  .combat-basics .movement-note {
+    grid-column: span 3;
+    text-align: left;
+  }
+
   .combat-basics {
     align-items: center;
     /*

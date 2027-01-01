@@ -1566,6 +1566,7 @@ global.gameSettingsGetMock = vi.fn((module, key) => {
       case 'levelData':
         return 'dcc-core-book.dcc-level-data'
       case 'ownedTokenVision':
+      case 'movementRuler':
         return true
       case 'layOnHandsHealButton':
       case 'trackSubdualDamage':

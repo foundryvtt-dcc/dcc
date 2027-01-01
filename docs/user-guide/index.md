@@ -49,6 +49,7 @@ This is the documentation for the FoundryVTT Dungeon Crawl Classics (DCC) System
 * [Charging](Charging.md)
 * [Grappling](Grappling.md)
 * [Mounted Combat](Mounted-Combat.md)
+* [Movement Speeds](Movement-Speeds.md)
 * [Withdrawing from Melee](Withdrawing.md)
 * [Falling and Fire](Falling-and-Fire.md)
 * [Morale Checks](Morale-Checks.md)

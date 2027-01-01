@@ -145,7 +145,7 @@ describe('NPC Parser Comprehensive Tests', () => {
       it('should parse movement with multiple modes', async () => {
         const result = await parseNPCs('Test: Init +0; AC 10; HP 5; MV 30\' or fly 60\'; Act 1d20; SV Fort +0, Ref +0, Will +0; AL N.')
         expect(result[0]['attributes.speed.value']).toBe('30\'')
-        expect(result[0]['attributes.speed.other']).toBe('fly 60\'')
+        expect(result[0]['attributes.speed.fly']).toBe('60\'')
       })
 
       it('should handle movement as "none"', async () => {
@@ -160,9 +160,9 @@ describe('NPC Parser Comprehensive Tests', () => {
 
       it('should handle complex movement descriptions', async () => {
         const result = await parseNPCs('Test: Init +0; AC 10; HP 5; MV 25\' or climb 25\' or burrow 10\'; Act 1d20; SV Fort +0, Ref +0, Will +0; AL N.')
-        // Fixed: Parser now correctly handles all movement modes
         expect(result[0]['attributes.speed.value']).toBe('25\'')
-        expect(result[0]['attributes.speed.other']).toBe('climb 25\' or burrow 10\'')
+        expect(result[0]['attributes.speed.climb']).toBe('25\'')
+        expect(result[0]['attributes.speed.burrow']).toBe('10\'')
       })
     })
 

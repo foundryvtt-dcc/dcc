@@ -50,6 +50,7 @@ import { registerEarlySystemSettings } from './settings.js'
 import { registerJournalEnrichers } from './journal-enrichers.mjs'
 import { registerDCCSidebarTab } from './sidebar-tab.mjs'
 import { DeathClockTracker, registerDeathClockTracker } from './death-clock-tracker.mjs'
+import { registerTokenMovement } from './token-movement.mjs'
 import { registerTokenVision } from './token-vision.mjs'
 import { getMacroActor, getMacroOptions, rollDCCWeaponMacro } from './macros.mjs'
 import { processSpellCheck } from './spell-check-processor.mjs'
@@ -370,6 +371,7 @@ export async function onInit () {
   registerDCCSidebarTab()
   registerDeathClockTracker()
   registerTokenVision()
+  registerTokenMovement()
   registerJournalEnrichers()
   // Before the template await: a template-loading failure must not leave the
   // early settings unregistered while DCCToken (which reads one) is live.

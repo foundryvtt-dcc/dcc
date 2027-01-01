@@ -20,7 +20,8 @@
  */
 
 import EntityImages from '../entity-images.js'
-import { actionDieLabel } from '../handlebars-helpers.mjs'
+import { actionDieLabel, distanceFormat } from '../handlebars-helpers.mjs'
+import { EXTRA_MOVEMENT_MODES, hasSpeed } from '../movement-speeds.mjs'
 import { settingEnabled, getCombatantForActor, readActionDiceState, effectiveSpent } from '../action-dice-tracker.mjs'
 
 /**
@@ -172,4 +173,30 @@ export function prepareActionDiceContext (actor, {
     actionDiceTracking: !!combatant,
     actionDiceInteractive: interactive
   }
+}
+
+const MOVEMENT_LABELS = {
+  fly: 'DCC.FlySpeed',
+  swim: 'DCC.SwimSpeed',
+  climb: 'DCC.ClimbSpeed',
+  burrow: 'DCC.BurrowSpeed'
+}
+
+/**
+ * The movement fields shown after Speed: each other mode the creature has a
+ * speed for and its movement note, or all of them with "Show All Movement
+ * Speeds" on (`showSwimFlySpeed`, named before climb and burrow existed).
+ * @param {Actor} actor
+ * @returns {{key: string, label: string, value: string, isNote?: boolean}[]}
+ */
+export function prepareMovementFields (actor) {
+  const { attributes: { speed = {} }, config } = actor.system
+  const showAll = !!config?.showSwimFlySpeed
+  const fields = EXTRA_MOVEMENT_MODES
+    .filter(mode => showAll || hasSpeed(speed[mode]))
+    .map(mode => ({ key: mode, label: MOVEMENT_LABELS[mode], value: distanceFormat(speed[mode]) }))
+  if (showAll || speed.special) {
+    fields.push({ key: 'special', label: 'DCC.SpeedNote', value: speed.special ?? '', isNote: true })
+  }
+  return fields
 }

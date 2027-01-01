@@ -92,6 +92,8 @@ Click the **Multiple Action Dice** button to configure the experimental multiple
 
 **Vision From All Owned Tokens** (on by default) lets players see from every token they own — or can observe, matching Foundry's own vision fallback rule — even while controlling a single token. Foundry normally limits vision to the controlled token only, so when a player runs several characters — such as during a funnel — a character who walks out of the selected token's line of sight disappears from the map and can't be clicked. With this setting on, all of a player's characters keep providing vision, so they stay visible and selectable wherever they are. Turn it off to use standard Foundry vision. Judges are unaffected either way.
 
+**Color the Movement Ruler** (on by default) colors the ruler for a token dragged in combat: green within its normal speed, yellow for distance that costs actions, and red beyond that. It never stops a move. See [Movement Speeds](Movement-Speeds.md).
+
 **Active Variant** selects the active ruleset variant. Variant modules (XCC, MCC, etc.) register themselves with the system; their styles and class lists apply when their variant is selected. Leave this on **Dungeon Crawl Classics** unless a variant module tells you otherwise.
 
 **Enable Mighty Deed Tables** (on by default in new worlds) offers a Mighty Deed table prompt on attack cards when a warrior's deed die succeeds (3 or higher). See [Mighty Deeds](Mighty-Deeds.md).
