@@ -141,6 +141,17 @@ export function actorHasSkill (actor, key) {
 }
 
 /**
+ * Whether an actor's skill rolls a total. A description-only skill posts its
+ * text instead, so an opposed check could never finish with it.
+ * @param {Actor} actor  The actor to test
+ * @param {string} key   Skill slot id or skill item name
+ * @returns {boolean}
+ */
+function actorRollsSkill (actor, key) {
+  return actorHasSkill(actor, key) && actor._resolveSkill?.(key)?.hasDie !== false
+}
+
+/**
  * Assemble the check options for the selected actors: the six abilities
  * first, then the three saving throws, then the union of their skills —
  * built-in class skill slots (`system.skills`, e.g. thief skills)
@@ -416,7 +427,7 @@ export async function postRollRequest ({ actor = null, actors = null, checkValue
  *   Exactly two different actors, each with its own namespaced check
  *   ('check:str' / 'save:ref' / 'skill:sneakSilently'). `name` is what the
  *   card calls that side; it defaults to the token's or actor's name.
- * @returns {Promise<ChatMessage|null>} null when a side lacks its skill
+ * @returns {Promise<ChatMessage|null>} null when a side can't roll its skill
  */
 export async function postOpposedRequest ({ sides }) {
   if (sides?.length !== 2 || !sides.every(({ actor }) => actor) ||
@@ -428,7 +439,7 @@ export async function postOpposedRequest ({ sides }) {
     return {
       name: name || (actor.isToken && actor.token?.name) || actor.name,
       actorUuid: requestUuid(actor),
-      missing: type === 'skill' && !actorHasSkill(actor, key),
+      missing: type === 'skill' && !actorRollsSkill(actor, key),
       source: buildActorRequestSource(actor, type, key, null, false, true)
     }
   })
@@ -564,9 +575,8 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
       if (!candidates.has(side.actorUuid)) side.actorUuid = ''
       const actor = candidates.get(side.actorUuid)?.actor ?? null
       const checks = buildCheckOptions(actor)
-      // A description-only skill posts text rather than a total to compare
       checks.skills = checks.skills.filter(({ value }) =>
-        actor?._resolveSkill?.(value.slice('skill:'.length)).hasDie !== false)
+        actorRollsSkill(actor, value.slice('skill:'.length)))
       for (const option of Object.values(checks).flat()) option.selected = option.value === side.check
       return {
         index,
@@ -693,7 +703,9 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
     if (!game.user?.isGM) {
       return ui.notifications.warn(game.i18n.localize('DCC.RequestRollGMOnlyWarning'))
     }
-    if (!getRequestableActors().length) {
+    // With no player-owned characters the Judge can still pit two monsters
+    const opposedOnly = !getRequestableActors().length
+    if (opposedOnly && getOpposedCandidates().flatMap(group => group.actors).length < 2) {
       return ui.notifications.warn(game.i18n.localize('DCC.RequestRollNoActorsWarning'))
     }
     // A second click must raise the open dialog, not spawn a twin sharing
@@ -707,7 +719,9 @@ export class RollRequestDialog extends HandlebarsApplicationMixin(ApplicationV2)
     const open = foundry.applications.instances.get('dcc-roll-request-dialog')
     if (open?.rendered) return open.bringToFront()
     if (open) await open.close()
-    return new RollRequestDialog().render({ force: true })
+    const dialog = new RollRequestDialog()
+    dialog.#opposed = opposedOnly
+    return dialog.render({ force: true })
   }
 }
 

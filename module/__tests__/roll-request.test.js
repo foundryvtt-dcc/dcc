@@ -477,6 +477,9 @@ describe('opposed checks (#1170)', () => {
     const sides = [{ actor: mockActor(), checkValue: 'skill:sneakSilently' }, { actor: ogre, checkValue: 'check:int' }]
     expect(await postOpposedRequest({ sides })).toBeNull()
     expect(globalThis.ui.notifications.warn).toHaveBeenCalledWith(expect.stringContaining('Torvald'))
+    // On the sheet, but it only posts a description
+    sides[0].actor = mockActor({ itemTypes: { skill: [{ name: 'sneakSilently' }] }, _resolveSkill: () => ({ hasDie: false }) })
+    expect(await postOpposedRequest({ sides })).toBeNull()
     expect(globalThis.ChatMessage.create).not.toHaveBeenCalled()
   })
 

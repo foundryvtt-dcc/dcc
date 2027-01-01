@@ -421,12 +421,31 @@ test.describe('Roll requests', () => {
       await clickRequestCardLink(page, `[data-actor-uuid="Actor.${setup.actorId}"]`)
       await expect(totals).toHaveCount(1)
       await expect(outcome).toHaveCount(0)
+      await expect(card.locator('[data-action="dccRequest"]')).toHaveCount(0)
       await clickRequestCardLink(page, `[data-actor-uuid="${ogre.uuid}"]`)
       await expect(totals).toHaveCount(2)
 
       const [target, monster] = [await resultFor(0), await resultFor(1)]
       await expect(totals).toHaveText([String(target.total), String(monster.total)])
       await expect(outcome).toHaveCount(1)
+
+      // A viewer who can't read the monster's roll gets an eye and no outcome
+      const hiddenView = await page.evaluate(async ({ requestId, monsterId }) => {
+        const message = game.messages.get(monsterId)
+        Object.defineProperty(message, 'isContentVisible', { get: () => false, configurable: true })
+        try {
+          const html = await game.messages.get(requestId).renderHTML()
+          const cells = [...html.querySelectorAll('.dcc-opposed-total')]
+          return {
+            texts: cells.map(cell => cell.textContent),
+            eye: !!cells[1]?.querySelector('.fa-eye-slash'),
+            outcome: !!html.querySelector('.dcc-opposed-outcome')
+          }
+        } finally {
+          delete message.isContentVisible
+        }
+      }, { requestId, monsterId: monster.id })
+      expect(hiddenView).toEqual({ texts: [String(target.total), ''], eye: true, outcome: false })
 
       // Luck burned on a result counts, whatever the dice showed
       await page.evaluate(({ id }) => ChatMessage.create({

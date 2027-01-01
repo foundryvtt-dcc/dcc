@@ -1811,6 +1811,14 @@ test('rollSkillCheck routes spell-like wizard skills through the adapter with sp
   await actor.rollSkillCheck('Runic Alphabet', { messageMode: 'blind' })
   expect(loseSpellSpy).toHaveBeenCalledWith(skillItem, { messageMode: 'blind' })
   expect(updateSpy).not.toHaveBeenCalledWith({ 'system.lastResult': expect.anything() })
+  // So does one made blind by the core chat mode (#1170)
+  const getSetting = game.settings.get
+  game.settings.get = vi.fn((scope, key) => key === 'messageMode' ? 'blind' : getSetting(scope, key))
+  await actor.rollSkillCheck('Runic Alphabet')
+  expect(updateSpy).not.toHaveBeenCalledWith({ 'system.lastResult': expect.anything() })
+  game.settings.get = getSetting
+  await actor.rollSkillCheck('Runic Alphabet')
+  expect(updateSpy).toHaveBeenCalledWith({ 'system.lastResult': expect.anything() })
 
   loseSpellSpy.mockRestore()
   global.itemTypesMock.mockReset()

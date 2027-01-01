@@ -15,8 +15,12 @@
  * and leaves ties and consequences to the Judge.
  *
  * Secrecy: a client only shows a total its user can read. When one side was
- * rolled blind, players see that it was rolled and nothing more.
+ * rolled blind, players see that it was rolled and nothing more. The same
+ * goes for a roll with Luck burned on it that they can't see.
  */
+
+/** The last card refresh, so two results landing together render in order. */
+let refreshing = Promise.resolve()
 
 /** Message fields whose change can alter what the request card shows. */
 const RESULT_FIELDS = ['rolls', 'whisper', 'blind']
@@ -62,20 +66,21 @@ export function opposedCheckState (message) {
     const ref = m.getFlag?.('dcc', 'opposedCheck')
     return ref?.request === message.id && ref.side === index
   }))
+  const burns = results.map(result =>
+    result ? messages.filter(m => m.getFlag?.('dcc', 'luckBurnFor') === result.id) : [])
   const sides = opposed.sides.map(({ name }, index) => {
     const result = results[index]
     const rolled = result?.rolls?.[0]?.total
-    if (!result?.isContentVisible || !Number.isFinite(rolled)) return { name, rolled: !!result, total: null }
-    const burned = messages
-      .filter(m => m.getFlag?.('dcc', 'luckBurnFor') === result.id)
-      .reduce((sum, m) => sum + (Number(m.getFlag('dcc', 'luckBurnBonus')) || 0), 0)
+    const readable = [result, ...burns[index]].every(m => m?.isContentVisible)
+    if (!readable || !Number.isFinite(rolled)) return { name, rolled: !!result, total: null }
+    const burned = burns[index].reduce((sum, m) => sum + (Number(m.getFlag('dcc', 'luckBurnBonus')) || 0), 0)
     return { name, rolled: true, total: rolled + burned }
   })
 
   const [a, b] = sides
   const complete = a.total !== null && b.total !== null
   const winner = !complete || a.total === b.total ? null : (a.total > b.total ? a : b).name
-  return { sides, complete, winner, isPrivate: results.some(result => result?.whisper?.length > 0) }
+  return { sides, complete, winner, isPrivate: [...results, ...burns.flat()].some(m => m?.whisper?.length > 0) }
 }
 
 /**
@@ -88,6 +93,10 @@ export function renderOpposedCheck (message, html) {
   const state = opposedCheckState(message)
   const card = state && html.querySelector('.dcc-roll-request')
   if (!card) return
+
+  // The Judge's "request this roll" icon would post a request that isn't
+  // tied to this check, leaving its side empty
+  for (const icon of card.querySelectorAll('[data-action="dccRequest"]')) icon.remove()
 
   const rows = card.querySelectorAll('.dcc-roll-request-row')
   state.sides.forEach(({ rolled, total }, index) => {
@@ -138,8 +147,11 @@ export async function refreshOpposedCheck (message) {
   if (!requestId) return
   // With Dice So Nice, wait for the dice to land
   await game.dice3d?.waitFor3DAnimationByMessageID?.(message.id)
-  const request = game.messages?.get(requestId)
-  if (request) await ui.chat?.updateMessage?.(request)
+  refreshing = refreshing.catch(() => {}).then(() => {
+    const request = game.messages?.get(requestId)
+    return request && ui.chat?.updateMessage?.(request)
+  })
+  await refreshing
 }
 
 /**

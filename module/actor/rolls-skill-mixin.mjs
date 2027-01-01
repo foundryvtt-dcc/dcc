@@ -370,10 +370,7 @@ export const RollsSkillMixin = (Base) => class extends Base {
       options
     })
 
-    // A blind check's total stays off the sheet (#1141)
-    if (skillItem && skillItem.system.config.showLastResult && options.messageMode !== 'blind') {
-      skillItem.update({ 'system.lastResult': foundryRoll.total })
-    }
+    this._recordLastResult(skillItem, foundryRoll.total, options.messageMode)
 
     return foundryRoll
   }
@@ -691,11 +688,27 @@ export const RollsSkillMixin = (Base) => class extends Base {
       await this.applyDisapproval(skill.drainDisapproval, followUp)
     }
 
-    if (skillItem && skillItem.system.config.showLastResult && messageMode !== 'blind') {
-      skillItem.update({ 'system.lastResult': roll.total })
-    }
+    this._recordLastResult(skillItem, roll.total, messageMode)
 
     return roll
+  }
+
+  /**
+   * Show a skill item's latest total on the sheet, unless the roll was hidden
+   * from the sheet's reader: a blind check (#1141), or a roll the Judge made
+   * privately for a player's character (#1170).
+   * @param {Item|null} skillItem
+   * @param {number} total
+   * @param {string|null} [messageMode]  The roll's own mode; without one the
+   *   core chat mode applied
+   * @private
+   */
+  _recordLastResult (skillItem, total, messageMode) {
+    if (!skillItem?.system.config.showLastResult) return
+    const mode = messageMode || game.settings.get('core', 'messageMode')
+    const judgeOnly = game.user.isGM && this.hasPlayerOwner && ['gm', 'self'].includes(mode)
+    if (mode === 'blind' || judgeOnly) return
+    skillItem.update({ 'system.lastResult': total })
   }
 
   /**

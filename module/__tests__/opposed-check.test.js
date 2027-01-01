@@ -100,6 +100,14 @@ describe('opposedCheckState', () => {
     setMessages(result('r1', 0, 15), result('r2', 1, 12, { ...blind, isContentVisible: true }))
     expect(opposedCheckState(request)).toMatchObject({ complete: true, winner: 'Torvald', isPrivate: true })
   })
+
+  test('Luck burned out of sight hides the total it changed', () => {
+    const hidden = { ...burn('r1', 5), whisper: ['gm'], isContentVisible: false }
+    setMessages(result('r1', 0, 10), hidden, result('r2', 1, 12))
+    expect(opposedCheckState(request)).toMatchObject({ complete: false, sides: [{ total: null }, { total: 12 }] })
+    setMessages(result('r1', 0, 10), { ...hidden, isContentVisible: true }, result('r2', 1, 12))
+    expect(opposedCheckState(request)).toMatchObject({ winner: 'Torvald', isPrivate: true })
+  })
 })
 
 describe('refreshOpposedCheck', () => {
